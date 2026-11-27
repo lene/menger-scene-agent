@@ -1,11 +1,11 @@
 {
-  "schemaVersion": "3.2.0",
-  "contentRevision": "378e2e4f3ebc1353cfeac3e7d87fe3ad6dc93e58deb0040e7b8a7dcf738717da",
+  "schemaVersion": "4.0.0",
+  "contentRevision": "ba43b520aa686fb4cb5a7878cd6cceb83a13e9c42cbdb8906fb20498e24352c3",
   "scalaVersion": "3.8.3",
-  "optixJniVersion": "0.5.7",
+  "optixJniVersion": "0.5.8",
   "minDriverVersion": "580.65",
   "conventions": [
-    "Scene budget: besides each field's own max, a whole scene must stay within 16000000 mesh triangles (both levels of a fractional sponge count; one VolumeFilling sponge at level 5 fits, two do not), 128 renders per frame (accumulation times 2^k for k fractional-level glass objects, k + 1 above 4) and 2000000000 caustics photons per frame (photonsPerIteration x iterations x renders per frame). The validator reports a `scene-budget` finding naming what to lower.",
+    "Scene budget: besides each field's own max, a whole scene must stay within 16000000 mesh triangles (both levels of a fractional sponge count; one Mesh sponge at level 5 fits, two do not), 128 renders per frame (accumulation times 2^k for k fractional-level glass objects, k + 1 above 4) and 2000000000 caustics photons per frame (photonsPerIteration x iterations x renders per frame). The validator reports a `scene-budget` finding naming what to lower.",
     "Units: positions and sizes are world units; `pos` is an object's centre; an angle-valued field names its unit in the manifest's `unit` key. 3D `rotation` angles are radians, but the 4D rotation angles of `Projection4DSpec` (`rotXW`, `rotYW`, `rotZW`), `LSystem.angleDegrees` and `Camera.fov` are DEGREES (usability review 2026-10, session 3, F74; menger#95).",
     "Axes: +y is up. The rendered image is currently mirrored horizontally: with the camera on +z looking toward -z, +x appears on the LEFT of the image.",
     "Directional light: `direction` is the direction the light TRAVELS. (0f, -1f, 0f) shines straight down; (1f, -1f, -1f) comes from above. Point and area lights are placed by `position`.",
@@ -21,7 +21,7 @@
     "Hand-over rule: a Hypercube(n) whose last `scale` factor is 0 is the Hypercube(n - 1), seen in the same n-dimensional view: the same vertices, and its faces that use the collapsed axis shrink to lines. So an animation can show the lower object, then the higher one growing out of it, with no cut. Mind four points. (1) In its own (n - 1)-view the lower object is bigger than the flat higher one, which is shown at (eye - screen) / eye of its size (0.5 by default), so swap exactly at scale 0 and give the higher object size s * eye / (eye - screen) of its first projection stage for a lower object of size s; the 3D Cube -> 4D case is the same rule (Hypercube(4) or Tesseract with a w scale, size s * eyeW / (eyeW - screenW)). (2) Every rotation plane that involves the collapsing axis must be at a multiple of 180 degrees when it collapses, or the flat object is a turned slice, not the lower object: keep those planes at 0 until the scale is above 0, or turn a whole 360 degrees. (3) Near 0 the two copies of each face nearly coincide: expect z-fighting for a few frames, and show the lower object at exactly 0 (a transparent material shows the coincident copies as speckle). (4) Give both objects the same material and the same `edgeRadius`/`edgeMaterial` (a `material`, not only a `color`: a 4D object with edge tubes and no material is drawn as its edges alone), and let the extrusion take at least 3 s; edge tubes of zero length are not drawn (usability review 2026-10, session 5, F124, menger#132, #164; examples: CubeToTesseract, PenteractFold).",
     "nD view: `projection = Some(ProjectionSpec(dimension, planes, eye, screen, stages))` lifts a 4D object (Tesseract, TesseractSponge or a regular polytope) into `dimension` 4..8 dimensions: its x y z w coordinates stay, the further ones are 0. The axes are x y z w v u t s (5D adds v, 6D u, 7D t, 8D s). `planes` is a list of `PlaneRotation(plane, angle)` with the plane named by two distinct axes that exist in `dimension`, e.g. `PlaneRotation(\"xv\", 30f)` (the angle is in DEGREES; for a positive angle the second axis turns towards the first, v towards x in `xv`, as w does in `Projection4DSpec.rotXW`), applied in the order written: the first plane turns first, and the result depends on the order. An object lies in x y z w, so a plane of axes beyond w alone (vu, ...) turns nothing until an earlier plane (xv, wv, ...) has moved the object into them. The projection to 3D has one perspective stage per dropped axis, the first dropping the highest axis; a stage scales a point by (eye - screen) / (eye - c), c the coordinate it drops, so the stages compound: with the default eye 3 and screen 1.5 a flat object is at 0.5^(dimension - 3) of its `size`, half again per extra dimension -- enlarge `size`, or lower `screen`, to compensate. `stages` may list one `ProjectionStage(eye, screen)` per stage (dimension - 3 of them); empty, every stage uses `eye` and `screen`. Keep each eye above the extent of the lifted object along the axis it drops: faces of a 4D object reaching an eye are not clipped and distort (a Hypercube's are left out), edge tubes with such an endpoint are left out. A `ProjectionSpec` is rendered on the CPU through the chain: an animation rebuilds the object every frame, a sponge needs a whole `level`, the IFS types (Menger4D, PentachoronGasket, HexadecachoronGasket) take a `Projection4DSpec` only, and the render window's Shift+drag and Shift+scroll (eye) leave it alone (the log says so once). The object's `scale` applies before the lift, so a scaled 4D object can be lifted into 5D or more. `ProjectionSpec(4, ...)` is the 4D view with the planes in order: `Projection4DSpec(rotXW = a, rotYW = b, rotZW = c)` equals planes zw c, yw b, xw a, in that order (menger#162; example: TesseractToPenteract).",
     "Hypercube: `Hypercube(dimension = N)` is the cube of N = 4..8 dimensions (4 the tesseract, 5 the penteract, 6 the hexeract, ...) with 2^N vertices, N * 2^(N-1) edges and C(N,2) * 2^(N-2) square faces; `size` is its edge length, its centre is `pos`. It takes a `ProjectionSpec` of `dimension` N or more, as `projection = Some(...)`; absent, `ProjectionSpec(N)` with its defaults. A cube of fewer dimensions than the view is lifted into it with zero coordinates, so planes using the extra axes act on it. It is rendered on the CPU and rebuilt for every frame of an animation; a face or edge tube with a vertex at or behind a stage's eye is left out, the rest is drawn. With `edgeRadius`/`edgeMaterial` it has one tube per edge: 1024 on an 8-cube, which the renderer's instance limit is raised for. Hypercube is DSL-only: the command line has only the 4D `tesseract` (menger#163; example: HexeractTurning).",
-    "HypercubeSponge: `HypercubeSponge(dimension = N, spongeType, level, maxCentreCoordinates = k)` is the Menger sponge of N = 4..8 dimensions, built from the N-cube by splitting every axis in thirds, `level` times over. `VolumeRemoving` keeps the sub-cubes with at most k coordinates in the middle third: k = 1 (default) is rule A, the generalisation of the TesseractSponge, k = N - 2 is rule B, which removes only the middle cell and its axis neighbours, and k may be 1..N - 1. `SurfaceSubdividing` is rule S: every square face splits into nine and its middle one is replaced by walls one square deep around a hole, along each of the N - 2 normals of the face; with a `Film` material it looks calmer than the volume sponge. Level 0 is the n-cube with the same view and size, so an animation can hand over to `Hypercube(N)` there (the sponge itself has no edge tubes). The upper limit of `level` per dimension at k = 1, at today's 16000000-triangle budget, is VolumeRemoving (N=4: 3, N=5: 2, N=6: 2, N=7: 1, N=8: 1); SurfaceSubdividing (N=4: 5, N=5: 4, N=6: 3, N=7: 3, N=8: 2): a level above it is rejected when the object is made. A whole level costs 2 triangles per face (surface, N = 5, level 2: 28,160 faces). A level within the limit still has to fit the scene's budget, which is checked when the scene loads: the limit comes from a cheap upper bound of the faces, so the check counts the faces exactly where the bound is not enough, and refuses a scene over the budget with the level that fits (a larger k keeps far more faces: a level that fits at k = 1 may not at k = 3). The top surface level of N = 4 and N = 7 exceeds the triangle budget and is always refused: use one level lower. It takes a `ProjectionSpec` of dimension N or more as `projection = Some(...)` (absent: `ProjectionSpec(N)`) and a `Scale[N]` as `scale`. It is rendered on the CPU: the unprojected sponge is built once and kept, so an animation that only turns, scales or re-views it projects it again each frame, and one that changes the level builds each whole level once. A fractional level fades the new holes in over the caps of the lower level (opaque materials) or mixes the two whole levels (refractive ones), as the 4D sponges do, and is allowed with a `ProjectionSpec`. Glass refracts through the many dense internal walls of levels 2 and up and shows a mosaic of overlapping faces: prefer an opaque material for them. DSL-only (the command line has the 4D sponges); no edge tubes (menger#166; example: PenteractSpongeBreath).",
+    "HypercubeSponge: `HypercubeSponge(dimension = N, level, maxCentreCoordinates = k)` is the Menger sponge of N = 4..8 dimensions, built from the N-cube by splitting every axis in thirds, `level` times over. It keeps the sub-cubes with at most k coordinates in the middle third: k = 1 (default) is rule A, the generalisation of the TesseractSponge, k = N - 2 is rule B, which removes only the middle cell and its axis neighbours, and k may be 1..N - 1. It draws the squares where the boundary of the sponge bends, each once: a square inside the solid, or inside a flat 3D piece of its boundary, is not drawn. Level 0 is the n-cube with the same view and size, so an animation can hand over to `Hypercube(N)` there (the sponge itself has no edge tubes). The upper limit of `level` per dimension at k = 1, at today's 16000000-triangle budget, is N=4: 3, N=5: 2, N=6: 2, N=7: 1, N=8: 1: a level above it is rejected when the object is made. A whole level costs 2 triangles per face (N = 5, level 2: 320,000 faces). A level within the limit still has to fit the scene's budget, which is checked when the scene loads: the limit comes from a cheap upper bound of the faces, and the check counts the faces exactly, and refuses a scene over the budget with the level that fits (a larger k keeps far more faces: a level that fits at k = 1 may not at k = 3). It takes a `ProjectionSpec` of dimension N or more as `projection = Some(...)` (absent: `ProjectionSpec(N)`) and a `Scale[N]` as `scale`. It is rendered on the CPU: the unprojected sponge is built once and kept, so an animation that only turns, scales or re-views it projects it again each frame, and one that changes the level builds each whole level once. A fractional level fades the new holes in over the caps of the lower level (opaque materials) or mixes the two whole levels (refractive ones), as the 4D sponges do, and is allowed with a `ProjectionSpec`. Glass refracts through the many dense internal walls of levels 2 and up and shows a mosaic of overlapping faces: prefer an opaque material for them. DSL-only (the command line has the 4D sponges); no edge tubes (menger#166; example: PenteractSpongeBreath).",
     "Procedural colouring (`proceduralType`) is evaluated at the hit point's world position (11 xyz_rgb_local: in the object's own box). For a 4D object that is the projected 3D position, after `projection` and `pos`, so the colours follow the projected shape and change when the 4D rotation changes (usability review 2026-09, session 2, F43); its box is taken from `size` before projection, so xyz_rgb_local only approximately spans 0..1 on a 4D object.",
     "Ambient light: without image-based lighting, every surface gets a fill of 0.3 times the light colour wherever the lights are; with `ibl` on there is no fill (the environment map lights the scene physically) and `ambient` has no effect. `RenderSettings(ambient = Some(Ambient.Occlusion(samples, radius)))` weights it by how much of the hemisphere above the surface is open: cavities (the holes of a sponge, a contact line under an object) darken, an open face keeps the full fill. `Some(Ambient.Constant)` is the same everywhere, so holes look as bright as faces. A scene without `ambient` gets `Occlusion(samples = 16, radius = Float.PositiveInfinity)`. `samples` is 1-64 rays per point; `radius` (world units, at least 0.01) is how far an occluder still counts, infinity counting every one. Occlusion is estimated with random rays, so a single frame is grainy; an infinite radius is the worst case, because an infinite floor covers half the sky of every vertical face and every ray counts. A finite radius (a fraction of the object's size, e.g. 0.5 for a unit object) darkens only what is near -- holes, creases, contact with the floor -- and is less grainy; more `samples` or `accumulation` reduce the grain further, at a cost per ray. The fill does not depend on shadows (menger#175).",
     "Shadows of transparent objects: `RenderSettings(transparentShadows = ...)` is `Auto` by default, which makes a transparent object cast the colour seen through it when one is tinted or procedurally coloured -- e.g. rainbow shadows of a glass object with xyz_rgb_local (usability review 2026-10, session 3, F67; session 5, F111). `true` turns it on for every transparent object, `false` keeps shadows opaque. A scene without `render = Some(RenderSettings(...))` behaves as `Auto`. `caustics` turns transparent shadows on in any case.",
@@ -681,19 +681,14 @@
           "name": "level",
           "type": "float",
           "default": null,
-          "description": "Recursion depth; fractional levels blend between the two neighbouring integer levels. In a refractive material (glass, water, diamond, film) the renderer renders both levels and mixes the images, so each such object doubles the renders per frame (two objects 4, up to 16) (menger#69). Cost grows ~20x per level. Limits depend on `spongeType` (see `limitsBy`): VolumeFilling and SurfaceUnfolding go up to 5 (a VolumeFilling level 5 is a 13M-triangle mesh, about 10 s to build); RecursiveIAS covers levels 1 to 13.",
+          "description": "Recursion depth; fractional levels blend between the two neighbouring integer levels. In a refractive material (glass, water, diamond, film) the renderer renders both levels and mixes the images, so each such object doubles the renders per frame (two objects 4, up to 16) (menger#69). Cost grows ~20x per level. Limits depend on `spongeType` (see `limitsBy`): Mesh goes up to 5 (a level 5 is a 13M-triangle mesh, about 10 s to build); RecursiveIAS covers levels 1 to 13.",
           "min": 0,
           "max": 5,
           "warnAt": 3,
           "limitsBy": {
             "field": "spongeType",
             "values": {
-              "VolumeFilling": {
-                "min": 0,
-                "max": 5,
-                "warnAt": 3
-              },
-              "SurfaceUnfolding": {
+              "Mesh": {
                 "min": 0,
                 "max": 5,
                 "warnAt": 3
@@ -762,7 +757,7 @@
           "name": "edgeRadius",
           "type": "scala.Option<java.lang.Object>",
           "default": "None",
-          "description": "Draws the edges as tubes of this radius (`edgeMaterial`, default Film): where faces meet at an angle, so the grid between coplanar sub-faces is not drawn. VolumeFilling and SurfaceUnfolding only (RecursiveIAS has no flat mesh). One tube per edge: 96 at level 1, 1296 at level 2, 22512 at level 3; level 4 needs more instances than the renderer has. A fractional level blends the tubes of its two levels up to 2.x, like the 4D types (menger#132)."
+          "description": "Draws the edges as tubes of this radius (`edgeMaterial`, default Film): where faces meet at an angle, so the grid between coplanar sub-faces is not drawn. Mesh only (RecursiveIAS has no flat mesh). One tube per edge: 96 at level 1, 1296 at level 2, 22512 at level 3; level 4 needs more instances than the renderer has. A fractional level blends the tubes of its two levels up to 2.x, like the 4D types (menger#132)."
         },
         {
           "name": "edgeMaterial",
@@ -985,33 +980,12 @@
           "max": 8
         },
         {
-          "name": "spongeType",
-          "type": "menger.dsl.TesseractSpongeType",
-          "default": null,
-          "description": "VolumeRemoving keeps the sub-cubes with at most `maxCentreCoordinates` middle coordinates (rule A for 1); SurfaceSubdividing is rule S, walls one square deep around the holes."
-        },
-        {
           "name": "level",
           "type": "float",
           "default": null,
-          "description": "0 is the n-cube; the maximum depends on the dimension and the variant (see conventions); a fractional level fades the new holes in.",
+          "description": "0 is the n-cube; the maximum depends on the dimension (see conventions); a fractional level fades the new holes in.",
           "min": 0,
-          "max": 3,
-          "limitsBy": {
-            "field": "spongeType",
-            "values": {
-              "VolumeRemoving": {
-                "min": 0,
-                "max": 3,
-                "warnAt": 3
-              },
-              "SurfaceSubdividing": {
-                "min": 0,
-                "max": 5,
-                "warnAt": 5
-              }
-            }
-          }
+          "max": 3
         },
         {
           "name": "maxCentreCoordinates",
@@ -1551,11 +1525,6 @@
       "name": "TesseractSponge",
       "fields": [
         {
-          "name": "spongeType",
-          "type": "menger.dsl.TesseractSpongeType",
-          "default": null
-        },
-        {
           "name": "pos",
           "type": "menger.dsl.Vec3",
           "default": "Vec3(0.0,0.0,0.0)"
@@ -1567,22 +1536,7 @@
           "description": "Recursion depth; fractional levels blend between integer levels. Cost grows ~48x per level.",
           "min": 0,
           "max": 4,
-          "warnAt": 2,
-          "limitsBy": {
-            "field": "spongeType",
-            "values": {
-              "VolumeRemoving": {
-                "min": 0,
-                "max": 4,
-                "warnAt": 2
-              },
-              "SurfaceSubdividing": {
-                "min": 0,
-                "max": 5,
-                "warnAt": 3
-              }
-            }
-          }
+          "warnAt": 2
         },
         {
           "name": "material",
@@ -1647,7 +1601,7 @@
           "name": "edgeRadius",
           "type": "scala.Option<java.lang.Object>",
           "default": "None",
-          "description": "Draws the edges as tubes of this radius. A fractional level blends the tubes of its two levels up to 2.x; edge tubes fit only up to level 2: one tube per edge, so level 3 needs 130177 instances, more than the 65536 the renderer has, and from 2.x the level stays at its integer part (usability review 2026-10, session 4, F94; menger#70)."
+          "description": "Draws the edges as tubes of this radius. A fractional level blends the tubes of its two levels up to 2.x; edge tubes fit only up to level 2: one tube per edge, so level 3 needs 1082881 instances, more than the 65536 the renderer has, and from 2.x the level stays at its integer part (usability review 2026-10, session 4, F94; menger#70)."
         },
         {
           "name": "edgeMaterial",
@@ -2267,16 +2221,8 @@
     {
       "name": "SpongeType",
       "values": [
-        "VolumeFilling",
-        "SurfaceUnfolding",
+        "Mesh",
         "RecursiveIAS"
-      ]
-    },
-    {
-      "name": "TesseractSpongeType",
-      "values": [
-        "VolumeRemoving",
-        "SurfaceSubdividing"
       ]
     },
     {

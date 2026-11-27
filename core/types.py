@@ -50,7 +50,11 @@ from gauntlet.types import Finding
 # 3.1.0 adds `Sun.measuredFromEnvMap` and the `Sun.fromEnvMap` convention (physical image-based
 # lighting of optix-jni 0.5.3); 3.2.0 adds `RenderSettings.ambient` and the `Ambient` choice
 # (menger#175). Both additive; the agent reads them from the manifest like any other field.
-EXPECTED_MANIFEST_SCHEMA_VERSION = "3.2.0"
+# 4.0.0 (menger#202, AD-38) retires the surface-subdivision sponges: `SpongeType.VolumeFilling`
+# is `Mesh`, `SpongeType.SurfaceUnfolding` and `TesseractSpongeType` are gone, and so is the
+# `spongeType` argument of `TesseractSponge` and `HypercubeSponge`; the renderer's object types
+# lose "volume" (`sponge`, `tesseract-sponge`, `n-sponge`). Breaking, hence the new major.
+EXPECTED_MANIFEST_SCHEMA_VERSION = "4.0.0"
 EXPECTED_CORPUS_SCHEMA_VERSION = "1.0.0"
 
 ErrorKind = Literal[
