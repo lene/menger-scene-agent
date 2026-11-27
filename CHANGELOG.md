@@ -9,6 +9,14 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Changed
 
+- **Breaking for scenes with the old names: the agent follows menger's retired and renamed
+  sponges** (menger-scene-agent#68, menger#202). It expects manifest 4.0.0, generates
+  `SpongeType.Mesh` (was `VolumeFilling`) and `RecursiveIAS`, and no longer knows
+  `SurfaceUnfolding`, `TesseractSpongeType` or the `spongeType` argument of `TesseractSponge` and
+  `HypercubeSponge`. The renderer's object types lose "volume": `sponge`, `tesseract-sponge`,
+  `n-sponge`; the surface sponges (`sponge-surface`, `tesseract-sponge-surface`, ...) are gone.
+  Menger refuses the old names with a message, so a saved scene that uses them has to be edited.
+  The reference artifacts are regenerated from menger 3c1deac4.
 - **Breaking: the sandbox is attested, not trusted by file name** (menger-scene-agent#58). At every
   start (not only under `--check`) the agent runs `<launcher> --attest` on the validator script
   and the render launcher, and refuses to start unless each prints one JSON line saying

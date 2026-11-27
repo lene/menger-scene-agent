@@ -222,7 +222,7 @@ def test_unasked_size_and_edge_choices_are_noted():
         {
             "objects": [
                 {
-                    "objectType": "sponge-volume",
+                    "objectType": "sponge",
                     "pos": [0, 0, 0],
                     "size": 2.5,
                     "proceduralType": 0,
@@ -238,7 +238,7 @@ def test_unasked_size_and_edge_choices_are_noted():
     result = check_turn([], after, [], "a menger sponge level 2", _MANIFEST)
 
     assert result.notes == [
-        "chose for the sponge-volume, unasked: size 2.5 (default 1), Copper edges -- "
+        "chose for the sponge, unasked: size 2.5 (default 1), Copper edges -- "
         "say if you want otherwise"
     ]
 
@@ -259,7 +259,7 @@ def _snap(objects: list[dict], planes: list[dict]) -> list[dict]:
 
 
 _SPONGE = {
-    "objectType": "sponge-volume",
+    "objectType": "sponge",
     "dslType": "Sponge",
     "pos": [0, 0, 0],
     "size": 1,
@@ -285,9 +285,9 @@ def test_a_plane_change_is_reported():
 
 
 def test_objects_are_named_as_the_dsl_names_them_and_a_subtype_change_still_shows():
-    surface = dict(_SPONGE, objectType="sponge-surface")
-    changes = snapshot_changes(_snap([_SPONGE], []), _snap([surface], []), _MANIFEST)
-    assert changes == ["Sponge subtype: sponge-volume -> sponge-surface"]
+    recursive = dict(_SPONGE, objectType="cube-sponge")
+    changes = snapshot_changes(_snap([_SPONGE], []), _snap([recursive], []), _MANIFEST)
+    assert changes == ["Sponge subtype: sponge -> cube-sponge"]
 
 
 _TESSERACT = {"objectType": "tesseract", "dslType": "Tesseract", "pos": [0, 0, 0], "size": 1}
@@ -376,7 +376,7 @@ def test_same_material_between_4d_objects_names_missing_edge_tubes():
 
     projection = {"eyeW": 3, "screenW": 1.5, "rotXW": 0, "rotYW": 10, "rotZW": 0}
     after = [{"t": 0, "objects": [
-        {"objectType": "tesseract-sponge-volume", "dslType": "TesseractSponge",
+        {"objectType": "tesseract-sponge", "dslType": "TesseractSponge",
          "edgeRadius": 0.005, "edgeMaterial": None, "projection": projection},
         {"objectType": "sphere", "dslType": "Sphere", "edgeRadius": None, "projection": None},
         {"objectType": "24-cell", "dslType": "Icositetrachoron", "edgeRadius": None,

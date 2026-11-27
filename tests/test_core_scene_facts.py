@@ -374,7 +374,7 @@ object S:
   def scene(t: Float): Scene =
     val progress = math.max(0f, math.min(t / duration, 1f))
     val level = 1f + progress * 2f
-    Scene(objects = List(TesseractSponge(spongeType = VolumeRemoving, level = level,
+    Scene(objects = List(TesseractSponge(level = level,
       material = Some(Material.%s))))
 """
 
@@ -462,7 +462,7 @@ def test_facts_diff_does_not_report_what_the_request_asked_for():
 _SUBTYPE_MANIFEST = {"objects": [{"name": "Sponge", "fields": [{
     "name": "level", "warnAt": 3.0,
     "limitsBy": {"field": "spongeType", "values": {
-        "VolumeFilling": {"min": 0, "max": 5, "warnAt": 3},
+        "Mesh": {"min": 0, "max": 5, "warnAt": 3},
         "RecursiveIAS": {"min": 1, "max": 13},
     }},
 }]}]}
@@ -475,7 +475,7 @@ def test_object_fact_carries_the_sponge_type_argument():
 
 def test_manifest_subtype_warn_levels_reads_limits_by_and_keeps_missing_warn_at_as_none():
     assert manifest_subtype_warn_levels(_SUBTYPE_MANIFEST) == {
-        ("Sponge", "level"): {"VolumeFilling": 3.0, "RecursiveIAS": None}
+        ("Sponge", "level"): {"Mesh": 3.0, "RecursiveIAS": None}
     }
 
 
@@ -489,8 +489,8 @@ def test_caveat_does_not_warn_about_slowness_for_a_recursive_ias_sponge():
     assert warnings == []
 
 
-def test_caveat_still_warns_for_a_volume_filling_sponge_at_the_warn_level():
-    facts = extract_scene_facts("Sponge(spongeType = VolumeFilling, level = 3f)")
+def test_caveat_still_warns_for_a_mesh_sponge_at_the_warn_level():
+    facts = extract_scene_facts("Sponge(spongeType = Mesh, level = 3f)")
     warnings = caveat_warnings(
         facts,
         manifest_warn_levels(_SUBTYPE_MANIFEST),

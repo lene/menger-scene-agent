@@ -436,7 +436,7 @@ def test_revise_prompt_drops_a_pattern_that_imitated_the_replaced_material():
 
 
 def test_revise_prompt_keeps_the_doc_comment_and_name_true_to_the_scene():
-    # Session 3, Task 3: a level-4.75 SurfaceUnfolding sponge was still `MengerLevel2`,
+    # Session 3, Task 3: a level-4.75 sponge was still `MengerLevel2`,
     # registered as "menger-level-2", with a level-2 doc comment.
     prior = "object MengerLevel2:\n  val scene = Scene()\n"
     adapter = FakeModelAdapter(result=prior)

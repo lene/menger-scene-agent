@@ -1361,7 +1361,7 @@ def test_accepted_turn_warns_about_glass_on_a_level_2_tesseract_sponge(tmp_path,
     # turn composes it -- and the user still hears that it will look chaotic.
     scene = (
         "object GlassSponge:\n  val scene = Scene(objects = List(\n"
-        "    TesseractSponge(spongeType = VolumeRemoving, level = 2f,\n"
+        "    TesseractSponge(level = 2f,\n"
         "      material = Some(Material.Glass))\n"
         "  ))\n"
     )

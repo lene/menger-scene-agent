@@ -164,7 +164,7 @@ def _render_settings(value: object) -> Optional[str]:
 
 
 def _kind(o: dict) -> str:
-    """The DSL name the scene wrote (`Sponge`); the renderer's (`sponge-volume`) for snapshots
+    """The DSL name the scene wrote (`Sponge`); the renderer's (`sponge`) for snapshots
     from a validator image older than result schema 1.2.0 (review 2026-10-14, menger#92)."""
     return str(o.get("dslType") or o["objectType"])
 
@@ -202,8 +202,9 @@ def _object_fields(
     names = procedural_names(manifest)
     proc = int(o.get("proceduralType", 0))
     fields: dict[str, object] = {
-        # The renderer's name carries the subtype (sponge-volume, sponge-surface): shown so a
-        # subtype change is reported, now that the label is the DSL name.
+        # The renderer's name carries the subtype of a DSL type with more than one (a `Sponge`
+        # is `sponge` for `Mesh`, `cube-sponge` for `RecursiveIAS`): shown so a subtype change
+        # is reported, now that the label is the DSL name.
         "subtype": o.get("objectType") if o.get("dslType") else None,
         "position": o.get("pos"),
         "size": o.get("size"),

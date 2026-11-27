@@ -233,17 +233,18 @@ def test_recursive_ias_accepts_a_level_above_the_cube_sponge_ceiling():
     assert check_resource_bounds(_sponge_scene("RecursiveIAS", "5.8f")) == []
 
 
-def test_volume_filling_level_above_the_ceiling_is_still_flagged():
-    findings = check_resource_bounds(_sponge_scene("VolumeFilling", "5.8f"))
+def test_mesh_level_above_the_ceiling_is_still_flagged():
+    findings = check_resource_bounds(_sponge_scene("Mesh", "5.8f"))
 
     assert len(findings) == 1
     assert "exceeds the resource-bound ceiling of 5" in findings[0].message
 
 
 def test_a_too_high_level_names_the_sponge_type_that_accepts_it():
-    # Usability review 2026-10, session 4 (F87): the repair lowered 5.8 to VolumeFilling's 5,
-    # a level the window could not build then, although RecursiveIAS accepts it.
-    findings = check_resource_bounds(_sponge_scene("VolumeFilling", "5.8f"))
+    # Usability review 2026-10, session 4 (F87): the repair lowered 5.8 to Mesh's 5 (then
+    # called VolumeFilling), a level the window could not build then, although RecursiveIAS
+    # accepts it.
+    findings = check_resource_bounds(_sponge_scene("Mesh", "5.8f"))
 
     assert "spongeType RecursiveIAS (1 to 13) accepts 5.8" in findings[0].message
     assert "rather than lowering a value the user asked for" in findings[0].message
@@ -273,6 +274,8 @@ def test_an_unknown_or_missing_sponge_type_keeps_the_conservative_ceiling():
     unnamed = "object Foo:\n  val scene = Scene(objects = List(Sponge(level = 5.8f)))\n"
 
     assert len(check_resource_bounds(unnamed)) == 1
+    assert len(check_resource_bounds(_sponge_scene("SpongeType.Mesh", "5.8f"))) == 1
+    # A name the manifest does not list (a retired type, say) gets the same ceiling.
     assert len(check_resource_bounds(_sponge_scene("SpongeType.VolumeFilling", "5.8f"))) == 1
 
 
