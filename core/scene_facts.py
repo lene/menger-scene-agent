@@ -648,9 +648,6 @@ def occlusion_warnings(facts: SceneFacts, snapshots: Sequence[dict] = ()) -> lis
     return list(dict.fromkeys(warnings))
 
 
-_CHAOTIC_TRANSPARENT_SPONGE_LEVEL = 2.0
-
-
 def manifest_subtype_warn_levels(manifest: dict) -> dict[tuple[str, str], dict[str, Optional[float]]]:
     """(type, field) -> {subtype: its `warnAt` or None} from the manifest's `limitsBy` (schema
     1.4.0). A subtype with no `warnAt` (RecursiveIAS) never triggers the slow-level caveat,
@@ -683,9 +680,9 @@ def caveat_warnings(
     subtype_warn_levels: Optional[dict[tuple[str, str], dict[str, Optional[float]]]] = None,
 ) -> list[str]:
     """Caveats the user should hear about even when the request asked for exactly this:
-    a level that reaches the renderer's slowness threshold (F36: animated past it silently) and
-    a transparent material on a tesseract sponge from level 2 up, which renders as chaotic
-    refraction (F55, #4c; the manifest's conventions say so, the model doesn't always)."""
+    a level that reaches the renderer's slowness threshold (F36: animated past it silently).
+    The glass-on-a-TesseractSponge caveat (F55) is gone with the sponge's internal walls
+    (menger#202, AD-38)."""
     warnings: list[str] = []
     for obj in facts.objects:
         if obj.level is None:
@@ -698,12 +695,6 @@ def caveat_warnings(
             warnings.append(
                 f"the {obj.type_name} reaches level {obj.level:g}; rendering gets slow from "
                 f"level {warn_at:g}"
-            )
-        if (obj.type_name == "TesseractSponge" and obj.material in _TRANSPARENT_MATERIAL_PRESETS
-                and obj.level >= _CHAOTIC_TRANSPARENT_SPONGE_LEVEL):
-            warnings.append(
-                f"{obj.material} on a TesseractSponge at level {obj.level:g} renders as chaotic, "
-                f"fragmented refraction; an opaque or metal material, or level 1, shows the shape"
             )
     return warnings
 

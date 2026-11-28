@@ -1356,9 +1356,10 @@ def test_removed_properties_ignores_definitions():
     assert removed_properties(before, after) == []
 
 
-def test_accepted_turn_warns_about_glass_on_a_level_2_tesseract_sponge(tmp_path, monkeypatch):
+def test_accepted_turn_composes_glass_on_a_level_2_tesseract_sponge(tmp_path, monkeypatch):
     # Usability review 2026-09, session 2 (#4c/F55, msa#13): the request names glass, so the
-    # turn composes it -- and the user still hears that it will look chaotic.
+    # turn composes it. The caveat that it would look chaotic went with the sponge's internal
+    # walls (menger#202).
     scene = (
         "object GlassSponge:\n  val scene = Scene(objects = List(\n"
         "    TesseractSponge(level = 2f,\n"
@@ -1379,7 +1380,7 @@ def test_accepted_turn_warns_about_glass_on_a_level_2_tesseract_sponge(tmp_path,
     )
 
     assert result.tag == "accepted"
-    assert any("chaotic" in w for w in result.warnings)
+    assert not any("chaotic" in w for w in result.warnings)
 
 
 # --- Usability review 2026-09, session 2 (F47, msa#16): bounded, visible self-repair -----

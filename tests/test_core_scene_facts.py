@@ -403,9 +403,11 @@ def test_caveat_warns_when_an_animated_level_passes_the_manifest_warn_level():
     assert any("level 3" in w and "slow" in w for w in warnings)
 
 
-def test_caveat_warns_about_glass_on_a_tesseract_sponge_from_level_2():
+def test_glass_on_a_tesseract_sponge_gets_only_the_slowness_caveat():
+    # The F55 caveat ("renders as chaotic refraction") went with the internal walls (menger#202).
     warnings = caveat_warnings(extract_scene_facts(_ANIMATED_SPONGE % "Glass"), _WARN_LEVELS)
-    assert any("Glass" in w and "chaotic" in w for w in warnings)
+    assert len(warnings) == 1
+    assert "slow" in warnings[0]
 
 
 def test_caveat_is_silent_below_the_warn_level_and_for_glass_at_level_1():

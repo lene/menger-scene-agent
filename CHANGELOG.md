@@ -9,6 +9,10 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Changed
 
+- A glass (or other transparent) `TesseractSponge` from level 2 up no longer gets the warning that
+  it renders as chaotic refraction (usability review F55): the 4D sponge no longer draws the
+  internal walls the warning was about (menger#202). Menger's agent conventions drop the same
+  claim; the reference manifest is regenerated.
 - **Breaking for scenes with the old names: the agent follows menger's retired and renamed
   sponges** (menger-scene-agent#68, menger#202). It expects manifest 4.0.0, generates
   `SpongeType.Mesh` (was `VolumeFilling`) and `RecursiveIAS`, and no longer knows
