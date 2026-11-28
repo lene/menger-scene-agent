@@ -29,9 +29,12 @@
 # principle as assert_detection in standards/hooks/lib.sh.
 #
 # Resume cache: a suite whose last live run on this exact tree was PASS is remembered at
-# .git/qa-cache/<suite>-<tree-sha> and reported "CACHED PASS (tree unchanged)" without
-# re-invoking its script. Never cached on FAIL or SKIP — only a proven-clean PASS is safe
-# to trust later. Entries older than 14 days are pruned automatically.
+# .git/qa-cache/<suite>-<key> and reported "CACHED PASS (tree unchanged)" without re-invoking
+# its script. Never cached on FAIL or SKIP — only a proven-clean PASS is safe to trust later.
+# Entries older than 14 days are pruned automatically. The key is per suite: tree + tier +
+# toolchain for a suite whose verdict depends on the tree alone (a hand-run gate seeds the
+# push's cache, menger-toplevel#119), and additionally the pushed ranges for the suites in
+# RANGE_KEYED_SUITES, whose verdict also depends on commit messages or the changed-file set.
 #
 # Fail-fast: on a TTY (interactive push) the run stops at the first FAIL and prints the
 # summary so far. --all (or a non-TTY caller, e.g. CI) runs every relevant suite regardless.
@@ -276,20 +279,37 @@ find "$CACHE_DIR" -type f -mtime +14 -delete 2>/dev/null || true
 # No tree, no cache: a shared fallback key ("notree") let one PASS stand for any code.
 TREE_SHA=$(git rev-parse 'HEAD^{tree}' 2>/dev/null) || TREE_SHA=""
 
-# What a cached PASS stands for (menger-toplevel#69): the tree, and also the tier, the pushed
-# range (the policy suites check commit messages, which an amend changes without changing the
-# tree) and the toolchain the suites ran with. Absent commands fingerprint as "not found".
+# What a cached PASS stands for. Content key (menger-toplevel#119): the tree, the tier and the
+# toolchain the suite ran with; absent commands fingerprint as "not found". A hand-run gate and
+# the push of the same tree share it although their ranges differ (merge-base..HEAD vs one line
+# per pushed ref). Full key (menger-toplevel#69): the content key plus the pushed ranges, for
+# suites whose verdict reads them: policy checks commit messages, which an amend changes
+# without changing the tree; preflight validates the sections the changed files select (HAS_*)
+# and the push remote. SKIP is never cached, so a suite that only skips on CHANGED_FILES needs
+# no entry here. A suite that starts reading QA_RANGES, CHANGED_FILES or QA_REMOTE for its
+# verdict must be added to the list.
+RANGE_KEYED_SUITES=" policy preflight "
 toolchain_fingerprint() {
   for _cmd in "java -version" "nvcc --version" "python3 --version" "uv --version"; do
     $_cmd 2>&1 | head -n 3
   done
   nvidia-smi --query-gpu=driver_version --format=csv,noheader 2>/dev/null | head -n 1
 }
-CACHE_KEY=""
+CONTENT_KEY=""
+FULL_KEY=""
 if [ -n "$TREE_SHA" ]; then
-  CACHE_KEY=$({ echo "$TREE_SHA"; echo "$TIER"; echo "${QA_RANGES:-}"; toolchain_fingerprint; } \
-    | sha256sum | cut -c1-64)
+  _fingerprint=$({ echo "$TREE_SHA"; echo "$TIER"; toolchain_fingerprint; })
+  CONTENT_KEY=$(printf '%s\n' "$_fingerprint" | sha256sum | cut -c1-64)
+  FULL_KEY=$(printf '%s\n%s\n' "$_fingerprint" "${QA_RANGES:-}" | sha256sum | cut -c1-64)
 fi
+
+# $1 = suite name; prints the cache key its verdict is stored under ("" when there is no tree).
+suite_cache_key() {
+  case "$RANGE_KEYED_SUITES" in
+    *" $1 "*) printf '%s' "$FULL_KEY" ;;
+    *) printf '%s' "$CONTENT_KEY" ;;
+  esac
+}
 
 FAILFAST=0
 [ -t 1 ] && [ "$ALL" -eq 0 ] && FAILFAST=1
@@ -311,8 +331,9 @@ remaining_eta() {
     [ "$(tier_rank "$_rtier")" -gt "$CEILING" ] && continue
     [ "$_rauto" = "false" ] && continue
     suite_relevant "$_rreq" || continue
-    _rcache="$CACHE_DIR/$_rname-$CACHE_KEY"
-    [ -n "$CACHE_KEY" ] && [ -f "$_rcache" ] && grep -q '^verdict=PASS$' "$_rcache" 2>/dev/null \
+    _rkey=$(suite_cache_key "$_rname")
+    _rcache="$CACHE_DIR/$_rname-$_rkey"
+    [ -n "$_rkey" ] && [ -f "$_rcache" ] && grep -q '^verdict=PASS$' "$_rcache" 2>/dev/null \
       && continue
     _rmed=$(median_duration "$CACHE_DIR" "$_rname")
     if [ -n "$_rmed" ]; then
@@ -366,6 +387,7 @@ while IFS="$TAB" read -r _tag name tier req auto; do
     continue
   fi
 
+  CACHE_KEY=$(suite_cache_key "$name")
   CACHE_FILE="$CACHE_DIR/$name-$CACHE_KEY"
   if [ -n "$CACHE_KEY" ] && [ -f "$CACHE_FILE" ] \
       && grep -q '^verdict=PASS$' "$CACHE_FILE" 2>/dev/null; then
