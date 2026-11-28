@@ -99,6 +99,20 @@ is_bootstrapped_commit() {
 #
 # Emits "<base>..<local_sha>" ranges, one per line.
 # Returns 2 when the push only deletes a branch, so callers can exit deliberately.
+# $1 = the pushed sha, $2 = a fallback base; prints whichever of $2 and the merge-bases of $1
+# with every remote-tracking branch leaves the fewest commits in base..$1.
+# ponytail: one merge-base per remote branch; fine for tens of branches.
+nearest_remote_base() {
+    _nb_best="$2"
+    _nb_count=$(git rev-list --count "$2..$1" 2>/dev/null || echo 999999)
+    for _nb_ref in $(git for-each-ref --format='%(objectname)' refs/remotes/); do
+        _nb_mb=$(git merge-base "$_nb_ref" "$1" 2>/dev/null) || continue
+        _nb_n=$(git rev-list --count "$_nb_mb..$1")
+        if [ "$_nb_n" -lt "$_nb_count" ]; then _nb_best="$_nb_mb"; _nb_count="$_nb_n"; fi
+    done
+    printf '%s' "$_nb_best"
+}
+
 push_ranges() {
     _ranges=""
     _deleting=0
@@ -111,9 +125,12 @@ push_ranges() {
             esac
             case "$_remote_sha" in
                 ''|0000000000000000000000000000000000000000)
-                    # New branch on the remote: diff from where it left main.
+                    # New branch on the remote: diff from where it left main, or from the
+                    # closest branch already on a remote if that is nearer (a branch cut
+                    # from a pushed sprint branch: its commits were checked when pushed).
                     _base=$(git merge-base "$(main_ref)" "$_local_sha" 2>/dev/null \
-                            || git rev-list --max-parents=0 "$_local_sha" | tail -n 1) ;;
+                            || git rev-list --max-parents=0 "$_local_sha" | tail -n 1)
+                    _base=$(nearest_remote_base "$_local_sha" "$_base") ;;
                 *)  _base="$_remote_sha" ;;
             esac
             _ranges="${_ranges}${_base}..${_local_sha}
