@@ -1,5 +1,7 @@
 """core/snapshot_facts.py against real validator snapshots of usability session 4's scenes
-(tests/fixtures/snapshots/*.json, produced by menger's SceneValidator, result schema 1.1.0)."""
+(tests/fixtures/snapshots/*.json, produced by menger's SceneValidator, result schema 2.0.0;
+re-recorded 2026-11-28 for menger#202 from the session's scenes in the 4.0.0 names, 8a-006
+in place of 8a-005, whose edge-tubed level-3 tesseract sponge the validator now refuses)."""
 
 from __future__ import annotations
 
@@ -33,8 +35,8 @@ def test_task_2_reports_exactly_the_duration_and_level_floor():
     )
 
     assert changes == [
+        "TesseractSponge level: animated from 0.5 to 2 -> animated from 1 to 2",
         "duration: 10 s -> 20 s",
-        "tesseract-sponge-surface level: animated from 0.5 to 2 -> animated from 1 to 2",
     ]
 
 
@@ -44,18 +46,18 @@ def test_a_material_change_is_reported_with_preset_names_and_values():
     )
 
     assert (
-        "24-cell material: Glass, colour (1, 1, 1), alpha 0.02 -> "
+        "Icositetrachoron material: Glass, colour (1, 1, 1), alpha 0.02 -> "
         "Glass, colour (1, 0.45, 0), alpha 0.5, emission 0.35"
     ) in changes
 
 
 def test_an_added_object_is_one_line_with_its_main_values():
     changes = snapshot_changes(
-        _load("8a-004")["snapshots"], _load("8a-005")["snapshots"], _MANIFEST
+        _load("8a-004")["snapshots"], _load("8a-006")["snapshots"], _MANIFEST
     )
 
     assert changes[0] == (
-        "added tesseract-sponge-surface (position (0, 0, 0), size 4, "
+        "added TesseractSponge (position (0, 0, 0), size 4, "
         "level animated 0 -> peak 3 -> 0, material Glass, colour (1, 1, 1), alpha 0.02)"
     )
 
@@ -282,6 +284,14 @@ def test_a_plane_change_is_reported():
     blue = dict(_FLOOR, color=[0.2, 0.4, 0.9, 1])
     changes = snapshot_changes(_snap([_SPONGE], [_FLOOR]), _snap([_SPONGE], [blue]), _MANIFEST)
     assert changes == ["plane colour: (0.5, 0.5, 0.5, 1) -> (0.2, 0.4, 0.9, 1)"]
+
+
+def test_an_object_without_a_dsl_name_is_named_by_its_object_type():
+    # A snapshot from an image older than result schema 1.2.0 (what the fixtures were before
+    # 2026-11-28).
+    older = {k: v for k, v in _SPONGE.items() if k != "dslType"}
+    changes = snapshot_changes(_snap([older], []), _snap([dict(older, level=3)], []), _MANIFEST)
+    assert changes == ["sponge level: 2 -> 3"]
 
 
 def test_objects_are_named_as_the_dsl_names_them_and_a_subtype_change_still_shows():

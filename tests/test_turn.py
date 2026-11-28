@@ -1654,8 +1654,8 @@ def test_value_changes_come_from_the_validator_snapshots(tmp_path, monkeypatch):
 
     assert result.tag == "accepted"
     assert result.changes == [
+        "TesseractSponge level: animated from 0.5 to 2 -> animated from 1 to 2",
         "duration: 10 s -> 20 s",
-        "tesseract-sponge-surface level: animated from 0.5 to 2 -> animated from 1 to 2",
     ]
     assert store.current_snapshots() == _fixture("task2-002")["snapshots"]
 
