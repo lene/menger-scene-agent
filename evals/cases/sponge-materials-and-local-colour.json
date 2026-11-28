@@ -1,10 +1,10 @@
 {
   "id": "sponge-materials-and-local-colour",
-  "source": "Prompts from session-20261008T122658068514-618da240 turns 1-5. Responses and validator answers re-recorded live 2026-10-27 against the real validator (see recorded_live): the original responses predate the budget and snapshot checks that now ask for a repair (menger#78).",
+  "source": "Prompts from session-20261008T122658068514-618da240 turns 1-5. Responses and validator answers re-recorded live 2026-10-27 against the real validator (see recorded_live): the original responses predate the budget and snapshot checks that now ask for a repair (menger#78). Re-recorded live again 2026-11-28: those responses named SpongeType.VolumeFilling, renamed Mesh in manifest 4.0.0 (menger#202).",
   "turns": [
     {
       "prompt": "a menger sponge level 2",
-      "responses": ["```scala\npackage examples.dsl\n\nimport scala.language.implicitConversions\n\nimport menger.dsl._\n\n/**\n * A level-2 Menger sponge: the classic VolumeFilling construction (20 cubes at level 1,\n * 400 at level 2), shown in gold under a three-point light setup on a dark floor.\n */\nobject MengerSpongeLevel2:\n  val scene = Scene(\n    camera = Camera(\n      position = (4f, 3f, 6f),\n      lookAt = (0f, 0f, 0f)\n    ),\n    objects = List(\n      Sponge(\n        pos = (0f, 0f, 0f),\n        spongeType = VolumeFilling,\n        level = 2f,\n        material = Some(Material.Gold),\n        size = 2.5f\n      )\n    ),\n    lights = List(\n      Directional(direction = (1f, -1f, -1f), intensity = 1.5f),\n      Directional(direction = (-1f, -0.5f, -1f), intensity = 0.5f),\n      Directional(direction = (0f, 0.5f, 1f), intensity = 0.8f)\n    ),\n    planes = List(Plane(Y at -3, color = \"#404040\"))\n  )\n\n  SceneRegistry.register(\"menger-sponge-level-2\", scene)\n```", "level-2 volume-filling sponge, 2.5 units, gold, three directional lights shining from above, above, and below, on a dark floor, camera 7.8 units out at an angle"],
+      "responses": ["```scala\npackage examples.dsl\n\nimport scala.language.implicitConversions\n\nimport menger.dsl._\n\n/**\n * A level-2 Menger sponge in gold, lit by a key and a fill light, on a dark floor.\n */\nobject MengerSpongeGold:\n  val scene = Scene(\n    camera = Camera(\n      position = (4f, 3f, 6f),\n      lookAt = (0f, 0f, 0f)\n    ),\n    objects = List(\n      Sponge(\n        pos = (0f, 0f, 0f),\n        spongeType = Mesh,\n        level = 2f,\n        material = Some(Material.Gold),\n        size = 2.5f\n      )\n    ),\n    lights = List(\n      Directional(direction = (1f, -1f, -1f), intensity = 1.5f),\n      Directional(direction = (-1f, -0.5f, -1f), intensity = 0.5f)\n    ),\n    planes = List(Plane(Y at -3, color = \"#404040\"))\n  )\n\n  SceneRegistry.register(\"menger-sponge-gold\", scene)\n```", "level-2 gold Menger sponge, 2.5 units, dark floor plane, two white directional lights shining from above, camera 7.8 units out aimed at the origin."],
       "expect": {
         "objects": ["Sponge"],
         "contains": ["level\\s*=\\s*2(\\.0)?f"]
@@ -28,7 +28,7 @@
                 },
                 "objects": [
                   {
-                    "objectType": "sponge-volume",
+                    "objectType": "sponge",
                     "dslType": "Sponge",
                     "pos": [0, 0, 0],
                     "size": 2.5,
@@ -66,13 +66,6 @@
                     "direction": [-1, -0.5, -1],
                     "color": [1, 1, 1, 1],
                     "intensity": 0.5
-                  },
-                  {
-                    "kind": "Directional",
-                    "position": null,
-                    "direction": [0, 0.5, 1],
-                    "color": [1, 1, 1, 1],
-                    "intensity": 0.8
                   }
                 ],
                 "background": null,
@@ -97,7 +90,7 @@
     },
     {
       "prompt": "make it from wood",
-      "responses": ["```scala\npackage examples.dsl\n\nimport scala.language.implicitConversions\n\nimport menger.dsl._\n\n/**\n * A level-2 Menger sponge: the classic VolumeFilling construction (20 cubes at level 1,\n * 400 at level 2), shown with a wood look (a warm brown Matte base and a wood-grain\n * procedural pattern) under a three-point light setup on a dark floor.\n */\nobject WoodMengerSponge:\n  val scene = Scene(\n    camera = Camera(\n      position = (4f, 3f, 6f),\n      lookAt = (0f, 0f, 0f)\n    ),\n    objects = List(\n      Sponge(\n        pos = (0f, 0f, 0f),\n        spongeType = VolumeFilling,\n        level = 2f,\n        material = Some(Material.Matte.copy(color = Color(0.45f, 0.28f, 0.14f))),\n        proceduralType = 5,\n        proceduralScale = 0.4f,\n        size = 2.5f\n      )\n    ),\n    lights = List(\n      Directional(direction = (1f, -1f, -1f), intensity = 1.5f),\n      Directional(direction = (-1f, -0.5f, -1f), intensity = 0.5f),\n      Directional(direction = (0f, 0.5f, 1f), intensity = 0.8f)\n    ),\n    planes = List(Plane(Y at -3, color = \"#404040\"))\n  )\n\n  SceneRegistry.register(\"wood-menger-sponge\", scene)\n```", "now wood via a warm brown matte with a wood-grain pattern; a level-2 volume-filling sponge 2.5 units in size, three directional lights (one from above, one also from above, one from below), dark gray floor plane, camera 7.8 units out looking at the origin."],
+      "responses": ["```scala\npackage examples.dsl\n\nimport scala.language.implicitConversions\n\nimport menger.dsl._\n\n/**\n * A level-2 Menger sponge in a wood-grain brown, lit by a key and a fill light, on a dark floor.\n * The wood look is a Matte material in a wood brown with the `wood` procedural pattern; one\n * pattern period across the sponge's 2.5 size needs proceduralScale = 1 / 2.5.\n */\nobject WoodMengerSponge:\n  val scene = Scene(\n    camera = Camera(\n      position = (4f, 3f, 6f),\n      lookAt = (0f, 0f, 0f)\n    ),\n    objects = List(\n      Sponge(\n        pos = (0f, 0f, 0f),\n        spongeType = Mesh,\n        level = 2f,\n        material = Some(Material.matte(Color(0.45f, 0.28f, 0.13f))),\n        size = 2.5f,\n        proceduralType = 5,\n        proceduralScale = 0.4f\n      )\n    ),\n    lights = List(\n      Directional(direction = (1f, -1f, -1f), intensity = 1.5f),\n      Directional(direction = (-1f, -0.5f, -1f), intensity = 0.5f)\n    ),\n    planes = List(Plane(Y at -3, color = \"#404040\"))\n  )\n\n  SceneRegistry.register(\"wood-menger-sponge\", scene)\n```", "Now a wood-look matte sponge, level 2, size 2.5, with two directional lights shining from above, a dark floor at -3, and the camera 7.8 units out looking at the center."],
       "expect": {
         "objects": ["Sponge"],
         "contains": ["proceduralType\\s*=\\s*5"]
@@ -121,7 +114,7 @@
                 },
                 "objects": [
                   {
-                    "objectType": "sponge-volume",
+                    "objectType": "sponge",
                     "dslType": "Sponge",
                     "pos": [0, 0, 0],
                     "size": 2.5,
@@ -129,7 +122,7 @@
                     "rotation": [0, 0, 0],
                     "color": null,
                     "material": {
-                      "color": [0.45, 0.28, 0.14, 1],
+                      "color": [0.45, 0.28, 0.13, 1],
                       "ior": 1,
                       "roughness": 1,
                       "metallic": 0,
@@ -159,13 +152,6 @@
                     "direction": [-1, -0.5, -1],
                     "color": [1, 1, 1, 1],
                     "intensity": 0.5
-                  },
-                  {
-                    "kind": "Directional",
-                    "position": null,
-                    "direction": [0, 0.5, 1],
-                    "color": [1, 1, 1, 1],
-                    "intensity": 0.8
                   }
                 ],
                 "background": null,
@@ -191,7 +177,7 @@
     {
       "prompt": "no, make it aluminum",
       "answer": "yes",
-      "responses": ["NEEDS_CLARIFICATION: aluminum has no DSL preset -- which approximation do you want: a BrushedAluminium look via `Material.metal(Color(0.85f, 0.87f, 0.9f)).copy(roughness = 0.35f)` (light grey, slightly rough metal), a PolishedAluminium look via `Material.metal(Color(0.91f, 0.92f, 0.94f)).copy(roughness = 0.1f)` (bright, mirror-like), or a painted-aluminium Matte look via `Material.Matte.copy(color = Color(0.8f, 0.82f, 0.85f))`? Also, may I drop the wood-grain procedural pattern (it imitates the old wood look) or would you rather keep a pattern on it?", "```scala\npackage examples.dsl\n\nimport scala.language.implicitConversions\n\nimport menger.dsl._\n\n/**\n * A level-2 Menger sponge: the classic VolumeFilling construction (20 cubes at level 1,\n * 400 at level 2), shown with a brushed-aluminium look -- a light grey, slightly rough metal\n * (the DSL has no aluminium preset; this is the nearest approximation) -- under a three-point\n * light setup on a dark floor. The wood-grain procedural pattern of the earlier version was\n * dropped: it imitated the wood material this one replaces.\n */\nobject BrushedAluminiumMengerSponge:\n  val scene = Scene(\n    camera = Camera(\n      position = (4f, 3f, 6f),\n      lookAt = (0f, 0f, 0f)\n    ),\n    objects = List(\n      Sponge(\n        pos = (0f, 0f, 0f),\n        spongeType = VolumeFilling,\n        level = 2f,\n        material = Some(Material.metal(Color(0.85f, 0.87f, 0.9f)).copy(roughness = 0.35f)),\n        size = 2.5f\n      )\n    ),\n    lights = List(\n      Directional(direction = (1f, -1f, -1f), intensity = 1.5f),\n      Directional(direction = (-1f, -0.5f, -1f), intensity = 0.5f),\n      Directional(direction = (0f, 0.5f, 1f), intensity = 0.8f)\n    ),\n    planes = List(Plane(Y at -3, color = \"#404040\"))\n  )\n\n  SceneRegistry.register(\"brushed-aluminium-menger-sponge\", scene)\n```", "Now a custom metal material in light grey (0.85, 0.87, 0.9) with roughness 0.35 replacing the wood-patterned matte, level-2 volume-filling sponge of 2.5 units, three directional lights shining from above, above, and below, dark grey floor plane at y=-3, camera 7.8 units out looking at the origin."],
+      "responses": ["NEEDS_CLARIFICATION: aluminium has no preset in the DSL \u2014 which approximation would you like? (1) a metal colour via `Material.metal(Color(...))` in a light silver-grey, the nearest to bare aluminium; (2) the `Gold`/`Chrome`-style fully metallic preset route, e.g. `Material.copy(metallic = 1, roughness = 0.25)` with a neutral grey colour; or (3) a coloured Glass/Diamond with a high IOR for a polished, reflective aluminium look.", "```scala\npackage examples.dsl\n\nimport scala.language.implicitConversions\n\nimport menger.dsl._\n\n/**\n * A level-2 Menger sponge in a bare aluminium finish, lit by a key and a fill light, on a dark\n * floor. The aluminium look is a light silver-grey metal (`Material.metal`), the nearest the DSL\n * has to bare aluminium -- there is no aluminium preset. The sponge's wood pattern was dropped\n * with the material it imitated; aluminium has no grain to show.\n */\nobject AluminiumMengerSponge:\n  val scene = Scene(\n    camera = Camera(\n      position = (4f, 3f, 6f),\n      lookAt = (0f, 0f, 0f)\n    ),\n    objects = List(\n      Sponge(\n        pos = (0f, 0f, 0f),\n        spongeType = Mesh,\n        level = 2f,\n        material = Some(Material.metal(Color(0.85f, 0.86f, 0.88f)).copy(roughness = 0.25f)),\n        size = 2.5f\n      )\n    ),\n    lights = List(\n      Directional(direction = (1f, -1f, -1f), intensity = 1.5f),\n      Directional(direction = (-1f, -0.5f, -1f), intensity = 0.5f)\n    ),\n    planes = List(Plane(Y at -3, color = \"#404040\"))\n  )\n\n  SceneRegistry.register(\"aluminium-menger-sponge\", scene)\n```", "The sponge's material changed from wood-patterned matte brown to plain light silver-grey metal, in a level-2 sponge 2.5 units in size, lit by two directional lights shining from above, on a dark floor, with the camera 7.8 units from its target."],
       "expect": {
         "objects": ["Sponge"],
         "contains": ["Material\\.metal\\("]
@@ -215,7 +201,7 @@
                 },
                 "objects": [
                   {
-                    "objectType": "sponge-volume",
+                    "objectType": "sponge",
                     "dslType": "Sponge",
                     "pos": [0, 0, 0],
                     "size": 2.5,
@@ -223,9 +209,9 @@
                     "rotation": [0, 0, 0],
                     "color": null,
                     "material": {
-                      "color": [0.85, 0.87, 0.9, 1],
+                      "color": [0.85, 0.86, 0.88, 1],
                       "ior": 1,
-                      "roughness": 0.35,
+                      "roughness": 0.25,
                       "metallic": 1,
                       "specular": 1,
                       "emission": 0,
@@ -253,13 +239,6 @@
                     "direction": [-1, -0.5, -1],
                     "color": [1, 1, 1, 1],
                     "intensity": 0.5
-                  },
-                  {
-                    "kind": "Directional",
-                    "position": null,
-                    "direction": [0, 0.5, 1],
-                    "color": [1, 1, 1, 1],
-                    "intensity": 0.8
                   }
                 ],
                 "background": null,
@@ -284,7 +263,7 @@
     },
     {
       "prompt": "level 2.5",
-      "responses": ["```scala\npackage examples.dsl\n\nimport scala.language.implicitConversions\n\nimport menger.dsl._\n\n/**\n * A level-2.5 Menger sponge: the classic VolumeFilling construction, shown with a\n * brushed-aluminium look -- a light grey, slightly rough metal (the DSL has no aluminium\n * preset; this is the nearest approximation) -- under a three-point light setup on a dark\n * floor. At the fractional level the renderer cross-fades between levels 2 and 3, so the\n * sponge's holes subdivide visibly.\n */\nobject BrushedAluminiumMengerSponge:\n  val scene = Scene(\n    camera = Camera(\n      position = (4f, 3f, 6f),\n      lookAt = (0f, 0f, 0f)\n    ),\n    objects = List(\n      Sponge(\n        pos = (0f, 0f, 0f),\n        spongeType = VolumeFilling,\n        level = 2.5f,\n        material = Some(Material.metal(Color(0.85f, 0.87f, 0.9f)).copy(roughness = 0.35f)),\n        size = 2.5f\n      )\n    ),\n    lights = List(\n      Directional(direction = (1f, -1f, -1f), intensity = 1.5f),\n      Directional(direction = (-1f, -0.5f, -1f), intensity = 0.5f),\n      Directional(direction = (0f, 0.5f, 1f), intensity = 0.8f)\n    ),\n    planes = List(Plane(Y at -3, color = \"#404040\"))\n  )\n\n  SceneRegistry.register(\"brushed-aluminium-menger-sponge\", scene)\n```", "Now level 2.5; a level-2.5 volume-filling sponge, 2.5 units, brushed-aluminium-style light grey metal, three directional lights (two from above, one from below) over a dark grey floor, camera 7.8 units out at a three-quarter angle."],
+      "responses": ["```scala\npackage examples.dsl\n\nimport scala.language.implicitConversions\n\nimport menger.dsl._\n\n/**\n * A level-2.5 Menger sponge in a bare aluminium finish, lit by a key and a fill light, on a dark\n * floor. The fractional level blends level 2 with level 3, fading the level-3 holes in over the\n * level-2 caps. The aluminium look is a light silver-grey metal (`Material.metal`), the nearest\n * the DSL has to bare aluminium -- there is no aluminium preset. The sponge's wood pattern was\n * dropped with the material it imitated; aluminium has no grain to show.\n */\nobject AluminiumMengerSponge:\n  val scene = Scene(\n    camera = Camera(\n      position = (4f, 3f, 6f),\n      lookAt = (0f, 0f, 0f)\n    ),\n    objects = List(\n      Sponge(\n        pos = (0f, 0f, 0f),\n        spongeType = Mesh,\n        level = 2.5f,\n        material = Some(Material.metal(Color(0.85f, 0.86f, 0.88f)).copy(roughness = 0.25f)),\n        size = 2.5f\n      )\n    ),\n    lights = List(\n      Directional(direction = (1f, -1f, -1f), intensity = 1.5f),\n      Directional(direction = (-1f, -0.5f, -1f), intensity = 0.5f)\n    ),\n    planes = List(Plane(Y at -3, color = \"#404040\"))\n  )\n\n  SceneRegistry.register(\"aluminium-menger-sponge\", scene)\n```", "Now a level-2.5 sponge, 2.5 units, silver-grey metal, two white directional lights from above, dark floor plane, camera about 7.8 units out looking at the origin."],
       "expect": {
         "objects": ["Sponge"],
         "contains": ["level\\s*=\\s*2\\.5f", "Material\\.metal\\("]
@@ -308,7 +287,7 @@
                 },
                 "objects": [
                   {
-                    "objectType": "sponge-volume",
+                    "objectType": "sponge",
                     "dslType": "Sponge",
                     "pos": [0, 0, 0],
                     "size": 2.5,
@@ -316,9 +295,9 @@
                     "rotation": [0, 0, 0],
                     "color": null,
                     "material": {
-                      "color": [0.85, 0.87, 0.9, 1],
+                      "color": [0.85, 0.86, 0.88, 1],
                       "ior": 1,
-                      "roughness": 0.35,
+                      "roughness": 0.25,
                       "metallic": 1,
                       "specular": 1,
                       "emission": 0,
@@ -346,13 +325,6 @@
                     "direction": [-1, -0.5, -1],
                     "color": [1, 1, 1, 1],
                     "intensity": 0.5
-                  },
-                  {
-                    "kind": "Directional",
-                    "position": null,
-                    "direction": [0, 0.5, 1],
-                    "color": [1, 1, 1, 1],
-                    "intensity": 0.8
                   }
                 ],
                 "background": null,
@@ -377,7 +349,7 @@
     },
     {
       "prompt": "color the sponge so that its local x, y, z values (running from 0 to 1 each) map to its r, g and b values",
-      "responses": ["```scala\npackage examples.dsl\n\nimport scala.language.implicitConversions\n\nimport menger.dsl._\n\n/**\n * A level-2.5 Menger sponge: the classic VolumeFilling construction, shown with a\n * brushed-aluminium-look metal body whose visible surface is coloured by its own\n * coordinates -- local x, y, z each 0..1 map to r, g, b (`xyz_rgb_local` at\n * proceduralScale 1), so every colour appears once across the object and the colouring\n * follows its position and size. Under a three-point light setup on a dark floor. At the\n * fractional level the renderer cross-fades between levels 2 and 3, so the sponge's holes\n * subdivide visibly.\n */\nobject CoordinateColoredMengerSponge:\n  val scene = Scene(\n    camera = Camera(\n      position = (4f, 3f, 6f),\n      lookAt = (0f, 0f, 0f)\n    ),\n    objects = List(\n      Sponge(\n        pos = (0f, 0f, 0f),\n        spongeType = VolumeFilling,\n        level = 2.5f,\n        material = Some(Material.metal(Color(0.85f, 0.87f, 0.9f)).copy(roughness = 0.35f)),\n        size = 2.5f,\n        proceduralType = 11,\n        proceduralScale = 1f\n      )\n    ),\n    lights = List(\n      Directional(direction = (1f, -1f, -1f), intensity = 1.5f),\n      Directional(direction = (-1f, -0.5f, -1f), intensity = 0.5f),\n      Directional(direction = (0f, 0.5f, 1f), intensity = 0.8f)\n    ),\n    planes = List(Plane(Y at -3, color = \"#404040\"))\n  )\n\n  SceneRegistry.register(\"coordinate-colored-menger-sponge\", scene)\n```", "Now using local-position-to-RGB coloring at scale 1 on a metal sponge of size 2.5 at level 2.5, lit by three directional lights (brightest from above, one from above, one from below), with a dark floor plane below and the camera 7.8 units out looking at the origin."],
+      "responses": ["```scala\npackage examples.dsl\n\nimport scala.language.implicitConversions\n\nimport menger.dsl._\n\n/**\n * A level-2.5 Menger sponge in a bare aluminium finish, lit by a key and a fill light, on a dark\n * floor. The fractional level blends level 2 with level 3, fading the level-3 holes in over the\n * level-2 caps. The aluminium look is a light silver-grey metal (`Material.metal`), the nearest\n * the DSL has to bare aluminium -- there is no aluminium preset.\n *\n * The surface is coloured by the sponge's own box coordinates: local x, y and z (each 0 to 1\n * across the sponge) drive red, green and blue, so every colour appears once over the object and\n * the colouring turns with it. This is the replacing preset `xyz_rgb_local` at scale 1; it\n * overrides the metal's silver-grey colour.\n */\nobject AluminiumMengerSponge:\n  val scene = Scene(\n    camera = Camera(\n      position = (4f, 3f, 6f),\n      lookAt = (0f, 0f, 0f)\n    ),\n    objects = List(\n      Sponge(\n        pos = (0f, 0f, 0f),\n        spongeType = Mesh,\n        level = 2.5f,\n        material = Some(Material.metal(Color(0.85f, 0.86f, 0.88f)).copy(roughness = 0.25f)),\n        size = 2.5f,\n        proceduralType = 11,\n        proceduralScale = 1f\n      )\n    ),\n    lights = List(\n      Directional(direction = (1f, -1f, -1f), intensity = 1.5f),\n      Directional(direction = (-1f, -0.5f, -1f), intensity = 0.5f)\n    ),\n    planes = List(Plane(Y at -3, color = \"#404040\"))\n  )\n\n  SceneRegistry.register(\"aluminium-menger-sponge\", scene)\n```", "Now the sponge's local x, y and z coordinates each map to its red, green and blue values at scale 1; level-2.5 metal sponge, 2.5 units, two directional lights from above, a dark floor plane, camera about 7.8 units out."],
       "expect": {
         "objects": ["Sponge"],
         "contains": ["proceduralType\\s*=\\s*11", "level\\s*=\\s*2\\.5f"]
@@ -401,7 +373,7 @@
                 },
                 "objects": [
                   {
-                    "objectType": "sponge-volume",
+                    "objectType": "sponge",
                     "dslType": "Sponge",
                     "pos": [0, 0, 0],
                     "size": 2.5,
@@ -409,9 +381,9 @@
                     "rotation": [0, 0, 0],
                     "color": null,
                     "material": {
-                      "color": [0.85, 0.87, 0.9, 1],
+                      "color": [0.85, 0.86, 0.88, 1],
                       "ior": 1,
-                      "roughness": 0.35,
+                      "roughness": 0.25,
                       "metallic": 1,
                       "specular": 1,
                       "emission": 0,
@@ -439,13 +411,6 @@
                     "direction": [-1, -0.5, -1],
                     "color": [1, 1, 1, 1],
                     "intensity": 0.5
-                  },
-                  {
-                    "kind": "Directional",
-                    "position": null,
-                    "direction": [0, 0.5, 1],
-                    "color": [1, 1, 1, 1],
-                    "intensity": 0.8
                   }
                 ],
                 "background": null,
@@ -472,7 +437,7 @@
   "recorded_live": {
     "provider": "deepseek",
     "model": "deepseek-chat",
-    "date": "2026-10-27",
-    "agent": "d5b1ac8-dirty"
+    "date": "2026-11-28",
+    "agent": "effe402-dirty"
   }
 }

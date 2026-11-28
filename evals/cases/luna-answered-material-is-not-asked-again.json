@@ -1,10 +1,10 @@
 {
   "id": "luna-answered-material-is-not-asked-again",
-  "source": "session-20261019T113255368155-5bb6281f history 5 (asked again after \"copper\") + 6 (the accepted copper scene)",
+  "source": "session-20261019T113255368155-5bb6281f history 5 (asked again after \"copper\") + 6 (the accepted copper scene). Responses and validator answers re-recorded live 2026-11-28 against the real validator (see recorded_live): the original responses named SpongeType.VolumeFilling, renamed Mesh in manifest 4.0.0 (menger#202).",
   "turns": [
     {
       "prompt": "a menger sponge level 2",
-      "responses": ["```scala\npackage examples.dsl\n\nimport scala.language.implicitConversions\n\nimport menger.dsl._\n\n/**\n * A level 2 Menger sponge with a gold material and lighting to reveal its carved structure.\n */\nobject MengerSponge:\n  val scene: Scene = Scene(\n    camera = Camera(\n      position = (4f, 3f, 6f),\n      lookAt = (0f, 0f, 0f)\n    ),\n    objects = List(\n      Sponge(\n        pos = (0f, 0f, 0f),\n        spongeType = VolumeFilling,\n        level = 2f,\n        material = Some(Material.Gold),\n        size = 2.5f\n      )\n    ),\n    lights = List(\n      Directional(direction = (1f, -1f, -1f), intensity = 1.5f),\n      Directional(direction = (-1f, -0.5f, -1f), intensity = 0.5f)\n    ),\n    planes = List(Plane(Y at -3, color = \"#404040\"))\n  )\n\n  SceneRegistry.register(\"menger-sponge\", scene)\n```", "level-2 sponge, 2.5 units, opaque gold, directional lights from above toward +x and -z and from above toward -x and -z, camera 7.8 units out at an angle toward the origin from (4, 3, 6)"],
+      "responses": ["```scala\npackage examples.dsl\n\nimport scala.language.implicitConversions\n\nimport menger.dsl._\n\n/**\n * A level-2 Menger sponge in gold, lit by a key light and a fill, on a dark floor.\n *\n * Level 2 is the second subdivision: 400 cubes, the classic sponge shape with the first\n * and second scales of holes visible. It is a `Mesh` sponge, so it has the flat triangulated\n * surface; in gold the holes and the faces read clearly.\n */\nobject MengerSpongeLevel2:\n  val scene: Scene = Scene(\n    camera = Camera(\n      position = (3f, 2f, 5f),\n      lookAt = (0f, 0f, 0f)\n    ),\n    objects = List(\n      Sponge(\n        pos = (0f, 0f, 0f),\n        spongeType = Mesh,\n        level = 2f,\n        material = Some(Material.Gold),\n        size = 2f\n      )\n    ),\n    lights = List(\n      Directional(direction = (1f, -1f, -1f), intensity = 1.5f),\n      Directional(direction = (-1f, -0.5f, 1f), intensity = 0.5f)\n    ),\n    planes = List(Plane(Y at -2, color = \"#303030\"))\n  )\n\n  SceneRegistry.register(\"menger-sponge-level-2\", scene)\n```", "level-2 mesh sponge, 2 units, gold, two directional lights from above, dark floor plane, camera 6.2 units out at an elevated three-quarter angle."],
       "expect": {
         "objects": ["Sponge"]
       },
@@ -21,16 +21,16 @@
               {
                 "t": 0,
                 "camera": {
-                  "position": [4, 3, 6],
+                  "position": [3, 2, 5],
                   "lookAt": [0, 0, 0],
                   "up": [0, 1, 0]
                 },
                 "objects": [
                   {
-                    "objectType": "sponge-volume",
+                    "objectType": "sponge",
                     "dslType": "Sponge",
                     "pos": [0, 0, 0],
-                    "size": 2.5,
+                    "size": 2,
                     "level": 2,
                     "rotation": [0, 0, 0],
                     "color": null,
@@ -62,7 +62,7 @@
                   {
                     "kind": "Directional",
                     "position": null,
-                    "direction": [-1, -0.5, -1],
+                    "direction": [-1, -0.5, 1],
                     "color": [1, 1, 1, 1],
                     "intensity": 0.5
                   }
@@ -74,8 +74,8 @@
                   {
                     "axis": "Y",
                     "positive": true,
-                    "value": -3,
-                    "color": [0.2509804, 0.2509804, 0.2509804, 1],
+                    "value": -2,
+                    "color": [0.1882353, 0.1882353, 0.1882353, 1],
                     "checkerColor": null,
                     "material": null
                   }
@@ -90,7 +90,7 @@
     {
       "prompt": "make it from wood\n\n(The system asked for clarification: wood is a material the DSL can only approximate; would you prefer a matte or plastic wood-coloured base with a wood-grain pattern?)\nUser's answer: no, make it aluminum\n\n(The system asked for clarification: Aluminum has no built-in material preset. Which nearest approximation would you prefer: Chrome, Copper, or a custom matte/plastic silver-gray material?)\nUser's answer: level 2.5\n\n(The system asked for clarification: Aluminum has no built-in material preset. Which approximation would you prefer: Chrome, Copper, or a custom matte/plastic silver-gray material?)\nUser's answer: copper",
       "answered": true,
-      "responses": ["NEEDS_CLARIFICATION: \u201cCopper\u201d could mean the built-in Copper material or an approximation of the requested aluminum; please confirm which material you want.", "```scala\npackage examples.dsl\n\nimport scala.language.implicitConversions\n\nimport menger.dsl._\n\n/**\n * A level 2.5 Menger sponge with a copper material and lighting to reveal its carved structure.\n */\nobject MengerSponge:\n  val scene: Scene = Scene(\n    camera = Camera(\n      position = (4f, 3f, 6f),\n      lookAt = (0f, 0f, 0f)\n    ),\n    objects = List(\n      Sponge(\n        pos = (0f, 0f, 0f),\n        spongeType = VolumeFilling,\n        level = 2.5f,\n        material = Some(Material.Copper),\n        size = 2.5f\n      )\n    ),\n    lights = List(\n      Directional(direction = (1f, -1f, -1f), intensity = 1.5f),\n      Directional(direction = (-1f, -0.5f, -1f), intensity = 0.5f)\n    ),\n    planes = List(Plane(Y at -3, color = \"#404040\"))\n  )\n\n  SceneRegistry.register(\"menger-sponge\", scene)\n```", "now level 2.5 and copper; 2.5-unit volume-filling Menger sponge, copper, directional lights from above toward +x and -z and from above toward -x and -z, camera 7.8 units out at an angle not specified in the facts"],
+      "responses": ["```scala\npackage examples.dsl\n\nimport scala.language.implicitConversions\n\nimport menger.dsl._\n\n/**\n * A level-2.5 Menger sponge in copper, lit by a key light and a fill, on a dark floor.\n *\n * Level 2.5 is halfway between the second and third subdivision: the classic sponge shape\n * with two scales of holes fully open, the third scale fading in. It is a `Mesh` sponge, so\n * it has the flat triangulated surface; in copper the holes and the faces read clearly.\n *\n * The request started as \"wood\", then \"aluminium\" -- which the DSL has no preset for -- and\n * ended on copper, the nearest preset-metal answer given.\n */\nobject CopperMengerSponge:\n  val scene: Scene = Scene(\n    camera = Camera(\n      position = (3f, 2f, 5f),\n      lookAt = (0f, 0f, 0f)\n    ),\n    objects = List(\n      Sponge(\n        pos = (0f, 0f, 0f),\n        spongeType = Mesh,\n        level = 2.5f,\n        material = Some(Material.Copper),\n        size = 2f\n      )\n    ),\n    lights = List(\n      Directional(direction = (1f, -1f, -1f), intensity = 1.5f),\n      Directional(direction = (-1f, -0.5f, 1f), intensity = 0.5f)\n    ),\n    planes = List(Plane(Y at -2, color = \"#303030\"))\n  )\n\n  SceneRegistry.register(\"copper-menger-sponge\", scene)\n```", "Now level 2.5 and copper; a level-2.5 mesh sponge 2 units in size at the origin, two directional lights shining from above, a dark gray floor plane below, camera 6.2 units out looking at the origin."],
       "expect": {
         "materials": ["Copper"]
       },
@@ -107,16 +107,16 @@
               {
                 "t": 0,
                 "camera": {
-                  "position": [4, 3, 6],
+                  "position": [3, 2, 5],
                   "lookAt": [0, 0, 0],
                   "up": [0, 1, 0]
                 },
                 "objects": [
                   {
-                    "objectType": "sponge-volume",
+                    "objectType": "sponge",
                     "dslType": "Sponge",
                     "pos": [0, 0, 0],
-                    "size": 2.5,
+                    "size": 2,
                     "level": 2.5,
                     "rotation": [0, 0, 0],
                     "color": null,
@@ -148,7 +148,7 @@
                   {
                     "kind": "Directional",
                     "position": null,
-                    "direction": [-1, -0.5, -1],
+                    "direction": [-1, -0.5, 1],
                     "color": [1, 1, 1, 1],
                     "intensity": 0.5
                   }
@@ -160,8 +160,8 @@
                   {
                     "axis": "Y",
                     "positive": true,
-                    "value": -3,
-                    "color": [0.2509804, 0.2509804, 0.2509804, 1],
+                    "value": -2,
+                    "color": [0.1882353, 0.1882353, 0.1882353, 1],
                     "checkerColor": null,
                     "material": null
                   }
@@ -173,5 +173,11 @@
         }
       ]
     }
-  ]
+  ],
+  "recorded_live": {
+    "provider": "deepseek",
+    "model": "deepseek-chat",
+    "date": "2026-11-28",
+    "agent": "effe402-dirty"
+  }
 }
