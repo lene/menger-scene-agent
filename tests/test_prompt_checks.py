@@ -47,13 +47,15 @@ def test_the_question_quotes_where_the_line_stops():
 
 
 def test_a_material_without_a_preset_asks_for_the_approximation():
-    hint = unknown_material_hint("the material cycles steel, glass, diamond, ruby, gold", _MANIFEST)
+    # Steel and ruby became presets with menger#67; sapphire and emerald have none.
+    hint = unknown_material_hint("the material cycles sapphire, glass, diamond, emerald, gold", _MANIFEST)
 
-    assert hint is not None and "steel, ruby" in hint and "NEEDS_CLARIFICATION" in hint
+    assert hint is not None and "emerald, sapphire" in hint and "NEEDS_CLARIFICATION" in hint
 
 
 def test_preset_materials_need_no_hint():
     assert unknown_material_hint("make it glass, then gold, then diamond", _MANIFEST) is None
+    assert unknown_material_hint("the material cycles steel, glass, diamond, ruby, gold", _MANIFEST) is None
 
 
 def test_a_procedural_preset_is_a_look_the_dsl_has():
