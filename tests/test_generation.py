@@ -188,13 +188,13 @@ def test_revise_prompt_omits_the_extent_fact_for_a_scene_with_no_positioned_obje
     assert "Current scene extent" not in adapter.last_request.user_prompt
 
 
-def test_system_prompt_carries_the_manifest_s_fixed_fov_framing_convention():
+def test_system_prompt_carries_the_manifest_s_fov_framing_convention():
     # The FOV/framing formula itself lives in the manifest's own `conventions` (DslSemantics,
     # F20/T1#3) -- already flows into every generate()/revise() system prompt via the
     # manifest JSON dump, so this pins that it's actually there for the model to use.
     manifest_with_conventions = {
         **VALID_MANIFEST,
-        "conventions": ["Camera: the horizontal field of view is fixed at 45 degrees."],
+        "conventions": ["Camera: `fov` is the horizontal field of view in degrees; left out, it is 45 degrees."],
     }
     adapter = FakeModelAdapter(result="object Prior:\n  val scene = Scene()\n")
 

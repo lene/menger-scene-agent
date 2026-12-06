@@ -1,8 +1,8 @@
 {
   "schemaVersion": "4.0.0",
-  "contentRevision": "292274dbfefe7b894469aa8300c054a897ebb43a5195d88cfd31aa413b2fb8ef",
+  "contentRevision": "26d7e5c41fea49591882585b4fe4b8385c255a738e8762b203980eaf151cc88e",
   "scalaVersion": "3.8.3",
-  "optixJniVersion": "0.5.8",
+  "optixJniVersion": "0.5.9",
   "minDriverVersion": "580.65",
   "conventions": [
     "Scene budget: besides each field's own max, a whole scene must stay within 16000000 mesh triangles (both levels of a fractional sponge count; one Mesh sponge at level 5 fits, two do not), 128 renders per frame (accumulation times 2^k for k fractional-level glass objects, k + 1 above 4) and 2000000000 caustics photons per frame (photonsPerIteration x iterations x renders per frame). The validator reports a `scene-budget` finding naming what to lower.",
@@ -28,7 +28,7 @@
     "Image textures and texture maps (`texture`, `videoTexture`, `normalMap`, `roughnessMap`) need surface UV coordinates. 4D objects, edge tubes (`edgeRadius`), a `Cylinder`, curves and an L-system's branches have no UV coordinates, so these fields have no effect on them; use a material colour or a `proceduralType` there instead.",
     "A `Cylinder` is shaded opaque, diffuse or metallic: a transparent material (Glass, Water, Diamond, Film, Parchment, or any colour alpha below 1) renders opaque, a material with an IOR above 1.05 (the refractive ones, and Plastic) receives no caustic, and thin film (`filmThickness`) has no effect on it. The validator reports either as an `opaque-only` finding; Matte and the metals are fine. Object-local procedural colouring (`proceduralType` 11, xyz_rgb_local) spans the box `pos` +- `size / 2`, not `p0`/`p1`: with `p0`/`p1`, set `pos` and `size` so that box covers the cylinder. A wide, flat Cylinder makes a round plinth or table top (menger#156).",
     "Thin transparent `Film` shows every inner layer of a 4D sponge at once, so its holes and their walls can't be told apart from the front face; an opaque material with a directional light shows the hole shapes (menger#56).",
-    "Camera: the horizontal field of view is fixed at 45 degrees (not adjustable per scene). To frame or zoom to fit a scene, move `Camera.position` -- aim `lookAt` at the scene's centre and set the eye's distance from it to at least radius / sin(22.5deg), where radius is the scene's bounding-sphere radius, with a margin for comfortable framing."
+    "Camera: `fov` is the HORIZONTAL field of view in degrees (1-179), the same whatever the image's aspect ratio: a taller image shows more above and below, not more to the sides. Default 45 (`None`); a smaller angle zooms in, a larger one widens the view; an animated scene may change it per frame. To frame a scene, move `Camera.position` -- aim `lookAt` at the scene's centre and set the eye's distance from it to at least radius / sin(fov / 2), where radius is the scene's bounding-sphere radius (fov 45: radius / sin(22.5deg)), with a margin for comfortable framing."
   ],
   "objects": [
     {
@@ -2279,6 +2279,9 @@
           "name": "fov",
           "type": "scala.Option<java.lang.Object>",
           "default": "None",
+          "description": "Horizontal field of view in degrees (1-179), aspect-independent; default 45 when absent. Smaller zooms in, larger widens the view.",
+          "min": 1,
+          "max": 179,
           "unit": "degrees"
         }
       ]
