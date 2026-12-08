@@ -295,9 +295,9 @@ def test_an_object_without_a_dsl_name_is_named_by_its_object_type():
 
 
 def test_objects_are_named_as_the_dsl_names_them_and_a_subtype_change_still_shows():
-    recursive = dict(_SPONGE, objectType="cube-sponge")
+    recursive = dict(_SPONGE, objectType="sponge-recursive-ias")
     changes = snapshot_changes(_snap([_SPONGE], []), _snap([recursive], []), _MANIFEST)
-    assert changes == ["Sponge subtype: sponge -> cube-sponge"]
+    assert changes == ["Sponge subtype: sponge -> sponge-recursive-ias"]
 
 
 _TESSERACT = {"objectType": "tesseract", "dslType": "Tesseract", "pos": [0, 0, 0], "size": 1}

@@ -203,7 +203,7 @@ def _object_fields(
     proc = int(o.get("proceduralType", 0))
     fields: dict[str, object] = {
         # The renderer's name carries the subtype of a DSL type with more than one (a `Sponge`
-        # is `sponge` for `Mesh`, `cube-sponge` for `RecursiveIAS`): shown so a subtype change
+        # is `sponge` for `Mesh`, `sponge-recursive-ias` for `RecursiveIAS`): shown so a subtype change
         # is reported, now that the label is the DSL name.
         "subtype": o.get("objectType") if o.get("dslType") else None,
         "position": o.get("pos"),
