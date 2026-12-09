@@ -54,7 +54,10 @@ from gauntlet.types import Finding
 # is `Mesh`, `SpongeType.SurfaceUnfolding` and `TesseractSpongeType` are gone, and so is the
 # `spongeType` argument of `TesseractSponge` and `HypercubeSponge`; the renderer's object types
 # lose "volume" (`sponge`, `tesseract-sponge`, `n-sponge`). Breaking, hence the new major.
-EXPECTED_MANIFEST_SCHEMA_VERSION = "4.0.0"
+# 4.1.0 adds `Caustics.intensity` (menger#66) and the per-vertex `Colouring` of the nD objects
+# (menger#192); validator result 2.1.0 reports a failing colouring as a `colouring` finding.
+# Both additive: the agent reads them like any other field and teaches no colouring yet.
+EXPECTED_MANIFEST_SCHEMA_VERSION = "4.1.0"
 EXPECTED_CORPUS_SCHEMA_VERSION = "1.0.0"
 
 ErrorKind = Literal[
