@@ -30,7 +30,7 @@ These are non-negotiable. Violating any of them causes real harm.
 17. **A rendering change is proven, not eyeballed.** It may make an analytic or reference check pass that failed, or raise the bar of one; a *lateral* change (different, not provably closer) fails unless a stricter check shows nothing got worse. If no check can decide, the change is blocked and the missing check becomes a work item.
 18. **`blocker` and the hotfix path.** Label `blocker`: security, wrong geometry or data loss. No release mid-sprint, except a hotfix for a `blocker` in released code: branch from the last release tag, fix, patch release, then merge forward into the sprint branch.
 
-These rules implement the charter, `../docs/CHARTER.md` (menger-toplevel), which ranks them when they conflict.
+These rules implement the charter, [docs/CHARTER.md](https://github.com/lene/menger-toplevel/blob/main/docs/CHARTER.md) (menger-toplevel), which ranks them when they conflict.
 
 ## Shared conventions
 
