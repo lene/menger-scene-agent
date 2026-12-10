@@ -54,7 +54,8 @@ def result_problem(wire_tag: str, schema_version: object, returncode: int) -> Op
                 "contract; rebuild it: menger/docker/scene-validator/build.sh")
     if not same_major(schema_version, RESULT_SCHEMA_VERSION):
         return (f"result schema {schema_version}, but this agent reads "
-                f"{_major(RESULT_SCHEMA_VERSION)}.x")
+                f"{_major(RESULT_SCHEMA_VERSION)}.x; rebuild the validator image: "
+                "menger/docker/scene-validator/build.sh")
     expected = EXIT_CODES.get(wire_tag)
     if expected is not None and expected != returncode:
         return f"exit code {returncode} does not match tag {wire_tag!r} (expected {expected})"

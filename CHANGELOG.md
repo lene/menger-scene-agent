@@ -9,6 +9,14 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Changed
 
+- **Breaking: the agent reads validator result 3.0.0** (menger#66). A snapshot's `caustics` and
+  `render` are objects with named fields, no longer the DSL case classes' text, which had changed
+  with `Caustics.intensity` while no version noticed (the nightly agent-contract run failed on
+  `ask-what-stronger-caustics-means`). The change list shows the caustics field by field,
+  including the intensity, and the non-default render settings and the ambient from their keys.
+  A result of an older major is refused with a message to rebuild the validator image. The
+  manifest is unchanged (4.1.0). The recorded cases' validator answers are re-recorded against
+  menger's new validator (`--record`, recorded model responses, no model call).
 - A glass (or other transparent) `TesseractSponge` from level 2 up no longer gets the warning that
   it renders as chaotic refraction (usability review F55): the 4D sponge no longer draws the
   internal walls the warning was about (menger#202). Menger's agent conventions drop the same

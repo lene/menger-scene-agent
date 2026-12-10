@@ -16,7 +16,7 @@
             "messages": [],
             "findings": [],
             "scene": "/workspace/scene/.candidate.scala",
-            "schemaVersion": "2.0.0",
+            "schemaVersion": "3.0.0",
             "snapshots": [
               {
                 "t": 0,
@@ -61,8 +61,24 @@
                   }
                 ],
                 "background": [0, 0, 0, 1],
-                "caustics": "Caustics(true,500000,20,Some(1.0),0.8)",
-                "render": "RenderSettings(On,false,2,0.1,None,1,Off,None)",
+                "caustics": {
+                  "enabled": true,
+                  "photonsPerIteration": 500000,
+                  "iterations": 20,
+                  "initialRadius": 1,
+                  "radiusReduction": 0.8,
+                  "intensity": 1
+                },
+                "render": {
+                  "transparentShadows": "On",
+                  "antialiasing": false,
+                  "aaMaxDepth": 2,
+                  "aaThreshold": 0.1,
+                  "maxRayDepth": null,
+                  "accumulation": 1,
+                  "denoise": "Off",
+                  "ambient": null
+                },
                 "planes": [
                   {
                     "axis": "Y",

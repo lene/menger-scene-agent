@@ -1,5 +1,7 @@
 """core/snapshot_facts.py against real validator snapshots of usability session 4's scenes
-(tests/fixtures/snapshots/*.json, produced by menger's SceneValidator, result schema 2.0.0;
+(tests/fixtures/snapshots/*.json, produced by menger's SceneValidator, result schema 2.0.0,
+with each `render` text replaced by the object result schema 3.0.0 writes for it (the text was
+the same in all of them: transparent shadows On, every other field at its default; menger#66);
 re-recorded 2026-11-28 for menger#202 from the session's scenes in the 4.0.0 names, 8a-006
 in place of 8a-005, whose edge-tubed level-3 tesseract sponge the validator now refuses)."""
 
@@ -68,10 +70,17 @@ def test_identical_snapshots_have_no_changes():
     assert snapshot_changes(snapshots, snapshots, _MANIFEST) == []
 
 
+def _render(**changes):
+    """A snapshot's `render` object (validator result 3.0.0): the DSL defaults, with `changes`."""
+    return {"transparentShadows": "Auto", "antialiasing": False, "aaMaxDepth": 2,
+            "aaThreshold": 0.1, "maxRayDepth": None, "accumulation": 1, "denoise": "Off",
+            "ambient": None, **changes}
+
+
 def test_summarise_reports_only_non_default_render_settings():
     from core.snapshot_facts import summarise
 
-    snapshot = [{"t": 0, "render": "RenderSettings(Auto,true,3,0.1,None,4,Off,None)"}]
+    snapshot = [{"t": 0, "render": _render(antialiasing=True, aaMaxDepth=3, accumulation=4)}]
 
     assert summarise(snapshot, _MANIFEST)[("scene", "render settings")] == (
         "antialiasing true, AA depth 3, accumulation 4"
@@ -82,7 +91,7 @@ def test_summarise_reports_transparent_shadows_off_as_non_default():
     # menger 6b753e63: transparentShadows is Auto by default, so an explicit false is a choice.
     from core.snapshot_facts import summarise
 
-    snapshot = [{"t": 0, "render": "RenderSettings(Off,false,2,0.1,None,1,Off,None)"}]
+    snapshot = [{"t": 0, "render": _render(transparentShadows="Off")}]
 
     assert summarise(snapshot, _MANIFEST)[("scene", "render settings")] == (
         "transparent shadows Off"
@@ -93,17 +102,67 @@ def test_summarise_reports_a_non_default_ambient():
     # menger 2fe49a71: shadows are gone from RenderSettings; ambient (dff2a148) is its last field.
     from core.snapshot_facts import summarise
 
-    snapshot = [{"t": 0, "render": "RenderSettings(Auto,false,2,0.1,None,1,Off,Some(Constant))"}]
+    ambient = {"kind": "constant", "samples": None, "radius": None}
+    snapshot = [{"t": 0, "render": _render(ambient=ambient)}]
 
-    assert summarise(snapshot, _MANIFEST)[("scene", "render settings")] == (
-        "ambient Some(Constant)"
+    assert summarise(snapshot, _MANIFEST)[("scene", "render settings")] == "ambient constant"
+
+
+def test_summarise_reports_an_occlusion_ambient_with_its_samples_and_radius():
+    from core.snapshot_facts import summarise
+
+    limited = {"kind": "occlusion", "samples": 8, "radius": 2.5}
+    unlimited = {"kind": "occlusion", "samples": 16, "radius": None}
+
+    assert summarise([{"t": 0, "render": _render(ambient=limited)}], _MANIFEST)[
+        ("scene", "render settings")] == "ambient occlusion, 8 samples, radius 2.5"
+    assert summarise([{"t": 0, "render": _render(ambient=unlimited)}], _MANIFEST)[
+        ("scene", "render settings")] == "ambient occlusion, 16 samples, unlimited radius"
+
+
+def test_summarise_reports_the_caustics_field_by_field():
+    from core.snapshot_facts import summarise
+
+    caustics = {"enabled": True, "photonsPerIteration": 500000, "iterations": 20,
+                "initialRadius": 1.0, "radiusReduction": 0.8, "intensity": 2.5}
+    automatic = dict(caustics, initialRadius=None, enabled=False)
+
+    assert summarise([{"t": 0, "caustics": caustics}], _MANIFEST)[("scene", "caustics")] == (
+        "on, 500000 photons x 20 iterations, initial radius 1, radius reduction 0.8, "
+        "intensity 2.5"
     )
+    assert summarise([{"t": 0, "caustics": automatic}], _MANIFEST)[("scene", "caustics")] == (
+        "off, 500000 photons x 20 iterations, automatic initial radius, radius reduction 0.8, "
+        "intensity 2.5"
+    )
+
+
+def test_a_caustics_intensity_change_is_a_change():
+    # The brightness is the field the model changes for "make the caustics stronger" (menger#66).
+    from core.snapshot_facts import summarise
+
+    base = {"enabled": True, "photonsPerIteration": 1000, "iterations": 2,
+            "initialRadius": None, "radiusReduction": 0.7, "intensity": 1.0}
+    brighter = dict(base, intensity=3.0)
+
+    assert summarise([{"t": 0, "caustics": base}], _MANIFEST) != summarise(
+        [{"t": 0, "caustics": brighter}], _MANIFEST)
+
+
+def test_a_render_field_the_snapshot_lacks_counts_as_its_default():
+    # A same-major result may carry fewer keys than this agent knows: a missing key is no change.
+    from core.snapshot_facts import summarise
+
+    snapshot = [{"t": 0, "render": {"antialiasing": True}}]
+
+    assert summarise(snapshot, _MANIFEST)[("scene", "render settings")] == "antialiasing true"
+    assert ("scene", "render settings") not in summarise([{"t": 0, "render": {}}], _MANIFEST)
 
 
 def test_summarise_omits_default_render_settings():
     from core.snapshot_facts import summarise
 
-    snapshot = [{"t": 0, "render": "RenderSettings(Auto,false,2,0.1,None,1,Off,None)"}]
+    snapshot = [{"t": 0, "render": _render()}]
 
     assert ("scene", "render settings") not in summarise(snapshot, _MANIFEST)
 

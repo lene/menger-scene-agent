@@ -1,4 +1,5 @@
-"""Change reports and checks from the validator's evaluated scene (result schema 1.1.0).
+"""Change reports and checks from the validator's evaluated scene (result schema 1.1.0; since
+3.0.0 its `caustics` and `render` are objects with named fields).
 
 Usability review 2026-10, session 4: the agent knew a scene only by parsing its text
 (`core/scene_facts.py`), which cannot resolve local vals, constants, `if`/`else` camera legs or
@@ -38,7 +39,18 @@ def _fmt(value: object) -> str:
 # Emission is left out: a glowing Glass is still Glass (it is shown separately).
 _MATERIAL_KEYS = ("ior", "roughness", "metallic", "specular", "filmThickness", "dispersion")
 _PRESET_TOLERANCE = 1e-4
-_DEFAULT_RENDER_SETTINGS = ("Auto", False, 2, 0.1, None, 1, "Off", None)
+# `RenderSettings`' fields (the keys of a snapshot's `render` object, result schema 3.0.0) with
+# the label each gets in a report and its DSL default. A field the snapshot lacks is the default.
+_RENDER_SETTINGS = (
+    ("transparentShadows", "transparent shadows", "Auto"),
+    ("antialiasing", "antialiasing", False),
+    ("aaMaxDepth", "AA depth", 2),
+    ("aaThreshold", "AA threshold", 0.1),
+    ("maxRayDepth", "max ray depth", None),
+    ("accumulation", "accumulation", 1),
+    ("denoise", "denoise", "Off"),
+    ("ambient", "ambient", None),
+)
 # The presets come from the manifest's structured `proceduralPresets` (review 2026-10-14,
 # menger#81). They were parsed out of the `proceduralType` description with a regex, so
 # rewording that sentence silently broke the F89 repair.
@@ -134,33 +146,54 @@ def _summary(values: list[object]) -> str:
     return f"animated from {_fmt(first)} to {_fmt(last)}"
 
 
+def _same(a: object, b: object) -> bool:
+    """Equal values; floats within the precision a 32-bit float keeps."""
+    if isinstance(a, float) or isinstance(b, float):
+        return (isinstance(a, (int, float)) and isinstance(b, (int, float))
+                and not isinstance(a, bool) and not isinstance(b, bool)
+                and math.isclose(a, b, rel_tol=1e-6))
+    return a == b
+
+
+def _ambient(value: object) -> str:
+    """`{kind, samples, radius}` -> "constant", "occlusion, 8 samples, radius 2.5"; a null radius
+    is unlimited."""
+    if not isinstance(value, dict):
+        return _fmt(value)
+    if value.get("kind") != "occlusion":
+        return str(value.get("kind"))
+    radius = value.get("radius")
+    return (f"occlusion, {_fmt(value.get('samples'))} samples, "
+            + ("unlimited radius" if radius is None else f"radius {_fmt(radius)}"))
+
+
 def _render_settings(value: object) -> Optional[str]:
-    """RenderSettings(transparentShadows, antialiasing, aaMaxDepth, aaThreshold,
-    maxRayDepth, accumulation, denoise, ambient) -> non-default fields only."""
-    if not isinstance(value, str):
+    """A snapshot's `render` object -> its non-default fields only, None when all are default
+    (or the scene sets no render settings)."""
+    if not isinstance(value, dict):
         return None
-    match = re.fullmatch(r"RenderSettings\((.*)\)", value)
-    if not match:
-        return value
-    values = [field.strip() for field in match.group(1).split(",")]
-    if len(values) != len(_DEFAULT_RENDER_SETTINGS):
-        return value
-    names = (
-        "transparent shadows",
-        "antialiasing",
-        "AA depth",
-        "AA threshold",
-        "max ray depth",
-        "accumulation",
-        "denoise",
-        "ambient",
-    )
     differences = [
-        f"{name} {_fmt(actual)}"
-        for name, actual, default in zip(names, values, _DEFAULT_RENDER_SETTINGS)
-        if actual.lower() != str(default).lower()
+        f"{label} {_ambient(actual) if key == 'ambient' else _fmt(actual)}"
+        for key, label, default in _RENDER_SETTINGS
+        if not _same(actual := value.get(key, default), default)
     ]
     return ", ".join(differences) or None
+
+
+def _caustics(value: object) -> Optional[str]:
+    """A snapshot's `caustics` object -> one line with every field (the model changes any of
+    them: the intensity makes caustics "stronger"); None when the scene sets no caustics."""
+    if not isinstance(value, dict):
+        return None
+    radius = value.get("initialRadius")
+    return (
+        f"{'on' if value.get('enabled') else 'off'}, "
+        f"{_fmt(value.get('photonsPerIteration'))} photons x "
+        f"{_fmt(value.get('iterations'))} iterations, "
+        + ("automatic initial radius" if radius is None else f"initial radius {_fmt(radius)}")
+        + f", radius reduction {_fmt(value.get('radiusReduction'))}"
+        f", intensity {_fmt(value.get('intensity'))}"
+    )
 
 
 def _kind(o: dict) -> str:
@@ -252,7 +285,7 @@ def summarise(
         put("camera", "position", camera.get("position"))
         put("camera", "looks at", camera.get("lookAt"))
         put("scene", "background", snap.get("background"))
-        put("scene", "caustics", snap.get("caustics"))
+        put("scene", "caustics", _caustics(snap.get("caustics")))
         render_settings = _render_settings(snap.get("render"))
         if render_settings is not None:
             put("scene", "render settings", render_settings)
