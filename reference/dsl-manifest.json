@@ -1,11 +1,11 @@
 {
   "schemaVersion": "4.1.0",
-  "contentRevision": "3e6d4ce9a3419ab28e97b02cbef84e1a9a0663e9f3c4c776e66c068527bf04cd",
+  "contentRevision": "90f0be4553161ab30f15eb8ca9e21f33b110d08e1daa30fc4b73769ef77df856",
   "scalaVersion": "3.8.3",
   "optixJniVersion": "0.5.10",
   "minDriverVersion": "580.65",
   "conventions": [
-    "Scene budget: besides each field's own max, a whole scene must stay within 16000000 mesh triangles (both levels of a fractional sponge count; one Mesh sponge at level 5 fits, two do not), 128 renders per frame (accumulation times 2^k for k fractional-level glass objects, k + 1 above 4) and 2000000000 caustics photons per frame (photonsPerIteration x iterations x renders per frame). The validator reports a `scene-budget` finding naming what to lower.",
+    "Scene budget: besides each field's own max, a whole scene must stay within 16000000 mesh triangles (both levels of a fractional sponge count; one Mesh sponge at level 5 fits, two do not), 128 renders per frame (accumulation times 2^k for k fractional-level glass objects, k + 1 above 4) and 2000000000 caustics photons per frame (photonsPerIteration x iterations x renders per frame). Procedural elements count too: the L-system symbols and curve control points of a scene may total 10000000, and an LSystem's symbols are counted from its rules before it is expanded. The validator reports a `scene-budget` finding naming what to lower.",
     "Units: positions and sizes are world units; `pos` is an object's centre; an angle-valued field names its unit in the manifest's `unit` key. 3D `rotation` angles are radians, but the 4D rotation angles of `Projection4DSpec` (`rotXW`, `rotYW`, `rotZW`), `LSystem.angleDegrees` and `Camera.fov` are DEGREES (usability review 2026-10, session 3, F74; menger#95).",
     "Axes: +y is up. The rendered image is currently mirrored horizontally: with the camera on +z looking toward -z, +x appears on the LEFT of the image.",
     "Directional light: `direction` is the direction the light TRAVELS. (0f, -1f, 0f) shines straight down; (1f, -1f, -1f) comes from above. Point and area lights are placed by `position`.",
