@@ -52,7 +52,7 @@ from adapters.process_contract import EXIT_CODES
 from adapters.scene_store import SceneStore
 from adapters.scene_validator import _parse_stdout, validate_scene
 from core.ports import ModelAdapter, extract_scene_text
-from core.scene_facts import extract_scene_facts
+from core.scene_facts import SceneFacts, extract_scene_facts
 from core.turn import (
     REPAIR_FEEDBACK_PREFIX,
     REPAIR_FEEDBACK_SUFFIX,
@@ -61,6 +61,7 @@ from core.turn import (
     use_default_validator,
 )
 from core.types import ValidationError, ValidationOutcome
+from evals.snapshot_expect import object_heights, object_levels, snapshot_problems
 from gauntlet._scala_text import strip_comments_and_strings
 from repl.state import _build_clarification_prompt, _ClarificationState
 
@@ -105,8 +106,30 @@ def _first_match(pattern: str, text: str) -> Optional[str]:
     return match.group(0) if match else None
 
 
-def _scene_problems(expect: dict, scene: str, prior: str) -> List[str]:
-    """The conditions on the scene file (the `expect` keys are listed in evals/script/README.md)."""
+def _heights(facts: SceneFacts, snapshots: Sequence[dict]) -> Dict[str, float]:
+    """`{type: y}` for `above`: the scene text's positions, the validator's where it has them
+    (a `pos` from a `val` the text cannot resolve), and a cylinder's end caps from the text
+    (the snapshot has no `p0`/`p1`: its `pos` is always the origin)."""
+    heights = {o.type_name: o.pos[1] for o in facts.objects if o.pos is not None}
+    heights.update(object_heights(snapshots))
+    heights.update({o.type_name: (o.ends[0][1] + o.ends[1][1]) / 2
+                    for o in facts.objects if o.ends is not None})
+    return heights
+
+
+def _levels(name: str, facts: SceneFacts, snapshots: Sequence[dict]) -> List[Optional[float]]:
+    """The levels of the `name` objects: as evaluated by the validator when it has snapshots
+    (`level = baseLevel + ...`), else the literals in the text."""
+    if snapshots:
+        return object_levels(snapshots, name)
+    return [o.level for o in facts.objects if o.type_name == name]
+
+
+def _scene_problems(
+    expect: dict, scene: str, prior: str, snapshots: Sequence[dict] = ()
+) -> List[str]:
+    """The conditions on the scene file (the `expect` keys are listed in evals/script/README.md);
+    `snapshots` are the validator's evaluated scene."""
     facts = extract_scene_facts(strip_comments_and_strings(scene))
     problems = []
     types = [o.type_name for o in facts.objects]
@@ -128,13 +151,14 @@ def _scene_problems(expect: dict, scene: str, prior: str) -> List[str]:
         if name not in lights:
             problems.append(f"no {name} light (lights: {lights})")
     for name, (lo, hi) in expect.get("levels", {}).items():
-        levels = [o.level for o in facts.objects if o.type_name == name]
+        levels = _levels(name, facts, snapshots)
         if not any(level is not None and lo <= level <= hi for level in levels):
             problems.append(f"{name} level {levels}, expected {lo} to {hi}")
     for upper, lower in expect.get("above", []):
-        ys = {o.type_name: o.pos[1] for o in facts.objects if o.pos is not None}
+        ys = _heights(facts, snapshots)
         if not (upper in ys and lower in ys and ys[upper] > ys[lower]):
             problems.append(f"{upper} is not above {lower} ({ys})")
+    problems += snapshot_problems(expect, snapshots)
     for pattern in expect.get("contains", []):
         if not re.search(pattern, scene):
             problems.append(f"scene text does not match {pattern!r}")
@@ -185,7 +209,7 @@ def _repair_feedback_problems(patterns: Sequence[str], prompts: Sequence[str]) -
 
 def _turn_problems(
     expect: dict, scene: str, tag: str, messages: Sequence[str] = (), questions: int = 0,
-    prior: str = "", prompts: Sequence[str] = (),
+    prior: str = "", prompts: Sequence[str] = (), snapshots: Sequence[dict] = (),
 ) -> List[str]:
     problems = []
     if questions > expect.get("questions_at_most", 1):
@@ -197,7 +221,7 @@ def _turn_problems(
         if not re.search(pattern, " ".join(messages)):
             problems.append(f"messages do not match {pattern!r}: {list(messages)}")
     problems += _repair_feedback_problems(expect.get("repair_feedback_excludes", []), prompts)
-    return problems + _scene_problems(expect, scene, prior)
+    return problems + _scene_problems(expect, scene, prior, snapshots)
 
 
 @dataclass
@@ -277,6 +301,12 @@ class _QuestionCounter:
         if isinstance(result, str) and result.lstrip().startswith("NEEDS_CLARIFICATION"):
             self.questions.append(result.strip())
         return result
+
+
+def _last_snapshots(entries: Sequence[dict]) -> List[dict]:
+    """The evaluated scene of the turn's last validator call: the scene it ended with."""
+    results = [e["result"] for e in entries if "result" in e]
+    return results[-1].get("snapshots") or [] if results else []
 
 
 def _as_entry(outcome: ValidationOutcome) -> dict:
@@ -377,7 +407,7 @@ def run_case(
                 scene = store.current_scene() or ""
                 turn_problems = _turn_problems(turn.get("expect", {}), scene, result.tag,
                                                result.messages, len(adapter.questions), prior or "",
-                                               adapter.prompts)
+                                               adapter.prompts, _last_snapshots(tape.entries))
                 if not replay and not record and live is None and "validator" in turn:
                     turn_problems += _drift(turn["validator"], tape.entries)
                 problems += [f"turn {n} ({prompt[:40]!r}): {p}" for p in turn_problems]

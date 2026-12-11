@@ -22,12 +22,14 @@
           "Tesseract"
         ],
         "contains": [
-          "Scale\\[4\\]\\(\\s*1(\\.0)?f?\\s*,\\s*1(\\.0)?f?\\s*,\\s*1(\\.0)?f?\\s*,",
           "def scene\\(t: Float\\)"
         ],
         "not_contains": [
           "wScale"
-        ]
+        ],
+        "scale_varies_on": {
+          "Tesseract": 3
+        }
       }
     },
     {
@@ -37,8 +39,10 @@
           "Tesseract"
         ],
         "not_contains": [
-          "def scene\\(t",
-          "Scale\\[4\\]"
+          "def scene\\(t"
+        ],
+        "scale_neutral": [
+          "Tesseract"
         ]
       }
     },
@@ -51,9 +55,9 @@
         "no_objects": [
           "Tesseract"
         ],
-        "contains": [
-          "Hypercube\\(\\s*(dimension\\s*=\\s*)?5\\b"
-        ]
+        "dimensions": {
+          "Hypercube": 5
+        }
       }
     },
     {
@@ -62,12 +66,9 @@
         "objects": [
           "Hypercube"
         ],
-        "contains": [
-          "Hypercube\\(\\s*(dimension\\s*=\\s*)?6\\b"
-        ],
-        "not_contains": [
-          "Hypercube\\(\\s*(dimension\\s*=\\s*)?5\\b"
-        ]
+        "dimensions": {
+          "Hypercube": 6
+        }
       }
     },
     {
@@ -85,9 +86,9 @@
             2
           ]
         },
-        "contains": [
-          "HypercubeSponge\\(\\s*(dimension\\s*=\\s*)?5\\b"
-        ]
+        "dimensions": {
+          "HypercubeSponge": 5
+        }
       }
     },
     {
@@ -124,8 +125,11 @@
             2
           ]
         },
-        "contains": [
-          "PlaneRotation\\(\\s*(plane\\s*=\\s*)?\"xw\"\\s*,\\s*(angle\\s*=\\s*)?30(\\.0+)?f?(?![\\d.])"
+        "plane_rotations": [
+          [
+            "xw",
+            30
+          ]
         ]
       }
     }

@@ -58,10 +58,31 @@ how it looks, REPL commands) is listed under `manual` and stays for the usabilit
 | `objects` / `no_objects` | object types present / absent |
 | `object_count` | `{type: [min, max]}` |
 | `materials`, `lights` | material presets / light types present |
-| `levels` | `{type: [min, max]}`: some object of the type has a literal level in range |
-| `above` | `[[upper, lower]]`: the first type's y is above the second's |
+| `levels` | `{type: [min, max]}`: some object of the type reaches a level in range (the validator's evaluated level, the text's literal without snapshots) |
+| `above` | `[[upper, lower]]`: the first type's y is above the second's (a `Cylinder`'s y is the middle of its `p0`/`p1`) |
 | `contains` / `not_contains` | regexes on the scene text (comments included, so `NOT DONE:` lines count) |
 | `min_count` | `{regex: n}`: at least n matches |
 | `changed` | regexes whose first match differs from the previous scene's |
 | `camera_farther` | the camera is farther from its look-at point than before |
 | `dark_background` | every background channel at most 0.15 |
+
+### Keys read from the validator's snapshots
+
+A regex on the scene text wants one spelling: `Hypercube(dimension = dimension, ...)` over a
+`val`, `PlaneRotation("xv", xvTurn)`, `level = baseLevel + ...` and a neutral `Scale[4](1f, 1f,
+1f, 1f)` are right and fail it (msa#57, DeepSeek run of 2026-12-11). These keys read the
+evaluated scene, the `snapshots` of the turn's last validator call (one per checked time: 25 for
+an animation from `t = 0` to `durationSeconds`, one for a still scene; an object is followed by
+its index). They need a validator that returns snapshots: with the stub (the default) they are
+reported as a problem, so run `--live` with `--validator`. A snapshot has no `Cylinder` end caps
+and no `durationSeconds`, so those stay conditions on the text.
+
+| Key | Condition |
+|---|---|
+| `dimensions` | `{type: n}`: the scene has objects of the type and each has dimension n (`Hypercube`, `HypercubeSponge`) |
+| `plane_rotations` | `[[plane, degrees]]`: every pair is a turn the scene reaches, in any order, within 0.5 degrees: an n-dimensional view's `planes`, or `xw`/`yw`/`zw` of a 4D `projection` |
+| `scale_neutral` | `[type]`: the object's scale is all ones (absent) at every sample |
+| `scale_varies_on` | `{type: axis}`: the factor on this axis (0-based; 3 is w) changes over the samples, the others stay 1: an extrusion along that axis |
+| `start_levels` | `{type: [min, max]}`: the object's level at the first sample, e.g. "start it already at level 1" |
+| `metallic` | `[type]`: the object's material has `metallic` at least 0.5 (Steel, Chrome, Gold ...) |
+| `projection_varies` | `{key: n}`: at least n objects whose 4D view's `key` (`rotXW`, ...) changes over the samples: "the rotation affects both objects" |

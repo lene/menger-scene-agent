@@ -95,11 +95,11 @@
       ],
       "expect": {
         "objects": ["Tesseract"],
-        "contains": [
-          "Scale\\[4\\]\\(\\s*1(\\.0)?f?\\s*,\\s*1(\\.0)?f?\\s*,\\s*1(\\.0)?f?\\s*,",
-          "def scene\\(t: Float\\)"
-        ],
-        "not_contains": ["wScale"]
+        "contains": ["def scene\\(t: Float\\)"],
+        "not_contains": ["wScale"],
+        "scale_varies_on": {
+          "Tesseract": 3
+        }
       },
       "validator": [
         {
@@ -2127,10 +2127,8 @@
       "responses": ["```scala\npackage examples.dsl\n\nimport scala.language.implicitConversions\n\nimport menger.dsl._\n\n/**\n * A plain tesseract, two units on an edge, at the origin over a dark floor, with the default 4D\n * view.\n */\nobject PlainTesseract:\n  val scene: Scene = Scene(\n    camera = Camera(position = (2.5f, 2f, 4f), lookAt = (0f, 0f, 0f)),\n    objects = List(\n      Tesseract(size = 2f, material = Some(Material.Matte))\n    ),\n    lights = List(\n      Directional(direction = (1f, -1f, -1f), intensity = 1.5f),\n      Directional(direction = (-1f, -0.5f, 1f), intensity = 0.5f)\n    ),\n    planes = List(Plane(Y at -2, color = \"#303030\"))\n  )\n```", "Now a plain still tesseract, one unit, matte, two white directional lights from above, dark floor, camera about 5 units out."],
       "expect": {
         "objects": ["Tesseract"],
-        "not_contains": [
-          "def scene\\(t",
-          "Scale\\[4\\]"
-        ]
+        "not_contains": ["def scene\\(t"],
+        "scale_neutral": ["Tesseract"]
       },
       "validator": [
         {
@@ -2217,7 +2215,9 @@
       "expect": {
         "objects": ["Hypercube"],
         "no_objects": ["Tesseract"],
-        "contains": ["Hypercube\\(\\s*(dimension\\s*=\\s*)?5\\b"]
+        "dimensions": {
+          "Hypercube": 5
+        }
       },
       "validator": [
         {
@@ -2318,8 +2318,9 @@
       "responses": ["```scala\npackage examples.dsl\n\nimport scala.language.implicitConversions\n\nimport menger.dsl._\n\n/**\n * A plain hexeract (the 6-cube), two units on an edge, at the origin over a dark floor, with the default 6D\n * view.\n */\nobject PlainHexeract:\n  val scene: Scene = Scene(\n    camera = Camera(position = (2.5f, 2f, 4f), lookAt = (0f, 0f, 0f)),\n    objects = List(\n      Hypercube(dimension = 6, size = 2f, material = Some(Material.Matte))\n    ),\n    lights = List(\n      Directional(direction = (1f, -1f, -1f), intensity = 1.5f),\n      Directional(direction = (-1f, -0.5f, 1f), intensity = 0.5f)\n    ),\n    planes = List(Plane(Y at -2, color = \"#303030\"))\n  )\n```", "Now a hexeract, the 6-cube, one unit, matte, two white directional lights from above, dark floor, camera about 5 units out."],
       "expect": {
         "objects": ["Hypercube"],
-        "contains": ["Hypercube\\(\\s*(dimension\\s*=\\s*)?6\\b"],
-        "not_contains": ["Hypercube\\(\\s*(dimension\\s*=\\s*)?5\\b"]
+        "dimensions": {
+          "Hypercube": 6
+        }
       },
       "validator": [
         {
@@ -2428,7 +2429,9 @@
         "levels": {
           "HypercubeSponge": [2, 2]
         },
-        "contains": ["HypercubeSponge\\(\\s*(dimension\\s*=\\s*)?5\\b"]
+        "dimensions": {
+          "HypercubeSponge": 5
+        }
       },
       "validator": [
         {
@@ -2664,8 +2667,8 @@
         "levels": {
           "HypercubeSponge": [2, 2]
         },
-        "contains": [
-          "PlaneRotation\\(\\s*(plane\\s*=\\s*)?\"xw\"\\s*,\\s*(angle\\s*=\\s*)?30(\\.0+)?f?(?![\\d.])"
+        "plane_rotations": [
+          ["xw", 30]
         ]
       },
       "validator": [

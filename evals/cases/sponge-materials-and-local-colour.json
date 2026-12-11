@@ -7,7 +7,9 @@
       "responses": ["```scala\npackage examples.dsl\n\nimport scala.language.implicitConversions\n\nimport menger.dsl._\n\n/**\n * A level-2 Menger sponge in gold, lit by a key and a fill light, on a dark floor.\n */\nobject MengerSpongeGold:\n  val scene = Scene(\n    camera = Camera(\n      position = (4f, 3f, 6f),\n      lookAt = (0f, 0f, 0f)\n    ),\n    objects = List(\n      Sponge(\n        pos = (0f, 0f, 0f),\n        spongeType = Mesh,\n        level = 2f,\n        material = Some(Material.Gold),\n        size = 2.5f\n      )\n    ),\n    lights = List(\n      Directional(direction = (1f, -1f, -1f), intensity = 1.5f),\n      Directional(direction = (-1f, -0.5f, -1f), intensity = 0.5f)\n    ),\n    planes = List(Plane(Y at -3, color = \"#404040\"))\n  )\n\n  SceneRegistry.register(\"menger-sponge-gold\", scene)\n```", "level-2 gold Menger sponge, 2.5 units, dark floor plane, two white directional lights shining from above, camera 7.8 units out aimed at the origin."],
       "expect": {
         "objects": ["Sponge"],
-        "contains": ["level\\s*=\\s*2(\\.0)?f"]
+        "levels": {
+          "Sponge": [2, 2]
+        }
       },
       "validator": [
         {
@@ -180,7 +182,7 @@
       "responses": ["NEEDS_CLARIFICATION: aluminium has no preset in the DSL \u2014 which approximation would you like? (1) a metal colour via `Material.metal(Color(...))` in a light silver-grey, the nearest to bare aluminium; (2) the `Gold`/`Chrome`-style fully metallic preset route, e.g. `Material.copy(metallic = 1, roughness = 0.25)` with a neutral grey colour; or (3) a coloured Glass/Diamond with a high IOR for a polished, reflective aluminium look.", "```scala\npackage examples.dsl\n\nimport scala.language.implicitConversions\n\nimport menger.dsl._\n\n/**\n * A level-2 Menger sponge in a bare aluminium finish, lit by a key and a fill light, on a dark\n * floor. The aluminium look is a light silver-grey metal (`Material.metal`), the nearest the DSL\n * has to bare aluminium -- there is no aluminium preset. The sponge's wood pattern was dropped\n * with the material it imitated; aluminium has no grain to show.\n */\nobject AluminiumMengerSponge:\n  val scene = Scene(\n    camera = Camera(\n      position = (4f, 3f, 6f),\n      lookAt = (0f, 0f, 0f)\n    ),\n    objects = List(\n      Sponge(\n        pos = (0f, 0f, 0f),\n        spongeType = Mesh,\n        level = 2f,\n        material = Some(Material.metal(Color(0.85f, 0.86f, 0.88f)).copy(roughness = 0.25f)),\n        size = 2.5f\n      )\n    ),\n    lights = List(\n      Directional(direction = (1f, -1f, -1f), intensity = 1.5f),\n      Directional(direction = (-1f, -0.5f, -1f), intensity = 0.5f)\n    ),\n    planes = List(Plane(Y at -3, color = \"#404040\"))\n  )\n\n  SceneRegistry.register(\"aluminium-menger-sponge\", scene)\n```", "The sponge's material changed from wood-patterned matte brown to plain light silver-grey metal, in a level-2 sponge 2.5 units in size, lit by two directional lights shining from above, on a dark floor, with the camera 7.8 units from its target."],
       "expect": {
         "objects": ["Sponge"],
-        "contains": ["Material\\.metal\\("]
+        "metallic": ["Sponge"]
       },
       "validator": [
         {
@@ -266,7 +268,10 @@
       "responses": ["```scala\npackage examples.dsl\n\nimport scala.language.implicitConversions\n\nimport menger.dsl._\n\n/**\n * A level-2.5 Menger sponge in a bare aluminium finish, lit by a key and a fill light, on a dark\n * floor. The fractional level blends level 2 with level 3, fading the level-3 holes in over the\n * level-2 caps. The aluminium look is a light silver-grey metal (`Material.metal`), the nearest\n * the DSL has to bare aluminium -- there is no aluminium preset. The sponge's wood pattern was\n * dropped with the material it imitated; aluminium has no grain to show.\n */\nobject AluminiumMengerSponge:\n  val scene = Scene(\n    camera = Camera(\n      position = (4f, 3f, 6f),\n      lookAt = (0f, 0f, 0f)\n    ),\n    objects = List(\n      Sponge(\n        pos = (0f, 0f, 0f),\n        spongeType = Mesh,\n        level = 2.5f,\n        material = Some(Material.metal(Color(0.85f, 0.86f, 0.88f)).copy(roughness = 0.25f)),\n        size = 2.5f\n      )\n    ),\n    lights = List(\n      Directional(direction = (1f, -1f, -1f), intensity = 1.5f),\n      Directional(direction = (-1f, -0.5f, -1f), intensity = 0.5f)\n    ),\n    planes = List(Plane(Y at -3, color = \"#404040\"))\n  )\n\n  SceneRegistry.register(\"aluminium-menger-sponge\", scene)\n```", "Now a level-2.5 sponge, 2.5 units, silver-grey metal, two white directional lights from above, dark floor plane, camera about 7.8 units out looking at the origin."],
       "expect": {
         "objects": ["Sponge"],
-        "contains": ["level\\s*=\\s*2\\.5f", "Material\\.metal\\("]
+        "levels": {
+          "Sponge": [2.5, 2.5]
+        },
+        "metallic": ["Sponge"]
       },
       "validator": [
         {
@@ -352,7 +357,10 @@
       "responses": ["```scala\npackage examples.dsl\n\nimport scala.language.implicitConversions\n\nimport menger.dsl._\n\n/**\n * A level-2.5 Menger sponge in a bare aluminium finish, lit by a key and a fill light, on a dark\n * floor. The fractional level blends level 2 with level 3, fading the level-3 holes in over the\n * level-2 caps. The aluminium look is a light silver-grey metal (`Material.metal`), the nearest\n * the DSL has to bare aluminium -- there is no aluminium preset.\n *\n * The surface is coloured by the sponge's own box coordinates: local x, y and z (each 0 to 1\n * across the sponge) drive red, green and blue, so every colour appears once over the object and\n * the colouring turns with it. This is the replacing preset `xyz_rgb_local` at scale 1; it\n * overrides the metal's silver-grey colour.\n */\nobject AluminiumMengerSponge:\n  val scene = Scene(\n    camera = Camera(\n      position = (4f, 3f, 6f),\n      lookAt = (0f, 0f, 0f)\n    ),\n    objects = List(\n      Sponge(\n        pos = (0f, 0f, 0f),\n        spongeType = Mesh,\n        level = 2.5f,\n        material = Some(Material.metal(Color(0.85f, 0.86f, 0.88f)).copy(roughness = 0.25f)),\n        size = 2.5f,\n        proceduralType = 11,\n        proceduralScale = 1f\n      )\n    ),\n    lights = List(\n      Directional(direction = (1f, -1f, -1f), intensity = 1.5f),\n      Directional(direction = (-1f, -0.5f, -1f), intensity = 0.5f)\n    ),\n    planes = List(Plane(Y at -3, color = \"#404040\"))\n  )\n\n  SceneRegistry.register(\"aluminium-menger-sponge\", scene)\n```", "Now the sponge's local x, y and z coordinates each map to its red, green and blue values at scale 1; level-2.5 metal sponge, 2.5 units, two directional lights from above, a dark floor plane, camera about 7.8 units out."],
       "expect": {
         "objects": ["Sponge"],
-        "contains": ["proceduralType\\s*=\\s*11", "level\\s*=\\s*2\\.5f"]
+        "contains": ["proceduralType\\s*=\\s*11"],
+        "levels": {
+          "Sponge": [2.5, 2.5]
+        }
       },
       "validator": [
         {

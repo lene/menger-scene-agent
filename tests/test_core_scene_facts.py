@@ -694,3 +694,16 @@ def test_no_occlusion_warning_for_objects_never_shown_together():
     assert len(occlusion_warnings(facts)) == 1
     assert occlusion_warnings(facts, phases) == []
     assert len(occlusion_warnings(facts, together)) == 1
+
+
+def test_a_cylinder_is_placed_by_its_end_caps_over_local_vals():
+    """`p0`/`p1` are `Some(Vec3(...))` over constants and vals (msa#57: a plinth's height)."""
+    text = (
+        "private val top = -0.5f\n"
+        "Cylinder(p0 = Some(Vec3(0f, top - 0.25f, 0f)), p1 = Some(Vec3(0f, top, 0f)),"
+        " radius = Some(2f))\n"
+        "Sphere(pos = (0f, 1f, 0f))\n"
+    )
+    objects = {o.type_name: o for o in extract_scene_facts(text).objects}
+    assert objects["Cylinder"].ends == ((0.0, -0.75, 0.0), (0.0, -0.5, 0.0))
+    assert objects["Sphere"].ends is None

@@ -26,6 +26,7 @@ from evals.recorded import (
     ratchet_drops,
     run_case,
 )
+from evals.snapshot_expect import SNAPSHOT_KEYS
 from gauntlet.types import Finding
 
 MANIFEST = load_manifest(ROOT / "reference" / "dsl-manifest.json")
@@ -75,7 +76,7 @@ _TURN_KEYS = {"prompt", "answer", "answered", "responses", "expect", "validator"
 _EXPECT_KEYS = {
     "questions_at_most", "tag", "message", "objects", "no_objects", "object_count", "materials",
     "lights", "levels", "above", "contains", "not_contains", "min_count", "changed",
-    "camera_farther", "dark_background", "repair_feedback_excludes",
+    "camera_farther", "dark_background", "repair_feedback_excludes", *SNAPSHOT_KEYS,
 }
 
 

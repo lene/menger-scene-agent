@@ -174,6 +174,9 @@ class ObjectFact:
     # The value of the `spongeType` argument (`RecursiveIAS`), which selects the manifest's
     # per-subtype level bounds (F59); `None` when absent or not an identifier.
     subtype: Optional[str] = None
+    # A `Cylinder` is placed by the centres of its end caps (`p0`, `p1`), not by `pos`: both
+    # when they are constants, else `None`. Its `pos` stays the default (0, 0, 0).
+    ends: Optional[tuple[Vec3, Vec3]] = None
 
     @property
     def is_opaque(self) -> bool:
@@ -374,14 +377,27 @@ def _extract_objects(text: str) -> list[ObjectFact]:
                 opacity = alpha if alpha is not None else 1.0
             rotation = parse_vec3(args["rotation"]) if "rotation" in args else None
             level = _level_upper_bound(args["level"], local_vals) if "level" in args else None
+            ends = _cylinder_ends(args, local_vals)
             objects.append(ObjectFact(
                 type_name, offset, pos, size, color, rotation, material, opacity, level,
                 pos_text=_normalized(args.get("pos")),
                 projection_text=_normalized(args.get("projection")),
                 subtype=subtype_of(args.get("spongeType")),
                 rotation_text=_normalized(args.get("rotation")),
+                ends=ends,
             ))
     return objects
+
+
+def _cylinder_ends(args: dict[str, str], env: dict[str, str]) -> Optional[tuple[Vec3, Vec3]]:
+    """The end-cap centres `p0` and `p1` of a cylinder, each `Some(Vec3(...))` over constants
+    and local `val`s; `None` when either is absent or not constant."""
+    ends = [
+        _constant_vec3(re.sub(r"^Some\((.*)\)$", r"\1", args[key].strip(), flags=re.DOTALL), env)
+        if key in args else None
+        for key in ("p0", "p1")
+    ]
+    return (ends[0], ends[1]) if ends[0] is not None and ends[1] is not None else None
 
 
 def _extract_lights(text: str) -> list[LightFact]:

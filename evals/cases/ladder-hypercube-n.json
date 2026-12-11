@@ -8,7 +8,9 @@
       "expect": {
         "objects": ["Hypercube"],
         "materials": ["Gold"],
-        "contains": ["Hypercube\\(\\s*(dimension\\s*=\\s*)?6\\b"]
+        "dimensions": {
+          "Hypercube": 6
+        }
       },
       "validator": [
         {

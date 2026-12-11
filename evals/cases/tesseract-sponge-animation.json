@@ -2744,9 +2744,11 @@
         "materials": ["Glass"],
         "dark_background": true,
         "contains": [
-          "[Dd]uration\\w*\\s*=\\s*(1[1-9]|[2-9]\\d)",
-          "level\\s*=\\s*1(\\.0)?f\\s*\\+|[Ss]tart\\w*\\s*=\\s*1(\\.0)?f\\b"
-        ]
+          "[Dd]uration\\w*\\s*=\\s*(1[1-9]|[2-9]\\d)"
+        ],
+        "start_levels": {
+          "TesseractSponge": [1, 1]
+        }
       },
       "validator": [
         {

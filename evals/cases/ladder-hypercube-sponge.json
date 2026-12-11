@@ -10,7 +10,9 @@
         "levels": {
           "HypercubeSponge": [2, 2]
         },
-        "contains": ["HypercubeSponge\\(\\s*(dimension\\s*=\\s*)?6\\b"]
+        "dimensions": {
+          "HypercubeSponge": 6
+        }
       },
       "validator": [
         {

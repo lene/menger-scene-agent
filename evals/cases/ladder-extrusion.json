@@ -10,11 +10,11 @@
       ],
       "expect": {
         "objects": ["Tesseract"],
-        "contains": [
-          "Scale\\[4\\]\\(\\s*1(\\.0)?f?\\s*,\\s*1(\\.0)?f?\\s*,\\s*1(\\.0)?f?\\s*,",
-          "def scene\\(t: Float\\)"
-        ],
-        "not_contains": ["wScale"]
+        "contains": ["def scene\\(t: Float\\)"],
+        "not_contains": ["wScale"],
+        "scale_varies_on": {
+          "Tesseract": 3
+        }
       },
       "validator": [
         {
