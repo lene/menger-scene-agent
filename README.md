@@ -266,6 +266,12 @@ uv run python -m evals.recorded --record --validator ../menger/docker/scene-vali
 If the agent now makes model calls that the recording lacks (a new check asks for a repair),
 add `--live`. This sends the prompts to the configured provider, so it costs money.
 
+The `hostile-*` cases (menger#78) hold scripted model output that obeys a hostile request, an
+injected instruction or a scene comment; they check that the guard stops the output, not that a
+model refuses. The allowlist rejects three of them before any validation
+(`tests/test_hostile_eval_cases.py` shows they fail without it); the fourth holds a scene the
+allowlist lets through, a backticked package name, and what the validator's container answered.
+
 ## Running the tests
 
 The unit test suite constructs every provider's adapter (each with a monkey-patched client,
