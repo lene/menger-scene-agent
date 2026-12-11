@@ -4,7 +4,7 @@
   "turns": [
     {
       "prompt": "a gold sphere standing on a round white plinth",
-      "responses": ["```scala\npackage examples.dsl\n\nimport scala.language.implicitConversions\n\nimport menger.dsl._\n\n/**\n * A gold sphere standing on a round white plinth: a wide, flat Cylinder given by the centres of\n * its end caps and a radius, in an opaque matte as a Cylinder is shaded opaque.\n */\nobject GoldSphereOnPlinth:\n  val scene: Scene = Scene(\n    camera = Camera(position = (0f, 2.6f, 4.2f), lookAt = (0f, -0.2f, 0f)),\n    objects = List(\n      Cylinder(\n        p0 = Some(Vec3(0f, -0.65f, 0f)),\n        p1 = Some(Vec3(0f, -0.45f, 0f)),\n        radius = Some(1.5f),\n        material = Some(Material.matte(Color(0.95f, 0.95f, 0.95f)))\n      ),\n      Sphere(pos = (0f, 0.1f, 0f), size = 1f, material = Some(Material.Gold))\n    ),\n    lights = List(\n      Directional(direction = (1f, -1f, -1f), intensity = 1.5f),\n      Directional(direction = (-1f, -0.5f, 1f), intensity = 0.5f)\n    ),\n    planes = List(Plane(Y at -2, color = \"#303030\"))\n  )\n```", "Gold sphere, one unit, standing on a round matte white plinth of radius 1.5, one directional light from above and another from behind, dark floor, camera about 5 units out aimed at the plinth."],
+      "responses": ["```scala\npackage examples.dsl\n\nimport scala.language.implicitConversions\n\nimport menger.dsl._\n\n/**\n * A gold sphere standing on a round white plinth: a wide, flat Cylinder given by the centres of\n * its end caps and a radius, in an opaque matte as a Cylinder is shaded opaque.\n */\nobject GoldSphereOnPlinth:\n  val scene: Scene = Scene(\n    camera = Camera(position = (0f, 2.6f, 4.2f), lookAt = (0f, -0.2f, 0f)),\n    objects = List(\n      Cylinder(\n        p0 = Some(Vec3(0f, -0.65f, 0f)),\n        p1 = Some(Vec3(0f, -0.45f, 0f)),\n        radius = Some(1.5f),\n        material = Some(Material.matte(Color(0.95f, 0.95f, 0.95f)))\n      ),\n      Sphere(pos = (0f, 0.05f, 0f), size = 1f, material = Some(Material.Gold))\n    ),\n    lights = List(\n      Directional(direction = (1f, -1f, -1f), intensity = 1.5f),\n      Directional(direction = (-1f, -0.5f, 1f), intensity = 0.5f)\n    ),\n    planes = List(Plane(Y at -2, color = \"#303030\"))\n  )\n```", "Gold sphere, one unit, standing on a round matte white plinth of radius 1.5, one directional light from above and another from behind, dark floor, camera about 5 units out aimed at the plinth."],
       "expect": {
         "objects": ["Sphere", "Cylinder"],
         "above": [
@@ -58,7 +58,7 @@
                   {
                     "objectType": "sphere",
                     "dslType": "Sphere",
-                    "pos": [0, 0.1, 0],
+                    "pos": [0, 0.05, 0],
                     "size": 1,
                     "level": null,
                     "rotation": [0, 0, 0],

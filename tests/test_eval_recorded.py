@@ -95,11 +95,27 @@ def test_the_8a_exam_has_a_recorded_twin_with_the_same_requests_and_conditions()
     # The live exam (evals/script) carries no responses; its twin in evals/cases replays the same
     # eight requests against recorded scenes, so a change to the agent that breaks a rung of the
     # dimension ladder fails without a model (msa#67). The two must not drift apart.
-    cases = {c["id"]: c for c in load_cases(live=True)}
-    exam = cases["script-task-8a-rising-dimensionality"]["turns"]
+    cases = {c["id"]: c for c in load_cases() + load_cases(live=True)}
+    exam_case = cases["script-task-8a-rising-dimensionality"]
+    assert exam_case["twin"] == "ladder-rising-dimensionality"
+    exam = exam_case["turns"]
     twin = cases["ladder-rising-dimensionality"]["turns"]
     assert len(exam) == len(twin) == 8
     assert [(t["prompt"], t["expect"]) for t in exam] == [(t["prompt"], t["expect"]) for t in twin]
+
+
+def test_a_live_run_keeps_the_script_case_and_skips_its_recorded_twin():
+    ids = [c["id"] for c in load_cases(live=True)]
+    assert "script-task-8a-rising-dimensionality" in ids
+    assert "ladder-rising-dimensionality" not in ids
+    assert "ladder-rising-dimensionality" in [c["id"] for c in load_cases()]  # replay keeps it
+
+
+def test_a_named_twin_file_is_still_loaded():
+    from evals.recorded import CASES_DIR
+
+    named = load_cases([CASES_DIR / "ladder-rising-dimensionality.json"], live=True)
+    assert [c["id"] for c in named] == ["ladder-rising-dimensionality"]
 
 
 _LOW = "object A:\n  val scene = Scene(camera = Camera(position = (0f, 0f, 4f), lookAt = (0f, 0f, 0f)), objects = List(Sponge(pos = (0f, 0f, 0f), level = 2f), Sphere(pos = (0f, 2f, 0f))))\n"

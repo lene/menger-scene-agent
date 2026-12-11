@@ -310,10 +310,17 @@ def run_case(
 
 
 def load_cases(paths: Optional[List[Path]] = None, live: bool = False) -> List[dict]:
-    """Recorded cases; with `live`, also the usability script's (no recorded responses)."""
+    """Recorded cases; with `live`, also the usability script's (no recorded responses). A
+    script case names its recorded replay as `twin`: a live run keeps the script case and skips
+    the twin, so the same requests are not sent to the model twice. Named files are always all
+    loaded."""
     dirs = [CASES_DIR, SCRIPT_DIR] if live else [CASES_DIR]
     files = paths or [p for d in dirs for p in sorted(d.glob("*.json"))]
-    return [json.loads(p.read_text(encoding="utf-8")) for p in files]
+    cases = [json.loads(p.read_text(encoding="utf-8")) for p in files]
+    if paths or not live:
+        return cases
+    twins = {c["twin"] for c in cases if "twin" in c}
+    return [c for c in cases if c["id"] not in twins]
 
 
 def _agent_revision() -> str:

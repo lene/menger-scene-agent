@@ -22,6 +22,7 @@ uv run python -m evals.recorded --compare evals/live-results/<m>/<A>.json evals/
 Task 8a is the exam for the dimension ladder (msa#67): eight requests, one per rung. Its
 recorded twin `evals/cases/ladder-rising-dimensionality.json` replays the same prompts and
 conditions against scripted scenes and the real validator's answers; a test keeps the two equal.
+The script case names it as `"twin"`, and `--live` runs the script case only, not its twin.
 
 A case is one REPL session; its turns build on each other. What a file cannot show (the window,
 how it looks, REPL commands) is listed under `manual` and stays for the usability session.

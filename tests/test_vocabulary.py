@@ -81,21 +81,55 @@ def test_every_ladder_type_the_rules_teach_is_in_the_manifest():
     assert "menger.spec" in vocabulary.IMPORT_ROOTS
 
 
-def test_every_ladder_field_the_rules_name_is_in_the_manifest():
-    rules = _rules()
-    named = {
-        "Cylinder": ("p0", "p1", "radius", "size", "rotation", "pos"),
-        "HypercubeSponge": ("dimension", "level", "maxCentreCoordinates", "scale", "projection"),
-        "Hypercube": ("dimension", "scale", "projection"),
-        "Tesseract": ("scale",),
+_LADDER_BULLETS = ("- The n-cube is", "- Rotation in N dimensions", "- A `Cylinder` is")
+_NAMED_ARGUMENT = re.compile(r"\b([a-z]\w*)\s*=(?!=)")
+
+
+def _ladder_bullets() -> str:
+    lines = [line for line in _rules().splitlines() if line.startswith(_LADDER_BULLETS)]
+    assert len(lines) == len(_LADDER_BULLETS)
+    return "\n".join(lines)
+
+
+def test_every_named_argument_in_the_ladder_rules_is_a_manifest_field():
+    # `name =` in the ladder bullets is a field of Cylinder, Hypercube, HypercubeSponge,
+    # ProjectionSpec or PlaneRotation: read from the manifest, so a renamed field fails here.
+    fields = (
+        _type_fields("objects", "Cylinder") | _type_fields("objects", "HypercubeSponge")
+        | _type_fields("objects", "Hypercube") | _type_fields("sceneComposition", "ProjectionSpec")
+        | _type_fields("sceneComposition", "PlaneRotation")
+    )
+    named = set(_NAMED_ARGUMENT.findall(_ladder_bullets()))
+    assert {"p0", "p1", "radius", "dimension", "planes", "projection"} <= named
+    assert named <= fields, named - fields
+
+
+def test_the_fields_the_rules_name_belong_to_the_type_they_name():
+    owners = {
+        "p0": "Cylinder", "p1": "Cylinder", "radius": "Cylinder",
+        "dimension": "HypercubeSponge", "level": "HypercubeSponge",
+        "maxCentreCoordinates": "HypercubeSponge", "scale": "Hypercube",
     }
-    for type_name, fields in named.items():
-        manifest_fields = _type_fields("objects", type_name)
-        for field in fields:
-            assert field in manifest_fields, (type_name, field)
-            assert field in rules, field
-    assert {"plane", "angle"} <= _type_fields("sceneComposition", "PlaneRotation")
-    assert {"dimension", "planes"} <= _type_fields("sceneComposition", "ProjectionSpec")
+    for field, owner in owners.items():
+        assert field in _type_fields("objects", owner), (owner, field)
+    assert "scale" in _type_fields("objects", "Tesseract")
+    assert "planes" in _type_fields("sceneComposition", "ProjectionSpec")
+    assert {"plane", "angle"} == _type_fields("sceneComposition", "PlaneRotation")
+
+
+def test_the_rules_state_the_plane_angle_unit_the_manifest_does():
+    angle = next(f for t in vocabulary.MANIFEST["sceneComposition"] if t["name"] == "PlaneRotation"
+                 for f in t["fields"] if f["name"] == "angle")
+    assert angle["unit"] == "degrees"
+    assert "in DEGREES" in _rules()
+
+
+def test_the_rules_teach_the_cylinder_as_opaque_like_the_manifest():
+    material = next(f for f in next(t for t in vocabulary.MANIFEST["objects"]
+                                    if t["name"] == "Cylinder")["fields"] if f["name"] == "material")
+    assert "opaque" in material["description"].lower()
+    assert "opaque-only" in _convention("A `Cylinder` is shaded opaque")
+    assert "never a transparent or refractive material" in _rules()
 
 
 def test_the_rules_level_caps_equal_the_manifests():

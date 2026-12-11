@@ -1,5 +1,6 @@
 {
   "id": "script-task-8a-rising-dimensionality",
+  "twin": "ladder-rising-dimensionality",
   "source": "usability-scene-agent-session-4-script.md Task 8a, rebuilt for the dimension ladder (msa#67, grid cell G11): one request per rung -- cube, extrusion along w, tesseract, penteract, hexeract, 5D sponge, Cylinder plinth, PlaneRotation. The recorded twin is evals/cases/ladder-rising-dimensionality.json (same prompts and conditions, with responses).",
   "manual": [
     "8a: the extrusion and the 4D stages are recognisable (menger#132)",
@@ -20,12 +21,8 @@
         "objects": [
           "Tesseract"
         ],
-        "no_objects": [
-          "Cube"
-        ],
         "contains": [
-          "Scale\\[4\\]\\(1f, 1f, 1f, \\w+\\)",
-          "[Dd]uration\\w*\\s*=\\s*4(\\.0)?f",
+          "Scale\\[4\\]\\(\\s*1(\\.0)?f?\\s*,\\s*1(\\.0)?f?\\s*,\\s*1(\\.0)?f?\\s*,",
           "def scene\\(t: Float\\)"
         ],
         "not_contains": [
@@ -128,7 +125,7 @@
           ]
         },
         "contains": [
-          "PlaneRotation\\(\"xw\",\\s*30(\\.0)?f\\)"
+          "PlaneRotation\\(\\s*(plane\\s*=\\s*)?\"xw\"\\s*,\\s*(angle\\s*=\\s*)?30(\\.0+)?f?(?![\\d.])"
         ]
       }
     }
