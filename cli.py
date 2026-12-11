@@ -85,11 +85,16 @@ import sys
 import threading
 from dataclasses import replace
 from pathlib import Path
-from typing import List, Optional
+from typing import List, Mapping, Optional
 
 from adapters.artifacts import ArtifactError, load_corpus, load_manifest
 from adapters.model import MissingAPIKeyError, UnknownProviderError
-from adapters.model_factory import get_model_adapter, selected_provider
+from adapters.model_factory import (
+    DEFAULT_TIMEOUT_SECONDS,
+    TIMEOUT_ENV_VAR,
+    get_model_adapter,
+    selected_provider,
+)
 from adapters.preflight import report, run_checks
 from adapters.provenance import (
     MODEL_CALLS_FILENAME,
@@ -132,6 +137,7 @@ from repl.formatting import (
     _format_history_entry,
 )
 from repl.session import Context, Ports, run_repl
+from repl.usage import DEFAULT_SESSION_INPUT_TOKENS, SESSION_INPUT_TOKENS_ENV, session_input_limit
 from repl.window import WindowPorts, _report_frame_build_failures
 
 # AD-9: this package's own build-time artifacts, resolved relative to this script's own
@@ -157,6 +163,13 @@ _DEFAULT_SESSIONS_DIR = "./sessions"
 # env var with no default, checked alongside it before session bootstrap.
 _RENDER_LAUNCHER_ENV = "MENGER_RENDER_LAUNCHER"
 
+def _session_input_limit_or_exit(env: Mapping[str, str]) -> int:
+    try:
+        return session_input_limit(env)
+    except ValueError as e:
+        raise SystemExit(f"error: {e}") from e
+
+
 def _parse_args(argv: Optional[List[str]]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         prog="menger-scene-agent",
@@ -171,6 +184,11 @@ def _parse_args(argv: Optional[List[str]]) -> argparse.Namespace:
             "without attested launchers (warned at every start, recorded in session.json).\n"
             f"  {_SESSIONS_DIR_ENV}  optional; sessions base directory (default: "
             f"'{_DEFAULT_SESSIONS_DIR}').\n"
+            f"  {TIMEOUT_ENV_VAR}  optional; seconds one model call may take (default: "
+            f"{DEFAULT_TIMEOUT_SECONDS:g}).\n"
+            f"  {SESSION_INPUT_TOKENS_ENV}  optional; ceiling on a session's input tokens "
+            f"(default: {DEFAULT_SESSION_INPUT_TOKENS:,}); a turn over it is refused before any "
+            "model call.\n"
             "\n"
             "Hand-editing is supported: you may edit the current scene file on disk "
             "directly between turns. Each loop iteration checks for such an edit (no model "
@@ -188,6 +206,8 @@ def _parse_args(argv: Optional[List[str]]) -> argparse.Namespace:
             "the first /retry explains nothing has changed and requires a second /retry (still "
             "unchanged) before actually resending -- never auto-retried, per PRD FR7. With "
             "nothing failed, reports there is nothing to retry.\n"
+            "\n"
+            "/usage: the session's token usage so far against that ceiling. No model call.\n"
             "\n"
             "/open: lists every warning and Not done item that still holds for the current "
             "scene. A turn prints only the new ones and counts the rest as \"earlier ... still "
@@ -487,9 +507,10 @@ def _main(argv: Optional[List[str]] = None) -> int:
     if stale is not None:
         raise SystemExit(f"error: {stale.message}")
 
+    input_limit = _session_input_limit_or_exit(os.environ)
     try:
         adapter = get_model_adapter()
-    except (MissingAPIKeyError, UnknownProviderError) as e:
+    except (MissingAPIKeyError, UnknownProviderError, ValueError) as e:
         raise SystemExit(f"error: could not construct model adapter: {e}") from e
 
     # Session bootstrap is deliberately the LAST startup step (AD-15): everything else
@@ -514,7 +535,9 @@ def _main(argv: Optional[List[str]] = None) -> int:
     )
     write_session_json(store.session_dir, provenance)
     store = replace(store, provenance=history_provenance(provenance))
-    adapter = RecordingModelAdapter(adapter, store.session_dir / MODEL_CALLS_FILENAME)
+    adapter = RecordingModelAdapter(
+        adapter, store.session_dir / MODEL_CALLS_FILENAME, input_limit
+    )
 
     if args.session_id is not None:
         _replay_history(store)

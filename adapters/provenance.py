@@ -22,13 +22,14 @@ import json
 import logging
 import platform
 import time
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, Optional, Union
 
 from adapters.model import ModelAdapter, ModelError, ModelRequest, ModelResult
 from adapters.preflight import DSL_REVISION_LABEL, VALIDATOR_IMAGE, image_labels
+from core.ports import Usage
 
 SESSION_FILENAME = "session.json"
 MODEL_CALLS_FILENAME = "model-calls.jsonl"
@@ -122,15 +123,41 @@ def _append_sandbox_run(path: Path, sandbox: Optional[dict]) -> None:
         logger.warning("could not record this run's sandbox in %s: %s", path, e)
 
 
+def _usage_recorded_in(path: Path) -> Usage:
+    """The usage the earlier runs of this session recorded; a missing file or a torn line counts
+    as nothing."""
+    total = Usage()
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return total
+    for line in lines:
+        try:
+            recorded = json.loads(line).get("usage")
+            total += Usage(**recorded) if recorded else Usage()
+        except (ValueError, TypeError, AttributeError):
+            continue
+    return total
+
+
 @dataclass
 class RecordingModelAdapter:
     """Wraps the session's model adapter and appends every call to `model-calls.jsonl`: the
     user prompt, the system prompt's sha256 and length (it is the manifest and corpus, the
     same on every call), and the raw response before any extraction -- or the error. A failed
-    write is logged, never raised: recording must not break a turn."""
+    write is logged, never raised: recording must not break a turn.
+
+    It also totals the session's token usage (`session_usage`, seeded from the file when a
+    session is resumed) and carries the ceiling on its input tokens (`input_token_limit`, `None`
+    for none), which the REPL enforces before a turn (`repl/usage.py`)."""
 
     inner: ModelAdapter
     path: Path
+    input_token_limit: Optional[int] = None
+    session_usage: Usage = field(default_factory=Usage)
+
+    def __post_init__(self) -> None:
+        self.session_usage = _usage_recorded_in(self.path)
 
     @property
     def model_name(self) -> str:
@@ -149,7 +176,11 @@ class RecordingModelAdapter:
         if isinstance(result, ModelError):
             entry["error"] = {"kind": result.kind, "message": result.message}
         else:
-            entry["response"] = result
+            entry["response"] = str(result)
+        usage = getattr(result, "usage", None)
+        if usage is not None:
+            entry["usage"] = asdict(usage)
+            self.session_usage += usage
         try:
             with open(self.path, "a", encoding="utf-8") as f:
                 f.write(json.dumps(entry, sort_keys=True) + "\n")

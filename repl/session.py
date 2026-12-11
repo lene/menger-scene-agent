@@ -52,6 +52,8 @@ from repl.state import (
     _next_retry_state,
     _RetryState,
 )
+from repl.usage import refusal as usage_refusal
+from repl.usage import report as usage_report
 
 logger = logging.getLogger("cli")
 
@@ -278,6 +280,10 @@ def execute_turn(
     refreshes the window -- the one path a typed request, a `/retry` resend and nothing else
     take (story 22). A `run_turn()` exception is printed as "Turn error: ..." and returns
     `None` ("a single bad turn must not kill the REPL"); Ctrl-C abandons the turn (F51)."""
+    refused = usage_refusal(ctx.adapter)
+    if refused is not None:
+        print(refused)
+        return None
     consult, state.last_consult = state.last_consult, None
     clock = _StageClock()
     try:
@@ -386,6 +392,10 @@ def _consult(ctx: Context, ports: Ports, state: TurnState, line: str) -> None:
         # A bare "/ask" would spend a paid model call on nothing.
         print("Consult error: empty question -- type a question after /ask or /question")
         return
+    refused = usage_refusal(ctx.adapter)
+    if refused is not None:
+        print(refused)
+        return
     try:
         result = ports.answer_consult(
             question, ctx.manifest, ctx.corpus, ctx.adapter, state.prior_scene,
@@ -461,6 +471,11 @@ def _unknown(ctx: Context, ports: Ports, state: TurnState, line: str) -> None:
           f"Commands: {', '.join(names)}.")
 
 
+def _usage(ctx: Context, ports: Ports, state: TurnState, _line: str) -> None:
+    """`/usage` (msa#35): the session's token total against its input-token ceiling."""
+    print(usage_report(ctx.adapter))
+
+
 def _status_echo(ctx: Context, ports: Ports, state: TurnState, _line: str) -> None:
     print("Ignored: that is the agent's own status line, not a request.")
 
@@ -473,7 +488,9 @@ def _export_hint(ctx: Context, ports: Ports, state: TurnState, _line: str) -> No
 Command = Callable[[Context, Ports, TurnState, str], None]
 
 # Exact stripped lines. The consult prefixes take arguments and are matched by first word.
-COMMANDS: Dict[str, Command] = {"/retry": _retry, "/open": _open, "/drop": _drop, "/new": _new}
+COMMANDS: Dict[str, Command] = {
+    "/retry": _retry, "/open": _open, "/drop": _drop, "/new": _new, "/usage": _usage,
+}
 # End the loop, like Ctrl-D (run_repl).
 EXIT_COMMANDS = ("/exit", "/quit")
 # A pasted copy of `_print_stage`'s line ("... generating, validating"), session 5 (F107).

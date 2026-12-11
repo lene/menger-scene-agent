@@ -127,6 +127,22 @@ call or session is created:
 
 Optional: `MENGER_AGENT_SESSIONS_DIR` (default `./sessions`).
 
+### Model-call limits and cost
+
+The system prompt (rules, DSL manifest, the whole example corpus) is about 213,000 characters and
+goes out with up to five of a turn's six model calls. It is built once for generation and `/ask`,
+the manifest compact, and never varies within a session, so the providers' prompt caches apply:
+Anthropic gets it as one block marked `cache_control: ephemeral`; OpenAI-compatible providers and
+Gemini cache a repeated prefix automatically. Nothing is dropped from it or filtered by relevance.
+
+| Env var | Default | Meaning |
+|---|---|---|
+| `MENGER_AGENT_MODEL_TIMEOUT_SECONDS` | `180` | How long one model call may take, passed to every provider's SDK client. A call over it ends as a `generation_timeout`. Must be a positive number. |
+| `MENGER_AGENT_SESSION_INPUT_TOKENS` | `5000000` | Ceiling on the input tokens a session may use, cached tokens included (the ceiling must hold whether or not the cache works). When the session total reaches it, the next turn or `/ask` is refused before any model call, with a message naming the total and this variable. A resumed session counts what its earlier runs used. Must be a positive integer. |
+
+Every call's token usage (input, output, cached input, cache writes) is in the session's
+`model-calls.jsonl`, and `/usage` shows the session total against the ceiling.
+
 The render window compiles and runs every accepted scene, and the validator compiles it
 (compiling Scala runs code), so both run in a container: no network, no capabilities, read-only
 root, only the scene mounted (the window: the session's `window/` directory). The agent does not

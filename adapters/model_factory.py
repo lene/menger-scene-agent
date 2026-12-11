@@ -14,6 +14,7 @@ anything imports this factory module, even without ever selecting that provider.
 
 from __future__ import annotations
 
+import math
 import os
 from typing import Callable, Dict, Optional
 
@@ -67,6 +68,25 @@ _ENV_VAR = "MENGER_AGENT_MODEL_PROVIDER"
 _MODEL_ENV_VAR = "MENGER_AGENT_MODEL"
 
 
+# How long one model call may take (proposed (agent): the SDKs' own defaults are 10 minutes and
+# more, far past a generation's worst case). Applies to each SDK client, so each call.
+TIMEOUT_ENV_VAR = "MENGER_AGENT_MODEL_TIMEOUT_SECONDS"
+DEFAULT_TIMEOUT_SECONDS = 180.0
+
+
+def _timeout_from_env() -> float:
+    raw = (os.environ.get(TIMEOUT_ENV_VAR) or "").strip()
+    if not raw:
+        return DEFAULT_TIMEOUT_SECONDS
+    try:
+        seconds = float(raw)
+    except ValueError:
+        seconds = math.nan
+    if not (math.isfinite(seconds) and seconds > 0):
+        raise ValueError(f"{TIMEOUT_ENV_VAR} must be a positive number of seconds, got {raw!r}")
+    return seconds
+
+
 def selected_provider(provider: Optional[str] = None) -> str:
     """The provider `get_model_adapter(provider)` resolves to: the argument, else
     `MENGER_AGENT_MODEL_PROVIDER`, else `DEFAULT_PROVIDER` (lower-case, stripped)."""
@@ -88,9 +108,9 @@ def get_model_adapter(
     `DEFAULT_PROVIDER`.
 
     `timeout` (story 15, "model-call timeout, typed and distinct from other failures") is
-    forwarded verbatim to whichever provider builder is selected -- `None` (the default)
-    leaves every adapter's own SDK-default timeout behavior unchanged, exactly as before this
-    parameter existed.
+    forwarded verbatim to whichever provider builder is selected. `None` (the default) means
+    `MENGER_AGENT_MODEL_TIMEOUT_SECONDS`, else `DEFAULT_TIMEOUT_SECONDS` (msa#35) -- a call
+    never waits on an SDK's own default; a bad variable raises `ValueError` naming it.
 
     Raises `UnknownProviderError` immediately -- before any SDK import or network call -- if
     the resolved provider name isn't recognized; never silently falls back to the default for
@@ -116,4 +136,4 @@ def get_model_adapter(
             f"Unknown model provider '{resolved}' -- valid values: "
             f"{', '.join(sorted(_FACTORIES))}"
         )
-    return build(timeout, chosen_model or None)
+    return build(timeout if timeout is not None else _timeout_from_env(), chosen_model or None)

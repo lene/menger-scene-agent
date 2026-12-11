@@ -7,6 +7,21 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Added
+
+- **Prompt caching, token usage and two limits for model calls** (menger-scene-agent#35). The
+  system prompt (about 246,000 characters, resent on up to five of a turn's six calls) is built by
+  one `build_system_prompt` for generation and `/ask`, with the manifest compact: 212,975
+  characters, nothing dropped. Anthropic gets it as a `cache_control: ephemeral` block; the
+  OpenAI-compatible providers and Gemini get a byte-identical prefix for their automatic caching.
+  Every adapter reports a call's usage (input, output, cached input, cache writes; read from each
+  SDK's own fields), `model-calls.jsonl` records it, and `/usage` shows the session total.
+  `MENGER_AGENT_MODEL_TIMEOUT_SECONDS` (default 180) is passed to every SDK client, which used to
+  keep its own default. `MENGER_AGENT_SESSION_INPUT_TOKENS` (default 5,000,000, cached tokens
+  included) refuses the next turn before any model call once the session has used that many.
+  Both defaults are proposed, not decided. What caching saves is not measured yet: that needs a
+  paid session.
+
 ### Changed
 
 - **The agent teaches the dimension ladder's vocabulary** (menger-scene-agent#67, grid cell G11 of
