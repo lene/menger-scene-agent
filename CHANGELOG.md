@@ -35,6 +35,14 @@ All notable changes to this project are documented in this file. The format is b
   exam for it, eight rungs from the cube to a rotated sponge on a plinth (`wScale` and the "NOT
   DONE: penteract" it expected are gone), with a recorded twin; five recorded cases, one per new
   capability, are recorded against the real validator.
+- A metal preset is named only when the colour matches too (lene/menger-scene-agent#66). Every
+  metal preset shares Gold's non-colour values, so `Material.metal(Color(0.75f, 0.76f, 0.78f))`
+  was called "Gold" in the repair feedback and the change list; it is now "custom material,
+  colour (0.75, 0.76, 0.78)" and only Gold's own colour (RGB within 0.02) is "Gold". A
+  dielectric ignores the colour (a tinted Glass is still Glass). The agent reads manifest 4.2.0
+  (each material preset's `color`, menger#66's pair); the reference manifest is regenerated. The
+  recorded case `metal-colour-is-not-named-gold` replays the wood-to-metal change, and a new
+  `repair_feedback_excludes` condition keeps the repair feedback free of a name.
 - **Breaking: the agent reads validator result 3.0.0** (menger#66). A snapshot's `caustics` and
   `render` are objects with named fields, no longer the DSL case classes' text, which had changed
   with `Caustics.intensity` while no version noticed (the nightly agent-contract run failed on

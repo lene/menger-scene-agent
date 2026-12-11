@@ -155,9 +155,22 @@ def _distance(position: Tuple[float, ...], look_at: Tuple[float, ...]) -> float:
     return sum((a - b) ** 2 for a, b in zip(position, look_at)) ** 0.5
 
 
+# What the agent tells the model when it asks for a repair (core/turn.py): the finding sits
+# between these two phrases of the revision prompt.
+_REPAIR_FEEDBACK = re.compile(r"was rejected with: (.*?)\. Fix exactly that", re.DOTALL)
+
+
+def _repair_feedback_problems(patterns: Sequence[str], prompts: Sequence[str]) -> List[str]:
+    """The feedback of every repair request must match none of `patterns` (msa#66: a metal of
+    another colour was told to the model as "Gold")."""
+    feedback = [m.group(1) for prompt in prompts for m in _REPAIR_FEEDBACK.finditer(prompt)]
+    return [f"repair feedback matches {pattern!r}: {text!r}"
+            for pattern in patterns for text in feedback if re.search(pattern, text)]
+
+
 def _turn_problems(
     expect: dict, scene: str, tag: str, messages: Sequence[str] = (), questions: int = 0,
-    prior: str = "",
+    prior: str = "", prompts: Sequence[str] = (),
 ) -> List[str]:
     problems = []
     if questions > expect.get("questions_at_most", 1):
@@ -168,6 +181,7 @@ def _turn_problems(
     for pattern in expect.get("message", []):
         if not re.search(pattern, " ".join(messages)):
             problems.append(f"messages do not match {pattern!r}: {list(messages)}")
+    problems += _repair_feedback_problems(expect.get("repair_feedback_excludes", []), prompts)
     return problems + _scene_problems(expect, scene, prior)
 
 
@@ -190,8 +204,10 @@ class _QuestionCounter:
     inner: ModelAdapter
     questions: List[str] = field(default_factory=list)
     responses: List[ModelResult] = field(default_factory=list)
+    prompts: List[str] = field(default_factory=list)
 
     def complete(self, request: ModelRequest) -> ModelResult:
+        self.prompts.append(request.user_prompt)
         result = self.inner.complete(request)
         self.responses.append(result)
         if isinstance(result, str) and result.lstrip().startswith("NEEDS_CLARIFICATION"):
@@ -293,7 +309,8 @@ def run_case(
                                       manifest, corpus, adapter, store, validator, answered=True)
                 scene = store.current_scene() or ""
                 turn_problems = _turn_problems(turn.get("expect", {}), scene, result.tag,
-                                               result.messages, len(adapter.questions), prior or "")
+                                               result.messages, len(adapter.questions), prior or "",
+                                               adapter.prompts)
                 if not replay and not record and live is None and "validator" in turn:
                     turn_problems += _drift(turn["validator"], tape.entries)
                 problems += [f"turn {n} ({prompt[:40]!r}): {p}" for p in turn_problems]

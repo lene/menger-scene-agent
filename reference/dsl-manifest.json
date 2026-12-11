@@ -1,6 +1,6 @@
 {
-  "schemaVersion": "4.1.0",
-  "contentRevision": "90f0be4553161ab30f15eb8ca9e21f33b110d08e1daa30fc4b73769ef77df856",
+  "schemaVersion": "4.2.0",
+  "contentRevision": "d685ac44cc22f89c080c541b1c1e62d4807f2933391202ff1db6abacf7b97e1b",
   "scalaVersion": "3.8.3",
   "optixJniVersion": "0.5.11",
   "minDriverVersion": "580.65",
@@ -2676,7 +2676,13 @@
       "emission": 0,
       "filmThickness": 0,
       "dispersion": 0,
-      "transparent": false
+      "transparent": false,
+      "color": [
+        0.9,
+        0.9,
+        0.9,
+        1
+      ]
     },
     {
       "name": "Copper",
@@ -2687,7 +2693,13 @@
       "emission": 0,
       "filmThickness": 0,
       "dispersion": 0,
-      "transparent": false
+      "transparent": false,
+      "color": [
+        0.72,
+        0.45,
+        0.2,
+        1
+      ]
     },
     {
       "name": "Diamond",
@@ -2698,7 +2710,13 @@
       "emission": 0,
       "filmThickness": 0,
       "dispersion": 0,
-      "transparent": true
+      "transparent": true,
+      "color": [
+        1,
+        1,
+        1,
+        0.02
+      ]
     },
     {
       "name": "DiamondDispersive",
@@ -2709,7 +2727,13 @@
       "emission": 0,
       "filmThickness": 0,
       "dispersion": 33,
-      "transparent": true
+      "transparent": true,
+      "color": [
+        1,
+        1,
+        1,
+        0.02
+      ]
     },
     {
       "name": "Film",
@@ -2720,7 +2744,13 @@
       "emission": 0,
       "filmThickness": 500,
       "dispersion": 0,
-      "transparent": true
+      "transparent": true,
+      "color": [
+        1,
+        1,
+        1,
+        0.2
+      ]
     },
     {
       "name": "Glass",
@@ -2731,7 +2761,13 @@
       "emission": 0,
       "filmThickness": 0,
       "dispersion": 0,
-      "transparent": true
+      "transparent": true,
+      "color": [
+        1,
+        1,
+        1,
+        0.02
+      ]
     },
     {
       "name": "GlassDispersive",
@@ -2742,7 +2778,13 @@
       "emission": 0,
       "filmThickness": 0,
       "dispersion": 59,
-      "transparent": true
+      "transparent": true,
+      "color": [
+        1,
+        1,
+        1,
+        0.02
+      ]
     },
     {
       "name": "Gold",
@@ -2753,7 +2795,13 @@
       "emission": 0,
       "filmThickness": 0,
       "dispersion": 0,
-      "transparent": false
+      "transparent": false,
+      "color": [
+        1,
+        0.84,
+        0,
+        1
+      ]
     },
     {
       "name": "Matte",
@@ -2764,7 +2812,13 @@
       "emission": 0,
       "filmThickness": 0,
       "dispersion": 0,
-      "transparent": false
+      "transparent": false,
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ]
     },
     {
       "name": "Parchment",
@@ -2775,7 +2829,13 @@
       "emission": 0,
       "filmThickness": 0,
       "dispersion": 0,
-      "transparent": true
+      "transparent": true,
+      "color": [
+        0.9607843,
+        0.87058824,
+        0.7019608,
+        0.4
+      ]
     },
     {
       "name": "Plastic",
@@ -2786,7 +2846,13 @@
       "emission": 0,
       "filmThickness": 0,
       "dispersion": 0,
-      "transparent": false
+      "transparent": false,
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ]
     },
     {
       "name": "Ruby",
@@ -2797,7 +2863,13 @@
       "emission": 0,
       "filmThickness": 0,
       "dispersion": 43,
-      "transparent": true
+      "transparent": true,
+      "color": [
+        0.85,
+        0.04,
+        0.1,
+        0.1
+      ]
     },
     {
       "name": "Steel",
@@ -2808,7 +2880,13 @@
       "emission": 0,
       "filmThickness": 0,
       "dispersion": 0,
-      "transparent": false
+      "transparent": false,
+      "color": [
+        0.62,
+        0.64,
+        0.67,
+        1
+      ]
     },
     {
       "name": "Water",
@@ -2819,7 +2897,13 @@
       "emission": 0,
       "filmThickness": 0,
       "dispersion": 0,
-      "transparent": true
+      "transparent": true,
+      "color": [
+        1,
+        1,
+        1,
+        0.02
+      ]
     }
   ],
   "lights": [

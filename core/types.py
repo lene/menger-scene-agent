@@ -62,7 +62,9 @@ from gauntlet.types import Finding
 # The manifest stays 4.1.0 for the validator's result 3.0.0 (menger#66): a snapshot's `caustics`
 # and `render` are objects with named fields, no longer the DSL case classes' text. The result
 # contract is read from `reference/process-result.json`, not from here.
-EXPECTED_MANIFEST_SCHEMA_VERSION = "4.1.0"
+# 4.2.0 adds each material preset's `color` ([r, g, b, a]); the agent names a metal preset only
+# when the colour matches (msa#66), so it reads 4.2 or later.
+EXPECTED_MANIFEST_SCHEMA_VERSION = "4.2.0"
 EXPECTED_CORPUS_SCHEMA_VERSION = "1.0.0"
 
 ErrorKind = Literal[

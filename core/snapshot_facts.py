@@ -39,6 +39,13 @@ def _fmt(value: object) -> str:
 # Emission is left out: a glowing Glass is still Glass (it is shown separately).
 _MATERIAL_KEYS = ("ior", "roughness", "metallic", "specular", "filmThickness", "dispersion")
 _PRESET_TOLERANCE = 1e-4
+# Every metal preset shares Gold's non-colour values, so for a metal the colour decides the
+# name (msa#66): a preset with `metallic` at or above this is metallic, and a material only has
+# its name when each RGB component is within the colour tolerance of the preset's. A dielectric
+# (a tinted Glass is still Glass) ignores the colour.
+_METALLIC_PRESET = 0.5
+_PRESET_COLOUR_TOLERANCE = 0.02
+_RGB = slice(0, 3)
 # `RenderSettings`' fields (the keys of a snapshot's `render` object, result schema 3.0.0) with
 # the label each gets in a report and its DSL default. A field the snapshot lacks is the default.
 _RENDER_SETTINGS = (
@@ -104,23 +111,39 @@ def scale_text(scale: Sequence[float], axes: Sequence[str] = DEFAULT_AXES) -> st
     )
 
 
+def _is_close(a: object, b: object, tolerance: float) -> bool:
+    return abs(float(a) - float(b)) <= tolerance  # type: ignore[arg-type]
+
+
+def _is_preset(preset: dict, material: dict, colour: Sequence[float]) -> bool:
+    """The preset's non-colour values are the material's; a metal's colour must match too."""
+    return all(
+        _is_close(preset.get(k, 0), material.get(k, 0), _PRESET_TOLERANCE) for k in _MATERIAL_KEYS
+    ) and _metal_colour_matches(preset, colour)
+
+
+def _metal_colour_matches(preset: dict, colour: Sequence[float]) -> bool:
+    if float(preset.get("metallic", 0)) < _METALLIC_PRESET:
+        return True
+    preset_colour = preset.get("color")
+    if not preset_colour:
+        return True
+    return all(
+        _is_close(p, c, _PRESET_COLOUR_TOLERANCE)
+        for p, c in zip(preset_colour[_RGB], colour[_RGB])
+    )
+
+
 def material_name(material: Optional[dict], manifest: dict) -> str:
-    """The preset whose non-colour values the material has (a tinted Glass is still Glass),
-    else "custom"; plus its colour, alpha and emission."""
+    """The preset whose non-colour values the material has (a tinted Glass is still Glass) and,
+    for a metal, whose colour it has too, else "custom"; plus its colour, alpha and emission."""
     if material is None:
         return "none"
+    colour = material.get("color") or [1, 1, 1, 1]
     preset = next(
-        (
-            m["name"]
-            for m in manifest.get("materials", [])
-            if all(
-                abs(float(m.get(k, 0)) - float(material.get(k, 0))) <= _PRESET_TOLERANCE
-                for k in _MATERIAL_KEYS
-            )
-        ),
+        (m["name"] for m in manifest.get("materials", []) if _is_preset(m, material, colour)),
         "custom material",
     )
-    colour = material.get("color") or [1, 1, 1, 1]
     text = f"{preset}, colour {_fmt(colour[:3])}, alpha {_num(colour[3])}"
     if float(material.get("emission", 0)) > 0:
         text += f", emission {_num(material['emission'])}"

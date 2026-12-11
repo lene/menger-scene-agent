@@ -278,6 +278,29 @@ def test_material_name_ignores_tint_and_emission():
     )
 
 
+def test_a_metal_of_another_colour_is_not_named_gold():
+    # Seen in the nightly recorded eval (menger#78): every metal shares Gold's non-colour values,
+    # so Material.metal(Color(0.75f, 0.76f, 0.78f)) was called "Gold" (menger-scene-agent#66).
+    gold = next(m for m in _MANIFEST["materials"] if m["name"] == "Gold")
+    silvery = {**gold, "color": [0.75, 0.76, 0.78, 1.0]}
+
+    assert material_name(silvery, _MANIFEST) == (
+        "custom material, colour (0.75, 0.76, 0.78), alpha 1"
+    )
+
+
+def test_the_real_gold_colour_is_named_gold():
+    gold = next(m for m in _MANIFEST["materials"] if m["name"] == "Gold")
+
+    assert material_name(gold, _MANIFEST) == "Gold, colour (1, 0.84, 0), alpha 1"
+
+
+def test_a_metal_preset_is_found_by_its_colour_among_the_metals():
+    copper = next(m for m in _MANIFEST["materials"] if m["name"] == "Copper")
+
+    assert material_name(copper, _MANIFEST).startswith("Copper, colour ")
+
+
 def test_unasked_size_and_edge_choices_are_noted():
     after = [
         {
@@ -287,10 +310,11 @@ def test_unasked_size_and_edge_choices_are_noted():
                     "pos": [0, 0, 0],
                     "size": 2.5,
                     "proceduralType": 0,
-                    "edgeMaterial": {
-                        **next(m for m in _MANIFEST["materials"] if m["name"] == "Copper"),
-                        "color": [1, 0.5, 0.2, 1],
-                    },
+                    # The preset itself, colour included: a metal is Copper only in Copper's
+                    # colour (msa#66); the hand-picked (1, 0.5, 0.2) was never Copper's.
+                    "edgeMaterial": next(
+                        m for m in _MANIFEST["materials"] if m["name"] == "Copper"
+                    ),
                 }
             ]
         }

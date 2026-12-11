@@ -45,6 +45,7 @@ how it looks, REPL commands) is listed under `manual` and stays for the usabilit
 | `questions_at_most` | questions the model asked in this turn (default 1) |
 | `tag` | the turn's outcome, or a list of allowed outcomes (default `accepted`) |
 | `message` | regexes the rejection messages must match (`nearest` for a decline) |
+| `repair_feedback_excludes` | regexes that no repair request's feedback (what the agent tells the model was wrong) may match |
 | `objects` / `no_objects` | object types present / absent |
 | `object_count` | `{type: [min, max]}` |
 | `materials`, `lights` | material presets / light types present |

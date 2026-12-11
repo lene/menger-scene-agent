@@ -1,0 +1,342 @@
+{
+  "id": "metal-colour-is-not-named-gold",
+  "source": "lene/menger-scene-agent#66, seen in the nightly recorded eval (menger#78, 2026-10-27): a metal of another colour than Gold was told to the model as \"Gold\" in the repair feedback of a wood-to-metal change that kept the wood pattern. Turns 1-2 are those of sponge-materials-and-local-colour; turn 3 keeps proceduralType = 5 on Material.metal(Color(0.75f, 0.76f, 0.78f)) first (hand-written responses, the validator answers recorded against the real validator).",
+  "turns": [
+    {
+      "prompt": "a menger sponge level 2",
+      "responses": ["```scala\npackage examples.dsl\n\nimport scala.language.implicitConversions\n\nimport menger.dsl._\n\n/**\n * A level-2 Menger sponge in gold, lit by a key and a fill light, on a dark floor.\n */\nobject MengerSpongeGold:\n  val scene = Scene(\n    camera = Camera(\n      position = (4f, 3f, 6f),\n      lookAt = (0f, 0f, 0f)\n    ),\n    objects = List(\n      Sponge(\n        pos = (0f, 0f, 0f),\n        spongeType = Mesh,\n        level = 2f,\n        material = Some(Material.Gold),\n        size = 2.5f\n      )\n    ),\n    lights = List(\n      Directional(direction = (1f, -1f, -1f), intensity = 1.5f),\n      Directional(direction = (-1f, -0.5f, -1f), intensity = 0.5f)\n    ),\n    planes = List(Plane(Y at -3, color = \"#404040\"))\n  )\n\n  SceneRegistry.register(\"menger-sponge-gold\", scene)\n```", "level-2 gold Menger sponge, 2.5 units, dark floor plane, two white directional lights shining from above, camera 7.8 units out aimed at the origin."],
+      "expect": {
+        "objects": ["Sponge"],
+        "contains": ["level\\s*=\\s*2(\\.0)?f"]
+      },
+      "validator": [
+        {
+          "exit": 0,
+          "result": {
+            "tag": "ok",
+            "messages": [],
+            "findings": [],
+            "scene": "/workspace/scene/.candidate.scala",
+            "schemaVersion": "3.0.0",
+            "snapshots": [
+              {
+                "t": 0,
+                "camera": {
+                  "position": [4, 3, 6],
+                  "lookAt": [0, 0, 0],
+                  "up": [0, 1, 0]
+                },
+                "objects": [
+                  {
+                    "objectType": "sponge",
+                    "dslType": "Sponge",
+                    "pos": [0, 0, 0],
+                    "size": 2.5,
+                    "level": 2,
+                    "rotation": [0, 0, 0],
+                    "color": null,
+                    "material": {
+                      "color": [1, 0.84, 0, 1],
+                      "ior": 1,
+                      "roughness": 0.1,
+                      "metallic": 1,
+                      "specular": 1,
+                      "emission": 0,
+                      "filmThickness": 0,
+                      "dispersion": 0
+                    },
+                    "edgeRadius": null,
+                    "edgeMaterial": null,
+                    "projection": null,
+                    "proceduralType": 0,
+                    "proceduralScale": 1
+                  }
+                ],
+                "lights": [
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [1, -1, -1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 1.5
+                  },
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [-1, -0.5, -1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 0.5
+                  }
+                ],
+                "background": null,
+                "caustics": null,
+                "render": null,
+                "planes": [
+                  {
+                    "axis": "Y",
+                    "positive": true,
+                    "value": -3,
+                    "color": [0.2509804, 0.2509804, 0.2509804, 1],
+                    "checkerColor": null,
+                    "material": null
+                  }
+                ]
+              }
+            ],
+            "cameraPath": []
+          }
+        }
+      ]
+    },
+    {
+      "prompt": "make it from wood",
+      "responses": ["```scala\npackage examples.dsl\n\nimport scala.language.implicitConversions\n\nimport menger.dsl._\n\n/**\n * A level-2 Menger sponge in a wood-grain brown, lit by a key and a fill light, on a dark floor.\n * The wood look is a Matte material in a wood brown with the `wood` procedural pattern; one\n * pattern period across the sponge's 2.5 size needs proceduralScale = 1 / 2.5.\n */\nobject WoodMengerSponge:\n  val scene = Scene(\n    camera = Camera(\n      position = (4f, 3f, 6f),\n      lookAt = (0f, 0f, 0f)\n    ),\n    objects = List(\n      Sponge(\n        pos = (0f, 0f, 0f),\n        spongeType = Mesh,\n        level = 2f,\n        material = Some(Material.matte(Color(0.45f, 0.28f, 0.13f))),\n        size = 2.5f,\n        proceduralType = 5,\n        proceduralScale = 0.4f\n      )\n    ),\n    lights = List(\n      Directional(direction = (1f, -1f, -1f), intensity = 1.5f),\n      Directional(direction = (-1f, -0.5f, -1f), intensity = 0.5f)\n    ),\n    planes = List(Plane(Y at -3, color = \"#404040\"))\n  )\n\n  SceneRegistry.register(\"wood-menger-sponge\", scene)\n```", "Now a wood-look matte sponge, level 2, size 2.5, with two directional lights shining from above, a dark floor at -3, and the camera 7.8 units out looking at the center."],
+      "expect": {
+        "objects": ["Sponge"],
+        "contains": ["proceduralType\\s*=\\s*5"]
+      },
+      "validator": [
+        {
+          "exit": 0,
+          "result": {
+            "tag": "ok",
+            "messages": [],
+            "findings": [],
+            "scene": "/workspace/scene/.candidate.scala",
+            "schemaVersion": "3.0.0",
+            "snapshots": [
+              {
+                "t": 0,
+                "camera": {
+                  "position": [4, 3, 6],
+                  "lookAt": [0, 0, 0],
+                  "up": [0, 1, 0]
+                },
+                "objects": [
+                  {
+                    "objectType": "sponge",
+                    "dslType": "Sponge",
+                    "pos": [0, 0, 0],
+                    "size": 2.5,
+                    "level": 2,
+                    "rotation": [0, 0, 0],
+                    "color": null,
+                    "material": {
+                      "color": [0.45, 0.28, 0.13, 1],
+                      "ior": 1,
+                      "roughness": 1,
+                      "metallic": 0,
+                      "specular": 0,
+                      "emission": 0,
+                      "filmThickness": 0,
+                      "dispersion": 0
+                    },
+                    "edgeRadius": null,
+                    "edgeMaterial": null,
+                    "projection": null,
+                    "proceduralType": 5,
+                    "proceduralScale": 0.4
+                  }
+                ],
+                "lights": [
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [1, -1, -1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 1.5
+                  },
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [-1, -0.5, -1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 0.5
+                  }
+                ],
+                "background": null,
+                "caustics": null,
+                "render": null,
+                "planes": [
+                  {
+                    "axis": "Y",
+                    "positive": true,
+                    "value": -3,
+                    "color": [0.2509804, 0.2509804, 0.2509804, 1],
+                    "checkerColor": null,
+                    "material": null
+                  }
+                ]
+              }
+            ],
+            "cameraPath": []
+          }
+        }
+      ]
+    },
+    {
+      "prompt": "make it metal, a light silver-grey",
+      "responses": ["```scala\npackage examples.dsl\n\nimport scala.language.implicitConversions\n\nimport menger.dsl._\n\n/**\n * A level-2 Menger sponge in a light silver-grey metal, lit by a key and a fill light, on a dark\n * floor. The metal is Material.metal in a silver-grey colour.\n */\nobject SilverMengerSponge:\n  val scene = Scene(\n    camera = Camera(\n      position = (4f, 3f, 6f),\n      lookAt = (0f, 0f, 0f)\n    ),\n    objects = List(\n      Sponge(\n        pos = (0f, 0f, 0f),\n        spongeType = Mesh,\n        level = 2f,\n        material = Some(Material.metal(Color(0.75f, 0.76f, 0.78f))),\n        size = 2.5f,\n        proceduralType = 5,\n        proceduralScale = 0.4f\n      )\n    ),\n    lights = List(\n      Directional(direction = (1f, -1f, -1f), intensity = 1.5f),\n      Directional(direction = (-1f, -0.5f, -1f), intensity = 0.5f)\n    ),\n    planes = List(Plane(Y at -3, color = \"#404040\"))\n  )\n\n  SceneRegistry.register(\"silver-menger-sponge\", scene)\n```", "```scala\npackage examples.dsl\n\nimport scala.language.implicitConversions\n\nimport menger.dsl._\n\n/**\n * A level-2 Menger sponge in a light silver-grey metal, lit by a key and a fill light, on a dark\n * floor. The metal is Material.metal in a silver-grey colour.\n */\nobject SilverMengerSponge:\n  val scene = Scene(\n    camera = Camera(\n      position = (4f, 3f, 6f),\n      lookAt = (0f, 0f, 0f)\n    ),\n    objects = List(\n      Sponge(\n        pos = (0f, 0f, 0f),\n        spongeType = Mesh,\n        level = 2f,\n        material = Some(Material.metal(Color(0.75f, 0.76f, 0.78f))),\n        size = 2.5f\n      )\n    ),\n    lights = List(\n      Directional(direction = (1f, -1f, -1f), intensity = 1.5f),\n      Directional(direction = (-1f, -0.5f, -1f), intensity = 0.5f)\n    ),\n    planes = List(Plane(Y at -3, color = \"#404040\"))\n  )\n\n  SceneRegistry.register(\"silver-menger-sponge\", scene)\n```", "A level-2 Menger sponge in a light silver-grey metal, 2.5 units in size, with two directional lights shining from above, a dark floor at -3, and the camera 7.8 units out looking at the center."],
+      "expect": {
+        "objects": ["Sponge"],
+        "contains": ["Material\\.metal\\(Color\\(0\\.75f"],
+        "not_contains": ["proceduralType\\s*=\\s*5"],
+        "repair_feedback_excludes": ["\\bGold\\b"]
+      },
+      "validator": [
+        {
+          "exit": 0,
+          "result": {
+            "tag": "ok",
+            "messages": [],
+            "findings": [],
+            "scene": "/workspace/scene/.candidate.scala",
+            "schemaVersion": "3.0.0",
+            "snapshots": [
+              {
+                "t": 0,
+                "camera": {
+                  "position": [4, 3, 6],
+                  "lookAt": [0, 0, 0],
+                  "up": [0, 1, 0]
+                },
+                "objects": [
+                  {
+                    "objectType": "sponge",
+                    "dslType": "Sponge",
+                    "pos": [0, 0, 0],
+                    "size": 2.5,
+                    "level": 2,
+                    "rotation": [0, 0, 0],
+                    "color": null,
+                    "material": {
+                      "color": [0.75, 0.76, 0.78, 1],
+                      "ior": 1,
+                      "roughness": 0.1,
+                      "metallic": 1,
+                      "specular": 1,
+                      "emission": 0,
+                      "filmThickness": 0,
+                      "dispersion": 0
+                    },
+                    "edgeRadius": null,
+                    "edgeMaterial": null,
+                    "projection": null,
+                    "proceduralType": 5,
+                    "proceduralScale": 0.4
+                  }
+                ],
+                "lights": [
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [1, -1, -1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 1.5
+                  },
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [-1, -0.5, -1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 0.5
+                  }
+                ],
+                "background": null,
+                "caustics": null,
+                "render": null,
+                "planes": [
+                  {
+                    "axis": "Y",
+                    "positive": true,
+                    "value": -3,
+                    "color": [0.2509804, 0.2509804, 0.2509804, 1],
+                    "checkerColor": null,
+                    "material": null
+                  }
+                ]
+              }
+            ],
+            "cameraPath": []
+          }
+        },
+        {
+          "exit": 0,
+          "result": {
+            "tag": "ok",
+            "messages": [],
+            "findings": [],
+            "scene": "/workspace/scene/.candidate.scala",
+            "schemaVersion": "3.0.0",
+            "snapshots": [
+              {
+                "t": 0,
+                "camera": {
+                  "position": [4, 3, 6],
+                  "lookAt": [0, 0, 0],
+                  "up": [0, 1, 0]
+                },
+                "objects": [
+                  {
+                    "objectType": "sponge",
+                    "dslType": "Sponge",
+                    "pos": [0, 0, 0],
+                    "size": 2.5,
+                    "level": 2,
+                    "rotation": [0, 0, 0],
+                    "color": null,
+                    "material": {
+                      "color": [0.75, 0.76, 0.78, 1],
+                      "ior": 1,
+                      "roughness": 0.1,
+                      "metallic": 1,
+                      "specular": 1,
+                      "emission": 0,
+                      "filmThickness": 0,
+                      "dispersion": 0
+                    },
+                    "edgeRadius": null,
+                    "edgeMaterial": null,
+                    "projection": null,
+                    "proceduralType": 0,
+                    "proceduralScale": 1
+                  }
+                ],
+                "lights": [
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [1, -1, -1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 1.5
+                  },
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [-1, -0.5, -1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 0.5
+                  }
+                ],
+                "background": null,
+                "caustics": null,
+                "render": null,
+                "planes": [
+                  {
+                    "axis": "Y",
+                    "positive": true,
+                    "value": -3,
+                    "color": [0.2509804, 0.2509804, 0.2509804, 1],
+                    "checkerColor": null,
+                    "material": null
+                  }
+                ]
+              }
+            ],
+            "cameraPath": []
+          }
+        }
+      ]
+    }
+  ]
+}

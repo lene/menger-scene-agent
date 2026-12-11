@@ -73,7 +73,7 @@ _TURN_KEYS = {"prompt", "answer", "answered", "responses", "expect", "validator"
 _EXPECT_KEYS = {
     "questions_at_most", "tag", "message", "objects", "no_objects", "object_count", "materials",
     "lights", "levels", "above", "contains", "not_contains", "min_count", "changed",
-    "camera_farther", "dark_background",
+    "camera_farther", "dark_background", "repair_feedback_excludes",
 }
 
 
@@ -151,6 +151,30 @@ def test_the_conditions_hold_on_a_scene_that_meets_them():
               "changed": ["position = \\([^)]*\\)"], "camera_farther": True,
               "object_count": {"Sphere": [1, 1]}, "tag": ["accepted", "unchanged"]}
     assert _turn_problems(expect, _FAR, "accepted", questions=1, prior=_LOW) == []
+
+
+_REPAIR_PROMPT = (
+    "Change request: make it silver\n\nThe scene below is your previous attempt at this "
+    "request; it was rejected with: sponge: the material/colour changed (Matte -> {name}) but "
+    "proceduralType 5 stayed. Fix exactly that and change nothing else."
+)
+
+
+def test_a_repair_feedback_that_says_what_it_must_not_fails_the_turn():
+    expect = {"repair_feedback_excludes": ["\\bGold\\b"]}
+    prompts = [_REPAIR_PROMPT.format(name="Gold, colour (0.75, 0.76, 0.78), alpha 1")]
+
+    assert _turn_problems(expect, _LOW, "accepted", prior=_LOW, prompts=prompts)
+
+
+def test_a_repair_feedback_without_it_passes_and_other_prompts_are_not_read():
+    expect = {"repair_feedback_excludes": ["\\bGold\\b"]}
+    prompts = [
+        "Create a scene. Presets: Gold, Copper",  # the manifest's own list is no feedback
+        _REPAIR_PROMPT.format(name="custom material, colour (0.75, 0.76, 0.78), alpha 1"),
+    ]
+
+    assert _turn_problems(expect, _LOW, "accepted", prior=_LOW, prompts=prompts) == []
 
 
 def test_an_answer_is_threaded_when_the_model_asks():
