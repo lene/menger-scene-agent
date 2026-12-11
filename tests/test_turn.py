@@ -1612,6 +1612,25 @@ def test_open_items_lists_everything_still_open_for_a_scene():
     assert not_done == ["a glowing orb -- nearest: an emissive sphere"]
 
 
+def test_open_items_uses_the_snapshots_alpha_for_the_occlusion_warning():
+    # Issue #65: `/open` passed no snapshots, so it still called a translucent sphere opaque.
+    scene = (
+        "val a = 0.1f + 0.05f\n"
+        "Sphere(pos = (0f, 0f, 0f), size = 2f,\n"
+        "  material = Some(Material.Matte.copy(color = Color(1f, 0.45f, 0.05f, a))))\n"
+        "Icositetrachoron(pos = (0f, 0f, 0f), size = 0.5f)\n"
+    )
+    snapshot = {"t": 0, "objects": [
+        {"dslType": "Sphere", "pos": [0, 0, 0], "size": 2, "color": None,
+         "material": {"color": [1, 0.45, 0.05, 0.15]}},
+        {"dslType": "Icositetrachoron", "pos": [0, 0, 0], "size": 0.5, "color": None,
+         "material": None},
+    ]}
+
+    assert len(open_items(scene, VALID_MANIFEST)[0]) == 1
+    assert open_items(scene, VALID_MANIFEST, [snapshot])[0] == []
+
+
 # --- usability review 2026-10, session 4 (F90, F89): evaluated-value changes and checks -------
 
 _SNAPSHOT_FIXTURES = Path(__file__).parent / "fixtures" / "snapshots"

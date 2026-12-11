@@ -17,7 +17,7 @@ import sys
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable, Dict, Optional, Tuple
+from typing import Any, Callable, Dict, Optional, Sequence, Tuple
 
 from adapters import window_files
 from adapters.render_window import (
@@ -152,13 +152,15 @@ def _window_shown_kwargs(store: SceneStore) -> dict:
         return {}
 
 
-def _format_open_items(ports: Ports, scene_text: Optional[str], manifest: dict) -> str:
+def _format_open_items(
+    ports: Ports, scene_text: Optional[str], manifest: dict, snapshots: Sequence[dict] = ()
+) -> str:
     """`/open`: every warning and Not done item that holds for the current scene. Each turn
     prints only the new ones (usability review 2026-10, session 4, F91), so this is where the
     user sees them all again."""
     if scene_text is None:
         return "Open: no scene yet."
-    warnings, not_done = ports.open_items(scene_text, manifest)
+    warnings, not_done = ports.open_items(scene_text, manifest, snapshots)
     if not warnings and not not_done:
         return "Open: no warnings or Not done items for the current scene."
     lines = ["Open for the current scene:"]
@@ -361,7 +363,9 @@ def _retry(ctx: Context, ports: Ports, state: TurnState, _line: str) -> None:
 
 
 def _open(ctx: Context, ports: Ports, state: TurnState, _line: str) -> None:
-    print(_wrap_for_terminal(_format_open_items(ports, ctx.store.current_scene(), ctx.manifest)))
+    print(_wrap_for_terminal(_format_open_items(
+        ports, ctx.store.current_scene(), ctx.manifest, ctx.store.current_snapshots()
+    )))
 
 
 def _drop(ctx: Context, ports: Ports, state: TurnState, _line: str) -> None:

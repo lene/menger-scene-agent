@@ -208,13 +208,16 @@ def scene_warnings(
     )
 
 
-def open_items(scene_text: str, manifest: dict) -> Tuple[List[str], List[str]]:
+def open_items(
+    scene_text: str, manifest: dict, snapshots: Sequence[dict] = ()
+) -> Tuple[List[str], List[str]]:
     """Everything still open for a scene, for the REPL's `/open` (usability review 2026-10,
     session 4: warnings are now reported once, so the user needs a way to see them all
-    again): its scene warnings and its Not done parts."""
+    again): its scene warnings and its Not done parts. `snapshots` are the scene's validator
+    snapshots, so the warnings are the ones the turn printed (issue #65: alpha)."""
     facts = extract_scene_facts(strip_comments_and_strings(scene_text))
     real, caveats = split_not_done(not_done_parts(scene_text))
-    return scene_warnings(facts, scene_text, manifest) + caveats, real
+    return scene_warnings(facts, scene_text, manifest, snapshots) + caveats, real
 
 
 def drop_stale_not_done(scene_text: str) -> Tuple[str, List[str]]:

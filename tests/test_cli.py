@@ -2961,7 +2961,7 @@ def test_open_lists_the_current_scenes_warnings_and_not_done(monkeypatch, tmp_pa
     # Session 4: with each item printed once, /open shows them all again on demand.
     _repl_env(monkeypatch, tmp_path)
     _refuse_run_turn(monkeypatch)
-    monkeypatch.setattr(cli, "open_items", lambda scene, manifest: (
+    monkeypatch.setattr(cli, "open_items", lambda scene, manifest, snapshots: (
         ["glass on a TesseractSponge renders chaotically"], ["a glowing orb -- nearest: a sphere"]
     ))
     monkeypatch.setattr(cli.SceneStore, "current_scene", lambda self: "object A:\n  val x = 1\n")

@@ -55,6 +55,8 @@ DEFAULT_SIZE = 1.0
 # something behind it" judgment (F23); not the renderer's physically-based transmission.
 _TRANSPARENT_MATERIAL_PRESETS = TRANSPARENT_MATERIALS
 _TRANSPARENT_MATERIAL_OPACITY_HINT = 0.3
+# From this alpha on an object counts as opaque for the occlusion check (F23).
+_OPAQUE_FROM_ALPHA = 0.9
 # Text and snapshot agree on a position or size within this (the snapshot rounds to floats).
 _MATCH_TOLERANCE = 1e-3
 # Fractals with holes through them: an object inside one stays visible through the holes, so
@@ -177,7 +179,7 @@ class ObjectFact:
     def is_opaque(self) -> bool:
         """Conservative: an indeterminate opacity is treated as opaque, since F23 exists to
         warn about occlusion, and a false "might be hidden" is far cheaper than a missed one."""
-        return self.opacity is None or self.opacity >= 0.9
+        return self.opacity is None or self.opacity >= _OPAQUE_FROM_ALPHA
 
 
 @dataclass
