@@ -59,11 +59,11 @@ from gauntlet.types import Finding
 # 4.1.0 adds `Caustics.intensity` (menger#66) and the per-vertex `Colouring` of the nD objects
 # (menger#192); validator result 2.1.0 reports a failing colouring as a `colouring` finding.
 # Both additive: the agent reads them like any other field and teaches no colouring yet.
-# The manifest stays 4.1.0 for the validator's result 3.0.0 (menger#66): a snapshot's `caustics`
-# and `render` are objects with named fields, no longer the DSL case classes' text. The result
+# The validator's result 3.0.0 (menger#66: a snapshot's `caustics` and `render` are objects with
+# named fields, no longer the DSL case classes' text) did not change the manifest; the result
 # contract is read from `reference/process-result.json`, not from here.
 # 4.2.0 adds each material preset's `color` ([r, g, b, a]); the agent names a metal preset only
-# when the colour matches (msa#66), so it reads 4.2 or later.
+# when the colour matches (msa#66), so a 4.1 manifest, which lacks it, is refused.
 EXPECTED_MANIFEST_SCHEMA_VERSION = "4.2.0"
 EXPECTED_CORPUS_SCHEMA_VERSION = "1.0.0"
 

@@ -125,10 +125,8 @@ def _is_preset(preset: dict, material: dict, colour: Sequence[float]) -> bool:
 def _metal_colour_matches(preset: dict, colour: Sequence[float]) -> bool:
     if float(preset.get("metallic", 0)) < _METALLIC_PRESET:
         return True
-    preset_colour = preset.get("color")
-    if not preset_colour:
-        return True
-    return all(
+    preset_colour = preset.get("color") or []
+    return len(preset_colour) >= len(colour[_RGB]) and all(
         _is_close(p, c, _PRESET_COLOUR_TOLERANCE)
         for p, c in zip(preset_colour[_RGB], colour[_RGB])
     )

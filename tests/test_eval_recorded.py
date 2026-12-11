@@ -15,6 +15,7 @@ import core.turn
 import evals.recorded as recorded
 from adapters.artifacts import load_corpus, load_manifest
 from adapters.process_contract import RESULT_SCHEMA_VERSION
+from core.turn import REPAIR_FEEDBACK_PREFIX, REPAIR_FEEDBACK_SUFFIX
 from evals.recorded import (
     ROOT,
     _turn_problems,
@@ -155,8 +156,8 @@ def test_the_conditions_hold_on_a_scene_that_meets_them():
 
 _REPAIR_PROMPT = (
     "Change request: make it silver\n\nThe scene below is your previous attempt at this "
-    "request; it was rejected with: sponge: the material/colour changed (Matte -> {name}) but "
-    "proceduralType 5 stayed. Fix exactly that and change nothing else."
+    f"request; it was {REPAIR_FEEDBACK_PREFIX}sponge: the material/colour changed "
+    f"(Matte -> {{name}}) but proceduralType 5 stayed{REPAIR_FEEDBACK_SUFFIX}"
 )
 
 
@@ -175,6 +176,20 @@ def test_a_repair_feedback_without_it_passes_and_other_prompts_are_not_read():
     ]
 
     assert _turn_problems(expect, _LOW, "accepted", prior=_LOW, prompts=prompts) == []
+
+
+def test_a_declared_exclusion_with_no_repair_prompt_fails_the_turn():
+    # The case would pass on nothing if the turn never asked for a repair.
+    expect = {"repair_feedback_excludes": ["\\bGold\\b"]}
+    problems = _turn_problems(expect, _LOW, "accepted", prior=_LOW, prompts=["Create a scene."])
+
+    assert any("no repair request" in p for p in problems)
+
+
+def test_the_repair_request_is_built_from_the_phrases_the_eval_reads():
+    request = core.turn.repair_request("make it silver", ["a finding", "another"])
+
+    assert f"{REPAIR_FEEDBACK_PREFIX}a finding; another{REPAIR_FEEDBACK_SUFFIX}" in request
 
 
 def test_an_answer_is_threaded_when_the_model_asks():

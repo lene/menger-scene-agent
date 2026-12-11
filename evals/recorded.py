@@ -52,7 +52,13 @@ from adapters.scene_store import SceneStore
 from adapters.scene_validator import _parse_stdout, validate_scene
 from core.ports import ModelAdapter
 from core.scene_facts import extract_scene_facts
-from core.turn import Validator, run_turn, use_default_validator
+from core.turn import (
+    REPAIR_FEEDBACK_PREFIX,
+    REPAIR_FEEDBACK_SUFFIX,
+    Validator,
+    run_turn,
+    use_default_validator,
+)
 from core.types import ValidationError, ValidationOutcome
 from gauntlet._scala_text import strip_comments_and_strings
 from repl.state import _build_clarification_prompt, _ClarificationState
@@ -155,15 +161,21 @@ def _distance(position: Tuple[float, ...], look_at: Tuple[float, ...]) -> float:
     return sum((a - b) ** 2 for a, b in zip(position, look_at)) ** 0.5
 
 
-# What the agent tells the model when it asks for a repair (core/turn.py): the finding sits
-# between these two phrases of the revision prompt.
-_REPAIR_FEEDBACK = re.compile(r"was rejected with: (.*?)\. Fix exactly that", re.DOTALL)
+# What the agent tells the model when it asks for a repair: the finding sits between the two
+# phrases core/turn.py builds the request from.
+_REPAIR_FEEDBACK = re.compile(
+    re.escape(REPAIR_FEEDBACK_PREFIX) + "(.*?)" + re.escape(REPAIR_FEEDBACK_SUFFIX), re.DOTALL
+)
 
 
 def _repair_feedback_problems(patterns: Sequence[str], prompts: Sequence[str]) -> List[str]:
     """The feedback of every repair request must match none of `patterns` (msa#66: a metal of
     another colour was told to the model as "Gold")."""
+    if not patterns:
+        return []
     feedback = [m.group(1) for prompt in prompts for m in _REPAIR_FEEDBACK.finditer(prompt)]
+    if not feedback:
+        return ["no repair request was made, so repair_feedback_excludes checked nothing"]
     return [f"repair feedback matches {pattern!r}: {text!r}"
             for pattern in patterns for text in feedback if re.search(pattern, text)]
 

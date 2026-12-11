@@ -108,6 +108,19 @@ _STAGING_FILENAME = ".candidate.scala"
 # decided by user 2026-10-02: "Approve, max 2 rounds").
 MAX_REPAIR_ROUNDS = 2
 
+# The phrases around the feedback in a repair request; the recorded eval reads the feedback
+# back out between them (evals/recorded.py, `repair_feedback_excludes`).
+REPAIR_FEEDBACK_PREFIX = "was rejected with: "
+REPAIR_FEEDBACK_SUFFIX = ". Fix exactly that and change nothing else."
+
+
+def repair_request(prompt: str, feedback: Sequence[str]) -> str:
+    return (
+        f"{prompt}\n\nThe scene below is your previous attempt at this request; it "
+        f"{REPAIR_FEEDBACK_PREFIX}{'; '.join(feedback)}{REPAIR_FEEDBACK_SUFFIX}"
+    )
+
+
 # Rejections of the agent's own candidate that a revision with the failure fed back can fix
 # (F47), and the stage shown while it tries. A refusal, a validator crash or a readback
 # failure is never repaired automatically (PRD FR-7 amendment 2026-10-02).
@@ -565,8 +578,7 @@ def run_turn(
                 return _with_first_attempt(rejection, first_candidate, rounds_done)
             _emit(_REPAIRABLE_TAGS[rejection.tag])
             repaired = revise(
-                f"{prompt}\n\nThe scene below is your previous attempt at this request; it was "
-                f"rejected with: {'; '.join(feedback)}. Fix exactly that and change nothing else.",
+                repair_request(prompt, feedback),
                 scene_text, manifest, corpus, adapter,
             )
             unrepaired = isinstance(repaired, GenerationError) or repaired.split() == scene_text.split()

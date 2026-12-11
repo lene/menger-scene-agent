@@ -295,6 +295,32 @@ def test_the_real_gold_colour_is_named_gold():
     assert material_name(gold, _MANIFEST) == "Gold, colour (1, 0.84, 0), alpha 1"
 
 
+def test_the_colour_tolerance_is_inclusive_and_per_component():
+    gold = next(m for m in _MANIFEST["materials"] if m["name"] == "Gold")
+    r, g, b, a = gold["color"]
+    inside = {**gold, "color": [r - 0.0199, g + 0.0199, b + 0.0199, a]}
+    outside = {**gold, "color": [r, g - 0.0201, b, a]}
+
+    assert material_name(inside, _MANIFEST).startswith("Gold, ")
+    assert material_name(outside, _MANIFEST).startswith("custom material, ")
+
+
+def test_a_snapshot_material_without_colour_is_white_and_so_no_metal_preset():
+    gold = next(m for m in _MANIFEST["materials"] if m["name"] == "Gold")
+    colourless = {k: v for k, v in gold.items() if k != "color"}
+
+    assert material_name(colourless, _MANIFEST) == "custom material, colour (1, 1, 1), alpha 1"
+
+
+def test_a_manifest_preset_without_colour_is_never_a_metal_match():
+    # A 4.1 manifest is refused on load; were one to get here, a metal must not be named from
+    # non-colour values alone (that is the bug of msa#66).
+    gold = next(m for m in _MANIFEST["materials"] if m["name"] == "Gold")
+    old_manifest = {"materials": [{k: v for k, v in gold.items() if k != "color"}]}
+
+    assert material_name(gold, old_manifest).startswith("custom material, ")
+
+
 def test_a_metal_preset_is_found_by_its_colour_among_the_metals():
     copper = next(m for m in _MANIFEST["materials"] if m["name"] == "Copper")
 
