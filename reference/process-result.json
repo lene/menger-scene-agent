@@ -12,6 +12,9 @@
       "image": "string",
       "image_digest": "string"
     },
+    "optionalFields": {
+      "scene_vocabulary": "string: run-sandboxed.sh only. `on` or `off`: whether the validator's compile-time check of the symbols a scene references is on (menger#135). `off` only when the launcher was started with --test-only-no-vocabulary, which the sandbox's own tests pass and nothing else does; an agent should refuse a launcher that attests `off`."
+    },
     "required": {
       "sandbox": "docker",
       "network": "none",
