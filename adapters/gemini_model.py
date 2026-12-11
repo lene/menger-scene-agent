@@ -22,17 +22,20 @@ SDK, not the deprecated `google-generativeai` package.
 from __future__ import annotations
 
 import os
-from typing import Optional
+from typing import Any, Optional
 
 from adapters.model import MissingAPIKeyError, ModelError, ModelRequest, ModelResult
 from adapters.model_common import (
     MAX_OUTPUT_TOKENS,
     call_error,
     check_timeout,
+    count,
     empty_response,
     truncated,
     unparseable,
+    with_usage,
 )
+from core.ports import Usage
 
 # Current-generation default; a caller can override via the `model` constructor argument.
 # gemini-2.5-pro was retired for new API keys (404 NOT_FOUND, "no longer available to new
@@ -145,6 +148,10 @@ class GeminiModelAdapter:
         except Exception as e:  # noqa: BLE001 -- never let a raw exception escape the adapter
             return call_error("call_failed", "Gemini API call failed", e)
 
+        return with_usage(self._interpret(response), _usage_of(response))
+
+    @staticmethod
+    def _interpret(response: Any) -> ModelResult:
         try:
             # Prompt-level block: no candidate was ever generated at all. Has no Anthropic
             # analogue -- Gemini's own shape, checked before looking at any candidate.
@@ -181,3 +188,17 @@ class GeminiModelAdapter:
         if not raw_text:
             return empty_response()
         return raw_text
+
+
+def _usage_of(response: Any) -> Optional[Usage]:
+    """`candidates_token_count` leaves out the reasoning ("thoughts") tokens, which are billed
+    as output; `prompt_token_count` includes the cached content."""
+    usage = getattr(response, "usage_metadata", None)
+    if usage is None:
+        return None
+    return Usage(
+        input_tokens=count(getattr(usage, "prompt_token_count", None)),
+        output_tokens=count(getattr(usage, "candidates_token_count", None))
+        + count(getattr(usage, "thoughts_token_count", None)),
+        cached_input_tokens=count(getattr(usage, "cached_content_token_count", None)),
+    )

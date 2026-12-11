@@ -24,7 +24,7 @@ then CLAUDE.md said "Hooks enforce this" and pointed here, but neither existed.
 | Modified/deleted tests carry `Test-Change:` | CLAUDE.md §Critical rules 6 | `check-test-justification.sh` with `standards/test-paths.txt` (`^tests/`) | ✅ |
 | Coverage may not fall | review 2026-10-14 (msa#40) | `unit` suite: `--cov-fail-under` = `coverage-baseline.txt` | ✅ |
 | Lint | review 2026-10-14 (msa#40) | `lint` suite: ruff, rules pinned in `pyproject.toml` | ✅ |
-| No new type errors | review 2026-10-14 (msa#40) | `types` suite: mypy vs `mypy-baseline.txt` (may only shrink) | ⚠️ 82 baselined errors |
+| No new type errors | review 2026-10-14 (msa#40) | `types` suite: mypy vs `mypy-baseline.txt` (may only shrink) | ⚠️ 64 baselined errors |
 | No known-vulnerable dependencies | review 2026-10-14 (msa#40) | `audit` suite: pip-audit on the locked set | ✅ |
 | CI installs exactly the locked set | review 2026-10-14 (msa#40) | `uv sync --locked` in every CI job | ✅ |
 | Supported Pythons work | `requires-python >= 3.10` | CI `python-versions` matrix (3.10, 3.11) + `test` (3.12) | ✅ |

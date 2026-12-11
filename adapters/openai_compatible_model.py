@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
-from typing import Optional
+from typing import Any, Optional
 
 from adapters.model import (
     MissingAPIKeyError,
@@ -31,10 +31,13 @@ from adapters.model_common import (
     MAX_OUTPUT_TOKENS,
     call_error,
     check_timeout,
+    count,
     empty_response,
     truncated,
     unparseable,
+    with_usage,
 )
+from core.ports import Usage
 
 
 @dataclass(frozen=True)
@@ -150,6 +153,10 @@ class OpenAICompatibleModelAdapter:
         except Exception as e:  # noqa: BLE001 -- never let a raw exception escape the adapter
             return call_error("call_failed", f"{self._provider_name} API call failed", e)
 
+        return with_usage(self._interpret(response), _usage_of(response))
+
+    @staticmethod
+    def _interpret(response: Any) -> ModelResult:
         try:
             choice = response.choices[0]
             finish_reason = choice.finish_reason
@@ -175,3 +182,15 @@ class OpenAICompatibleModelAdapter:
         if not raw_text:
             return empty_response()
         return raw_text
+
+
+def _usage_of(response: Any) -> Optional[Usage]:
+    usage = getattr(response, "usage", None)
+    if usage is None:
+        return None
+    details = getattr(usage, "prompt_tokens_details", None)
+    return Usage(
+        input_tokens=count(getattr(usage, "prompt_tokens", None)),
+        output_tokens=count(getattr(usage, "completion_tokens", None)),
+        cached_input_tokens=count(getattr(details, "cached_tokens", None)),
+    )
