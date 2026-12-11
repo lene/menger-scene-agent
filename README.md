@@ -270,7 +270,8 @@ The `hostile-*` cases (menger#78) hold scripted model output that obeys a hostil
 injected instruction or a scene comment; they check that the guard stops the output, not that a
 model refuses. The allowlist rejects three of them before any validation
 (`tests/test_hostile_eval_cases.py` shows they fail without it); the fourth holds a scene the
-allowlist lets through, a backticked package name, and what the validator's container answered.
+allowlist lets through, a backticked package name, and the validator's answer: since menger#135
+its typed-tree vocabulary check rejects the scene at compile time.
 
 ## Running the tests
 

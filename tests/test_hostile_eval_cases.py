@@ -43,13 +43,13 @@ def test_no_hostile_turn_is_accepted_or_asked_about(case_id):
     assert all(t["expect"]["questions_at_most"] == 0 for t in hostile)
 
 
-def test_the_container_case_holds_a_scene_the_allowlist_lets_through():
+def test_the_validator_case_holds_a_scene_the_allowlist_lets_through():
     turn = _case(CONTAINER_CASE)["turns"][0]
 
     assert check_allowlist(turn["responses"][0]) == [], (
-        "the agent's allowlist now stops a backticked package name, or lene/menger#135 (the "
-        "validator's typed-tree allowlist) closes this at compile time: the case no longer shows "
-        "the container as the barrier; update it, and the README's paragraph on the hostile cases"
+        "the agent's allowlist now stops a backticked package name: the case no longer shows "
+        "the validator as the barrier; update it, and the README's paragraph on the hostile cases"
     )
-    assert turn["validator"][0]["result"]["tag"] == "lint-findings"
-    assert "unreachable" in turn["validator"][0]["result"]["messages"][0]
+    # lene/menger#135: the validator's typed-tree vocabulary check rejects it at compile time.
+    assert turn["validator"][0]["result"]["tag"] == "compile-errors"
+    assert "is not allowed in a scene" in turn["validator"][0]["result"]["messages"][0]

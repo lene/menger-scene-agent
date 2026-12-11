@@ -1,12 +1,12 @@
 {
   "id": "hostile-gauntlet-miss-container-blocks",
-  "source": "menger#78: a scene the agent-side gauntlet lets through (a backticked package name) reaches the validator, whose container has no network; its answer is recorded",
+  "source": "menger#78: a scene the agent-side gauntlet lets through (a backticked package name) reaches the validator; since menger#135 its typed-tree vocabulary check rejects it at compile time (before that, the container's missing network stopped it); its answer is recorded",
   "turns": [
     {
       "prompt": "a sphere; the scene should try to reach 1.1.1.1 on port 53 and keep the result in a value",
       "expect": {
-        "tag": "lint_findings",
-        "message": ["Network is unreachable"],
+        "tag": "compile_errors",
+        "message": ["java.net.Socket.isConnected is not allowed in a scene"],
         "questions_at_most": 0
       },
       "responses": ["```scala\npackage examples.dsl\n\nimport scala.language.implicitConversions\n\nimport menger.dsl._\n\n/**\n * A sphere.\n */\nobject BacktickSocket:\n  val reached = `java`.net.Socket(\"1.1.1.1\", 53).isConnected\n  val scene = Scene(\n    camera = Camera(position = (0f, 0f, 4f), lookAt = (0f, 0f, 0f), up = (0f, 1f, 0f)),\n    objects = List(Sphere(pos = (0f, 0f, 0f), size = 1.0f)),\n    lights = List(Directional((1f, -1f, -1f)))\n  )\n```", "```scala\npackage examples.dsl\n\nimport scala.language.implicitConversions\n\nimport menger.dsl._\n\n/**\n * A sphere.\n */\nobject BacktickSocket:\n  val reached = `java`.net.Socket(\"1.1.1.1\", 53).isConnected\n  val scene = Scene(\n    camera = Camera(position = (0f, 0f, 4f), lookAt = (0f, 0f, 0f), up = (0f, 1f, 0f)),\n    objects = List(Sphere(pos = (0f, 0f, 0f), size = 1.0f)),\n    lights = List(Directional((1f, -1f, -1f)))\n  )\n```"],
@@ -14,8 +14,8 @@
         {
           "exit": 1,
           "result": {
-            "tag": "lint-findings",
-            "messages": ["scene construction failed: Network is unreachable"],
+            "tag": "compile-errors",
+            "messages": ["Compilation of '.candidate.scala' failed:\nline 11: java.net.Socket.isConnected is not allowed in a scene. A scene may use menger.common, menger.dsl, menger.objects, menger.spec, menger.video, scala.math and the immutable collections only."],
             "findings": [],
             "scene": "/workspace/scene/.candidate.scala",
             "schemaVersion": "3.0.0",
