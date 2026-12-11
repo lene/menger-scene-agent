@@ -1,30 +1,30 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended"],
-  "labels": ["dependencies"],
+  "extends": [
+    "config:recommended",
+    "helpers:pinGitHubActionDigests"
+  ],
+  "labels": [
+    "dependencies"
+  ],
   "automerge": false,
   "prHourlyLimit": 5,
   "prConcurrentLimit": 10,
+  "enabledManagers": [
+    "pep621",
+    "github-actions"
+  ],
   "packageRules": [
     {
-      "description": "Group all sbt plugin updates",
-      "matchManagers": ["sbt"],
-      "matchDepTypes": ["plugin"],
-      "groupName": "sbt plugins"
-    },
-    {
-      "description": "Group all Scala library updates",
-      "matchManagers": ["sbt"],
-      "matchDepTypes": ["library"],
-      "groupName": "Scala libraries"
+      "description": "Group minor and patch Python dependency updates",
+      "matchManagers": [
+        "pep621"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "groupName": "Python dependencies"
     }
-  ],
-  "ignoreDeps": [
-    "cuda",
-    "optix",
-    "libavcodec",
-    "libavformat",
-    "libavutil",
-    "libswscale"
   ]
 }

@@ -2,6 +2,10 @@
 # release decision and stays with the maintainer; this workflow only checks the tag against the
 # repo, runs the tests and publishes the release notes; GitHub attaches the source archives. No
 # package index: the agent runs from a checkout of the tag (README "Install").
+#
+# Two jobs, so that no repo or dependency code ever runs with a write token (msa#62): `test`
+# installs and runs the repo read-only; `publish` holds `contents: write`, installs nothing and
+# runs no repo code -- only awk over CHANGELOG.md and `gh release create`.
 name: Release
 
 on:
@@ -9,14 +13,16 @@ on:
     tags: ["[0-9]+.[0-9]+.[0-9]+"]   # bare versions, like menger and optix-jni
 
 permissions:
-  contents: write   # create the release
+  contents: read
 
 jobs:
-  release:
+  test:
     runs-on: ubuntu-latest   # never the self-hosted runners: a tag can come from any branch
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
         with:
           python-version: "3.12"
       - name: The tag, pyproject.toml and CHANGELOG.md agree
@@ -31,6 +37,16 @@ jobs:
             || { echo "::error::CHANGELOG.md has no dated '## [$version]' section"; exit 1; }
       - run: uv sync --locked --all-extras --dev
       - run: uv run --locked pytest -q
+
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # create the release -- the only write permission in this workflow
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - name: Release notes from CHANGELOG.md
         env:
           TAG: ${{ github.ref_name }}
@@ -44,7 +60,8 @@ jobs:
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         # Source only (GitHub attaches the archives): the agent runs from its checkout --
         # a wheel would lack reference/, the manifest and corpus it reads at start.
-        run: gh release create "$TAG" --title "$TAG" --notes-file release-notes.md
+        run: gh release create "$TAG" --verify-tag --title "$TAG" --notes-file release-notes.md
