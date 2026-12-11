@@ -435,6 +435,9 @@ _SIGNAL_NOTES = {
 
 RELOAD_EVENTS = ("reloaded", "reload_failed", "kind_changed")
 LAUNCH_EVENTS = ("up",)
+# What a window that is alive and working says before its first frame is done: not an answer to
+# a wait, but proof it is not an older build or hung (msa#64).
+_RENDERING_EVENTS = ("up", "frame_slow")
 
 
 def events_path(scene_file: Union[str, Path]) -> Path:
@@ -450,7 +453,8 @@ def events_path(scene_file: Union[str, Path]) -> Path:
 class WindowEvent:
     """What the window reported about itself: `up`, `reloaded`, `reload_failed` (the playing
     scene stays), `kind_changed` (static <-> animated, needs a restart), `startup_failed` or
-    `exited` (the process ended), or `unavailable` (no log to read)."""
+    `exited` (the process ended), `rendering` (a wait ran out, but the window had said it is up
+    or slow: still on its first frame) or `unavailable` (no log to read)."""
 
     kind: str
     detail: str = ""
@@ -495,8 +499,10 @@ def wait_for_window_event(
 ) -> Optional[WindowEvent]:
     """Waits until the window reports one of `wanted` (or a startup failure) after `offset` in
     its events file, or its process ends, or `timeout` seconds pass (then `None`). A window this
-    adapter did not start (no log next to the scene) has nothing to wait for: `unavailable`.
-    Never raises; this is how "Render window: reloaded" stops being a guess (F57)."""
+    adapter did not start (no log next to the scene) has nothing to wait for: `unavailable`. A
+    timeout with `up` or `frame_slow` events in between is `rendering`, not `None` (msa#64: a
+    cold first frame outlasts the wait). Never raises; this is how "Render window: reloaded"
+    stops being a guess (F57)."""
     if not window_files.is_file(log_paths(scene_file)[1]):
         return WindowEvent("unavailable")
     wanted = tuple(wanted) + ("startup_failed",)
@@ -508,13 +514,14 @@ def wait_for_window_event(
             returncode = process.poll() if process is not None else None
         except Exception:
             returncode = None
-        for event in _read_events(scene_file, offset):
+        events = _read_events(scene_file, offset)
+        for event in events:
             if event.kind in wanted:
                 return event
         if returncode is not None:
             return WindowEvent("exited", str(returncode))
         if monotonic() >= deadline:
-            return None
+            return WindowEvent("rendering") if any(e.kind in _RENDERING_EVENTS for e in events) else None
         sleep(poll_interval)
 
 

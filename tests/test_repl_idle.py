@@ -133,3 +133,98 @@ def test_the_watcher_reports_new_slow_frames_once_while_idle(tmp_path, capsys):
     out = capsys.readouterr().out
     assert out.count("Render window: slow") == 1
     assert "frame 5/501 took 3.5 s (1 earlier report(s) like it)" in out
+
+
+# --- msa#64: a reload the REPL called "still rendering" is reported when the window says so ----
+
+
+def _events_file(store, *events):
+    import json
+
+    from adapters.render_window import render_window_scene_path
+
+    path = Path(str(render_window_scene_path(store.session_dir)) + ".events.jsonl")
+    path.parent.mkdir(exist_ok=True)
+    with open(path, "a") as f:
+        for kind, detail in events:
+            f.write(json.dumps({"v": 1, "kind": kind, "detail": detail, "time": "x"}) + "\n")
+    (path.parent / "render.stdout.log").touch()
+    (path.parent / "render.stderr.log").touch()
+
+
+class _Live:
+    pid = 4243
+
+    def poll(self):
+        return None
+
+
+def _cold_reload(tmp_path, monkeypatch, then, capsys):
+    """The REPL syncs a scene to a live window that says `frame_slow` within the wait and
+    `then` only after it; returns the watcher with the REPL's output already captured."""
+    import repl.window as window_module
+    from adapters.render_window import wait_for_window_event
+
+    monkeypatch.setattr(window_module, "_RELOAD_CONFIRM_SECONDS", 0.05)
+    store = SceneStore.create_session(tmp_path)
+    store.accept("object A:\n  val x = 1\n", "first")
+    process = _Live()
+
+    def wait(scene_file, proc, offset, wanted, timeout):
+        _events_file(store, ("frame_slow", "frame 1/1 took 33.0 s"))
+        return wait_for_window_event(scene_file, proc, offset, wanted, timeout)
+
+    ports = WindowPorts(refresh=None, wait_for_event=wait, crash_report=lambda p, s: None)
+    window_module._accept_and_refresh_render(ports, store, "launcher", process)
+    typed = capsys.readouterr().out
+    watcher = WindowWatcher(ports, store, poll_seconds=0.01)
+    watcher.watch(process)
+    with watcher.busy():
+        with watcher.idle("> "):
+            time.sleep(0.1)  # still rendering: nothing yet
+            quiet = capsys.readouterr().out
+            _events_file(store, *then)
+            time.sleep(0.1)
+    watcher.stop()
+    return typed, quiet, capsys.readouterr().out
+
+
+def test_a_cold_reload_says_still_rendering_then_reports_the_reload_while_idle(
+    tmp_path, monkeypatch, capsys
+):
+    typed, quiet, later = _cold_reload(tmp_path, monkeypatch, [("reloaded", "duration 35s")], capsys)
+
+    assert "still rendering its first frame" in typed
+    assert "has not confirmed" not in typed
+    assert "reloaded" not in quiet.replace("slow", "")  # nothing claimed before the window said so
+    assert later.count("Render window: reloaded") == 1
+    assert later.endswith("> ")
+
+
+def test_a_cold_reload_that_fails_after_the_wait_is_still_a_failure(tmp_path, monkeypatch, capsys):
+    _, _, later = _cold_reload(
+        tmp_path, monkeypatch, [("reload_failed", "compile error")], capsys
+    )
+
+    assert later.count("Render window: reload failed - compile error") == 1
+    assert "keeps the previous scene" in later
+    assert "Render window: reloaded" not in later
+
+
+def test_a_reload_with_no_event_at_all_keeps_the_unconfirmed_message(tmp_path, monkeypatch, capsys):
+    import repl.window as window_module
+    from adapters.render_window import wait_for_window_event
+
+    monkeypatch.setattr(window_module, "_RELOAD_CONFIRM_SECONDS", 0.05)
+    store = SceneStore.create_session(tmp_path)
+    store.accept("object A:\n  val x = 1\n", "first")
+    _events_file(store)  # the window's log exists, it says nothing
+    ports = WindowPorts(
+        refresh=None, wait_for_event=wait_for_window_event, crash_report=lambda p, s: None
+    )
+
+    window_module._accept_and_refresh_render(ports, store, "launcher", _Live())
+
+    out = capsys.readouterr().out
+    assert "has not confirmed the reload" in out
+    assert "still rendering" not in out

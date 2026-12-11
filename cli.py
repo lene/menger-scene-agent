@@ -412,10 +412,17 @@ def _replay_history(store: SceneStore) -> None:
             print(_format_history_entry(entry, store.session_dir))
 
 
+# One per process: the turn that syncs a reload and the watcher that reports its answer between
+# turns share it (msa#64).
+_PENDING_RELOAD = window.PendingReload()
+
+
 def _window_ports() -> WindowPorts:
     """Built at call time from this module's names, the composition root's choice (tests
     replace them)."""
-    return WindowPorts(refresh_render_window, wait_for_window_event, crash_report)
+    return WindowPorts(
+        refresh_render_window, wait_for_window_event, crash_report, _PENDING_RELOAD
+    )
 
 
 def _WindowWatcher(store: SceneStore, poll_seconds: float = window.WindowWatcher.POLL_SECONDS):

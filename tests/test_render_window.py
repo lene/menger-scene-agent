@@ -900,3 +900,46 @@ def test_a_fast_exit_with_two_documents_or_a_repeated_key_is_malformed_not_refus
         outcome = _parse_fast_exit(stdout, "", 2)
         assert isinstance(outcome, RenderWindowError)
         assert outcome.kind == "malformed_output"
+
+
+# --- msa#64: a cold first frame is "still rendering", not "unconfirmed" -------------------------
+
+
+def test_wait_says_rendering_when_the_window_is_slow_but_has_not_reloaded(tmp_path):
+    scene_file = tmp_path / "001.scala"
+    offset = log_size(scene_file)
+    _events(scene_file, ("frame_slow", "frame 1/1 took 33.0 s"))
+
+    event = _wait(scene_file, FakePopen(still_running=True), offset, RELOAD_EVENTS, timeout=2.0)
+
+    assert event == WindowEvent("rendering")
+
+
+def test_wait_says_rendering_when_the_window_is_up_but_has_not_reloaded(tmp_path):
+    scene_file = tmp_path / "001.scala"
+    offset = log_size(scene_file)
+    _events(scene_file, ("up", ""))
+
+    event = _wait(scene_file, FakePopen(still_running=True), offset, RELOAD_EVENTS, timeout=2.0)
+
+    assert event == WindowEvent("rendering")
+
+
+def test_wait_with_no_event_at_all_still_times_out_to_none(tmp_path):
+    scene_file = tmp_path / "001.scala"
+    _events(scene_file, ("frame_slow", "frame 1/1 took 3.0 s"))  # before the offset
+
+    event = _wait(
+        scene_file, FakePopen(still_running=True), log_size(scene_file), RELOAD_EVENTS, timeout=2.0
+    )
+
+    assert event is None
+
+
+def test_a_wanted_event_beats_a_rendering_sign(tmp_path):
+    scene_file = tmp_path / "001.scala"
+    _events(scene_file, ("frame_slow", "slow"), ("reload_failed", "compile error"))
+
+    event = _wait(scene_file, FakePopen(still_running=True), 0, RELOAD_EVENTS, timeout=2.0)
+
+    assert event == WindowEvent("reload_failed", "compile error")
