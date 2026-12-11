@@ -1,4 +1,4 @@
-"""The model-call timeout (msa#35): MENGER_AGENT_MODEL_TIMEOUT_SECONDS, default 180, reaches
+"""The model-call timeout (msa#35): MENGER_AGENT_MODEL_TIMEOUT_SECONDS, default 300, reaches
 every SDK client's constructor. An unset timeout used to leave the SDKs' own defaults (minutes)."""
 
 from __future__ import annotations
@@ -31,8 +31,8 @@ def _client_timeout(provider: str):
 
 @pytest.mark.parametrize("provider", ["anthropic", "openai", "gemini"])
 def test_the_default_timeout_reaches_each_sdk_client(provider):
-    assert DEFAULT_TIMEOUT_SECONDS == 180
-    assert _client_timeout(provider) == 180
+    assert DEFAULT_TIMEOUT_SECONDS == 300
+    assert _client_timeout(provider) == 300
 
 
 @pytest.mark.parametrize("provider", ["anthropic", "openai", "gemini"])

@@ -68,10 +68,10 @@ _ENV_VAR = "MENGER_AGENT_MODEL_PROVIDER"
 _MODEL_ENV_VAR = "MENGER_AGENT_MODEL"
 
 
-# How long one model call may take (proposed (agent): the SDKs' own defaults are 10 minutes and
-# more, far past a generation's worst case). Applies to each SDK client, so each call.
+# How long one model call may take (decided by user 2026-12-11: "300 s"; the SDKs' own defaults
+# are 10 minutes and more). Applies to each SDK client, so each call.
 TIMEOUT_ENV_VAR = "MENGER_AGENT_MODEL_TIMEOUT_SECONDS"
-DEFAULT_TIMEOUT_SECONDS = 180.0
+DEFAULT_TIMEOUT_SECONDS = 300.0
 
 
 def _timeout_from_env() -> float:

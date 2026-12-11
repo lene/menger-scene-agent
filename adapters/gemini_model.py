@@ -22,7 +22,7 @@ SDK, not the deprecated `google-generativeai` package.
 from __future__ import annotations
 
 import os
-from typing import Any, Optional
+from typing import TYPE_CHECKING, Optional
 
 from adapters.model import MissingAPIKeyError, ModelError, ModelRequest, ModelResult
 from adapters.model_common import (
@@ -36,6 +36,9 @@ from adapters.model_common import (
     with_usage,
 )
 from core.ports import Usage
+
+if TYPE_CHECKING:
+    from google.genai.types import GenerateContentResponse
 
 # Current-generation default; a caller can override via the `model` constructor argument.
 # gemini-2.5-pro was retired for new API keys (404 NOT_FOUND, "no longer available to new
@@ -151,7 +154,7 @@ class GeminiModelAdapter:
         return with_usage(self._interpret(response), _usage_of(response))
 
     @staticmethod
-    def _interpret(response: Any) -> ModelResult:
+    def _interpret(response: GenerateContentResponse) -> ModelResult:
         try:
             # Prompt-level block: no candidate was ever generated at all. Has no Anthropic
             # analogue -- Gemini's own shape, checked before looking at any candidate.
@@ -190,7 +193,7 @@ class GeminiModelAdapter:
         return raw_text
 
 
-def _usage_of(response: Any) -> Optional[Usage]:
+def _usage_of(response: GenerateContentResponse) -> Optional[Usage]:
     """`candidates_token_count` leaves out the reasoning ("thoughts") tokens, which are billed
     as output; `prompt_token_count` includes the cached content."""
     usage = getattr(response, "usage_metadata", None)

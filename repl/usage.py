@@ -4,7 +4,10 @@ tokens (`MENGER_AGENT_SESSION_INPUT_TOKENS`) that refuses a turn before it makes
 The total and the ceiling live on the session's `RecordingModelAdapter`; an adapter without them
 (a test fake) means "no usage tracked", never a refusal. Input tokens are counted cached ones
 included: the ceiling guards against a runaway session, and it must hold whether or not the
-provider's prompt cache is working."""
+provider's prompt cache is working.
+
+The ceiling is checked before each turn and each `/ask`, not before each call: a turn is up to six
+model calls, so one turn can overshoot it by up to six calls' input (about 6 x 60,000 tokens)."""
 
 from __future__ import annotations
 
@@ -13,8 +16,8 @@ from typing import Any, Mapping, Optional
 from core.ports import Usage
 
 SESSION_INPUT_TOKENS_ENV = "MENGER_AGENT_SESSION_INPUT_TOKENS"
-# proposed (agent): about 15-30 turns of the full manifest and corpus at 4-6 calls a turn.
-DEFAULT_SESSION_INPUT_TOKENS = 5_000_000
+# decided by user 2026-12-11: "20M".
+DEFAULT_SESSION_INPUT_TOKENS = 20_000_000
 
 
 def session_input_limit(env: Mapping[str, str]) -> int:
@@ -44,7 +47,8 @@ def refusal(adapter: Any) -> Optional[str]:
     return (
         f"Session input-token limit reached: this session has used {usage.input_tokens:,} input "
         f"tokens, the limit is {limit:,} ({SESSION_INPUT_TOKENS_ENV}). Nothing was sent to the "
-        f"model. Raise the limit and restart, or start a new session."
+        f"model (a turn is checked before it starts, so the last one may have gone past the "
+        f"limit). Raise the limit and restart, or start a new session."
     )
 
 

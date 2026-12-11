@@ -18,7 +18,7 @@ which provider is in play.
 from __future__ import annotations
 
 import os
-from typing import Any, Optional
+from typing import TYPE_CHECKING, Optional
 
 from adapters.model_common import (
     MAX_OUTPUT_TOKENS,
@@ -52,6 +52,9 @@ from core.ports import Usage
 from core.ports import (
     extract_scene_text as extract_scene_text,
 )
+
+if TYPE_CHECKING:
+    from anthropic.types.beta import BetaMessage
 
 
 class MissingAPIKeyError(RuntimeError):
@@ -165,7 +168,7 @@ class AnthropicModelAdapter:
         return with_usage(self._interpret(response), _usage_of(response))
 
     @staticmethod
-    def _interpret(response: Any) -> ModelResult:
+    def _interpret(response: BetaMessage) -> ModelResult:
         try:
             stop_reason = getattr(response, "stop_reason", None)
             if stop_reason == "refusal":
@@ -176,9 +179,7 @@ class AnthropicModelAdapter:
             if stop_reason == "max_tokens":
                 return truncated()
 
-            text_blocks = [
-                block.text for block in response.content if getattr(block, "type", None) == "text"
-            ]
+            text_blocks = [block.text for block in response.content if block.type == "text"]
             raw_text = "\n".join(text_blocks).strip()
         except Exception as e:  # noqa: BLE001 -- malformed/unexpected response shape
             return unparseable(e)
@@ -188,7 +189,7 @@ class AnthropicModelAdapter:
         return raw_text
 
 
-def _usage_of(response: Any) -> Optional[Usage]:
+def _usage_of(response: BetaMessage) -> Optional[Usage]:
     """Anthropic reports the fresh input, the cache reads and the cache writes separately; the
     call's whole input is their sum (`BetaMessage.usage`)."""
     usage = getattr(response, "usage", None)

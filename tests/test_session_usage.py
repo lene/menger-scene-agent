@@ -168,9 +168,9 @@ def test_no_cap_means_no_refusal(tmp_path):
 # --- the cap's configuration -----------------------------------------------------------------
 
 
-def test_the_cap_defaults_to_five_million_input_tokens():
-    assert DEFAULT_SESSION_INPUT_TOKENS == 5_000_000
-    assert session_input_limit({}) == 5_000_000
+def test_the_cap_defaults_to_twenty_million_input_tokens():
+    assert DEFAULT_SESSION_INPUT_TOKENS == 20_000_000
+    assert session_input_limit({}) == 20_000_000
 
 
 def test_the_cap_comes_from_the_environment():

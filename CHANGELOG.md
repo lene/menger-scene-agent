@@ -16,10 +16,12 @@ All notable changes to this project are documented in this file. The format is b
   OpenAI-compatible providers and Gemini get a byte-identical prefix for their automatic caching.
   Every adapter reports a call's usage (input, output, cached input, cache writes; read from each
   SDK's own fields), `model-calls.jsonl` records it, and `/usage` shows the session total.
-  `MENGER_AGENT_MODEL_TIMEOUT_SECONDS` (default 180) is passed to every SDK client, which used to
-  keep its own default. `MENGER_AGENT_SESSION_INPUT_TOKENS` (default 5,000,000, cached tokens
+  `MENGER_AGENT_MODEL_TIMEOUT_SECONDS` (default 300 s, decided by the user) is passed to every SDK client, which used to
+  keep its own default. `MENGER_AGENT_SESSION_INPUT_TOKENS` (default 20,000,000, decided by the user; cached tokens
   included) refuses the next turn before any model call once the session has used that many.
-  Both defaults are proposed, not decided. What caching saves is not measured yet: that needs a
+  The ceiling is checked before each turn and `/ask`, so one turn (up to six calls) can overshoot
+  it. The Anthropic and OpenAI SDKs retry a timed-out call twice, so a call can take about three
+  times the timeout; Anthropic's cache lasts 5 minutes. What caching saves is not measured yet: that needs a
   paid session.
 
 ### Changed

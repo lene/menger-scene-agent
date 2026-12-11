@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
-from typing import Any, Optional
+from typing import TYPE_CHECKING, Optional
 
 from adapters.model import (
     MissingAPIKeyError,
@@ -38,6 +38,9 @@ from adapters.model_common import (
     with_usage,
 )
 from core.ports import Usage
+
+if TYPE_CHECKING:
+    from openai.types.chat import ChatCompletion
 
 
 @dataclass(frozen=True)
@@ -156,7 +159,7 @@ class OpenAICompatibleModelAdapter:
         return with_usage(self._interpret(response), _usage_of(response))
 
     @staticmethod
-    def _interpret(response: Any) -> ModelResult:
+    def _interpret(response: ChatCompletion) -> ModelResult:
         try:
             choice = response.choices[0]
             finish_reason = choice.finish_reason
@@ -184,7 +187,7 @@ class OpenAICompatibleModelAdapter:
         return raw_text
 
 
-def _usage_of(response: Any) -> Optional[Usage]:
+def _usage_of(response: ChatCompletion) -> Optional[Usage]:
     usage = getattr(response, "usage", None)
     if usage is None:
         return None
