@@ -21,13 +21,19 @@ from core.snapshot_facts import is_scaled
 ANGLE_TOLERANCE = 0.5
 # A level or a scale factor in the snapshot equals the scene's within the float's rounding.
 VALUE_TOLERANCE = 1e-3
-# Metal presets have `metallic` 1 (Material.Steel, Chrome, Gold ...), a dielectric 0.
+# Aluminium is a metal (presets have `metallic` 1: Steel, Chrome, Gold, Copper; a dielectric 0)
+# of a light, nearly colourless grey: every channel at least SILVER_MIN_CHANNEL and the channels
+# within SILVER_MAX_SPREAD of each other (Steel 0.62 0.64 0.67, Chrome 0.9; Gold and Copper
+# have a spread of 0.5 and 0.52).
 METALLIC_FROM = 0.5
+SILVER_MIN_CHANNEL = 0.5
+SILVER_MAX_SPREAD = 0.1
+EDGE_RADIUS_TOLERANCE = 1e-4
 _PROJECTION_PLANES = {"rotXW": "xw", "rotYW": "yw", "rotZW": "zw"}
 
 SNAPSHOT_KEYS = (
-    "dimensions", "plane_rotations", "scale_neutral", "scale_varies_on", "start_levels",
-    "metallic", "projection_varies",
+    "dimensions", "plane_rotations", "scale_neutral", "scale_varies_on", "rises_from",
+    "silvery_metal", "projection_varies", "edge_radius", "duration_over",
 )
 
 Series = List[dict]  # one object's snapshot dict at each checked time
@@ -50,12 +56,13 @@ def object_levels(snapshots: Sequence[dict], name: str) -> List[Optional[float]]
             for s in _of_type(object_series(snapshots), name)]
 
 
-def object_heights(snapshots: Sequence[dict]) -> Dict[str, float]:
-    """`{type: y}` of each object's position at the first sample. A cylinder's `pos` in the
-    snapshot is not where its end caps are (the snapshot has no `p0`/`p1`): leave it to the
-    caller."""
-    return {s[0]["dslType"]: s[0]["pos"][1] for s in object_series(snapshots)
-            if s[0].get("pos") and s[0].get("dslType") != "Cylinder"}
+def object_extents(snapshots: Sequence[dict]) -> Dict[str, Tuple[float, float]]:
+    """`{type: (bottom, top)}` in y of each object at the first sample: its `pos` plus and minus
+    half its `size`. A cylinder placed by `p0`/`p1` has its `pos` at the origin in the snapshot
+    (it has no end caps): the caller overrides it."""
+    return {s[0]["dslType"]: (s[0]["pos"][1] - s[0]["size"] / 2, s[0]["pos"][1] + s[0]["size"] / 2)
+            for s in object_series(snapshots)
+            if s[0].get("pos") and s[0].get("size") is not None}
 
 
 def _planes(o: dict) -> List[Tuple[str, float]]:
@@ -82,6 +89,10 @@ def _varies(values: Sequence[float]) -> bool:
     return max(values) - min(values) > VALUE_TOLERANCE
 
 
+def _absent(names: Sequence[str], series: Sequence[Series]) -> List[str]:
+    return [f"no {name} object" for name in names if not _of_type(series, name)]
+
+
 def _dimension_problems(wanted: Dict[str, int], series: Sequence[Series]) -> List[str]:
     problems = []
     for name, n in wanted.items():
@@ -99,14 +110,15 @@ def _plane_rotation_problems(wanted: Sequence[Sequence], series: Sequence[Series
 
 
 def _scale_neutral_problems(names: Sequence[str], series: Sequence[Series]) -> List[str]:
-    return [f"{name} is scaled" for name in names
-            if any(is_scaled(o.get("scale")) for s in _of_type(series, name) for o in s)]
+    return _absent(names, series) or [
+        f"{name} is scaled" for name in names
+        if any(is_scaled(o.get("scale")) for s in _of_type(series, name) for o in s)]
 
 
 def _scale_varies_problems(wanted: Dict[str, int], series: Sequence[Series]) -> List[str]:
     """The object is stretched along `axis` only: that factor changes over the samples, the
     others stay 1 (an extrusion along the fourth axis)."""
-    problems = []
+    problems = _absent(list(wanted), series)
     for name, axis in wanted.items():
         for s in _of_type(series, name):
             rows = [_factors(o, axis) for o in s]
@@ -117,21 +129,38 @@ def _scale_varies_problems(wanted: Dict[str, int], series: Sequence[Series]) -> 
     return problems
 
 
-def _start_level_problems(wanted: Dict[str, Sequence[float]],
-                          series: Sequence[Series]) -> List[str]:
-    problems = []
+def _rises_from_problems(wanted: Dict[str, Sequence[float]],
+                         series: Sequence[Series]) -> List[str]:
+    """The object starts at a level in range (the first sample) and a later sample is higher: a
+    sponge that "gets more intricate", starting at level 1."""
+    problems = _absent(list(wanted), series)
     for name, (lo, hi) in wanted.items():
-        starts = [s[0].get("level") for s in _of_type(series, name)]
-        if not any(v is not None and lo - VALUE_TOLERANCE <= v <= hi + VALUE_TOLERANCE
-                   for v in starts):
-            problems.append(f"{name} starts at level {starts}, expected {lo} to {hi}")
+        for s in _of_type(series, name):
+            levels = [o.get("level") for o in s]
+            start = levels[0]
+            if start is None or not lo - VALUE_TOLERANCE <= start <= hi + VALUE_TOLERANCE:
+                problems.append(f"{name} starts at level {start}, expected {lo} to {hi}")
+            elif max((v for v in levels if v is not None), default=start) - start <= VALUE_TOLERANCE:
+                problems.append(f"{name} stays at level {start}: it does not rise")
     return problems
 
 
-def _metallic_problems(names: Sequence[str], series: Sequence[Series]) -> List[str]:
-    return [f"{name} material is not metallic" for name in names
-            if not any((s[0].get("material") or {}).get("metallic", 0) >= METALLIC_FROM
-                       for s in _of_type(series, name))]
+def _silvery_metal_problems(names: Sequence[str], series: Sequence[Series]) -> List[str]:
+    def silvery(material: dict) -> bool:
+        rgb = (material.get("color") or [0, 0, 0])[:3]
+        return (material.get("metallic", 0) >= METALLIC_FROM and min(rgb) >= SILVER_MIN_CHANNEL
+                and max(rgb) - min(rgb) <= SILVER_MAX_SPREAD)
+
+    return _absent(names, series) or [
+        f"{name} is not a light grey metal" for name in names
+        if not any(silvery(s[0].get("material") or {}) for s in _of_type(series, name))]
+
+
+def _edge_radius_problems(radius: float, series: Sequence[Series]) -> List[str]:
+    radii = sorted({o["edgeRadius"] for s in series for o in s if o.get("edgeRadius") is not None})
+    if any(abs(r - radius) <= EDGE_RADIUS_TOLERANCE for r in radii):
+        return []
+    return [f"no edge radius {radius} (edge radii: {radii})"]
 
 
 def _projection_varies_problems(wanted: Dict[str, int], series: Sequence[Series]) -> List[str]:
@@ -148,14 +177,24 @@ def _projection_varies_problems(wanted: Dict[str, int], series: Sequence[Series]
 
 
 # The first argument is the key's value as the case file has it (JSON: its shape differs per key).
-_CHECKS: Dict[str, Callable[[Any, Sequence[Series]], List[str]]] = {
+def _duration_problems(seconds: float, snapshots: Sequence[dict]) -> List[str]:
+    """The animation lasts longer than `seconds`: the validator samples it from t = 0 to its
+    `durationSeconds`, so the last sample's `t` is its length."""
+    last = float(snapshots[-1].get("t") or 0.0)
+    return [] if last > seconds + VALUE_TOLERANCE else [
+        f"the scene lasts {last:g} s, expected more than {seconds:g}"]
+
+
+# The first argument is the key's value as the case file has it (JSON: its shape differs per key).
+_OBJECT_CHECKS: Dict[str, Callable[[Any, Sequence[Series]], List[str]]] = {
     "dimensions": _dimension_problems,
     "plane_rotations": _plane_rotation_problems,
     "scale_neutral": _scale_neutral_problems,
     "scale_varies_on": _scale_varies_problems,
-    "start_levels": _start_level_problems,
-    "metallic": _metallic_problems,
+    "rises_from": _rises_from_problems,
+    "silvery_metal": _silvery_metal_problems,
     "projection_varies": _projection_varies_problems,
+    "edge_radius": _edge_radius_problems,
 }
 
 
@@ -168,4 +207,7 @@ def snapshot_problems(expect: dict, snapshots: Sequence[dict]) -> List[str]:
         return [f"{', '.join(keys)} read the validator's snapshots, which this run has none of "
                 f"(run with --validator)"]
     series = object_series(snapshots)
-    return [p for key in keys for p in _CHECKS[key](expect[key], series)]
+    found = [p for key in keys if key in _OBJECT_CHECKS for p in _OBJECT_CHECKS[key](expect[key], series)]
+    if "duration_over" in expect:
+        found += _duration_problems(expect["duration_over"], snapshots)
+    return found

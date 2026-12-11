@@ -707,3 +707,8 @@ def test_a_cylinder_is_placed_by_its_end_caps_over_local_vals():
     objects = {o.type_name: o for o in extract_scene_facts(text).objects}
     assert objects["Cylinder"].ends == ((0.0, -0.75, 0.0), (0.0, -0.5, 0.0))
     assert objects["Sphere"].ends is None
+
+
+def test_only_a_cylinder_has_end_caps():
+    text = "Sphere(p0 = Some(Vec3(0f, 1f, 0f)), p1 = Some(Vec3(0f, 2f, 0f)))\n"
+    assert extract_scene_facts(text).objects[0].ends is None

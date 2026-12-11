@@ -177,6 +177,9 @@ class ObjectFact:
     # A `Cylinder` is placed by the centres of its end caps (`p0`, `p1`), not by `pos`: both
     # when they are constants, else `None`. Its `pos` stays the default (0, 0, 0).
     ends: Optional[tuple[Vec3, Vec3]] = None
+    # The call names `p0` or `p1`: the cylinder is placed by its end caps, so `ends` being
+    # `None` means they are not constants, not that it is placed by `pos`.
+    placed_by_ends: bool = False
 
     @property
     def is_opaque(self) -> bool:
@@ -377,7 +380,9 @@ def _extract_objects(text: str) -> list[ObjectFact]:
                 opacity = alpha if alpha is not None else 1.0
             rotation = parse_vec3(args["rotation"]) if "rotation" in args else None
             level = _level_upper_bound(args["level"], local_vals) if "level" in args else None
-            ends = _cylinder_ends(args, local_vals)
+            is_cylinder = type_name == "Cylinder"
+            ends = _cylinder_ends(args, local_vals) if is_cylinder else None
+            placed_by_ends = is_cylinder and ("p0" in args or "p1" in args)
             objects.append(ObjectFact(
                 type_name, offset, pos, size, color, rotation, material, opacity, level,
                 pos_text=_normalized(args.get("pos")),
@@ -385,6 +390,7 @@ def _extract_objects(text: str) -> list[ObjectFact]:
                 subtype=subtype_of(args.get("spongeType")),
                 rotation_text=_normalized(args.get("rotation")),
                 ends=ends,
+                placed_by_ends=placed_by_ends,
             ))
     return objects
 

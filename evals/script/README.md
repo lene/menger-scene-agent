@@ -59,7 +59,7 @@ how it looks, REPL commands) is listed under `manual` and stays for the usabilit
 | `object_count` | `{type: [min, max]}` |
 | `materials`, `lights` | material presets / light types present |
 | `levels` | `{type: [min, max]}`: some object of the type reaches a level in range (the validator's evaluated level, the text's literal without snapshots) |
-| `above` | `[[upper, lower]]`: the first type's y is above the second's (a `Cylinder`'s y is the middle of its `p0`/`p1`) |
+| `above` | `[[upper, lower]]`: the first type's y is above the second's (the first type's bottom, `pos` minus half its `size`, is not below the second's top; a `Cylinder`'s top is its higher end cap, `p0`/`p1` over constants and vals, and a plinth with non-constant caps is a problem) |
 | `contains` / `not_contains` | regexes on the scene text (comments included, so `NOT DONE:` lines count) |
 | `min_count` | `{regex: n}`: at least n matches |
 | `changed` | regexes whose first match differs from the previous scene's |
@@ -74,8 +74,8 @@ A regex on the scene text wants one spelling: `Hypercube(dimension = dimension, 
 evaluated scene, the `snapshots` of the turn's last validator call (one per checked time: 25 for
 an animation from `t = 0` to `durationSeconds`, one for a still scene; an object is followed by
 its index). They need a validator that returns snapshots: with the stub (the default) they are
-reported as a problem, so run `--live` with `--validator`. A snapshot has no `Cylinder` end caps
-and no `durationSeconds`, so those stay conditions on the text.
+reported as a problem, so run `--live` with `--validator`. A snapshot has no `Cylinder` end caps, so
+those are read from the text. A condition on a type the scene lacks is a problem.
 
 | Key | Condition |
 |---|---|
@@ -83,6 +83,8 @@ and no `durationSeconds`, so those stay conditions on the text.
 | `plane_rotations` | `[[plane, degrees]]`: every pair is a turn the scene reaches, in any order, within 0.5 degrees: an n-dimensional view's `planes`, or `xw`/`yw`/`zw` of a 4D `projection` |
 | `scale_neutral` | `[type]`: the object's scale is all ones (absent) at every sample |
 | `scale_varies_on` | `{type: axis}`: the factor on this axis (0-based; 3 is w) changes over the samples, the others stay 1: an extrusion along that axis |
-| `start_levels` | `{type: [min, max]}`: the object's level at the first sample, e.g. "start it already at level 1" |
-| `metallic` | `[type]`: the object's material has `metallic` at least 0.5 (Steel, Chrome, Gold ...) |
+| `rises_from` | `{type: [min, max]}`: the object's level at the first sample is in range and a later sample is higher: "start it already at level 1" of a sponge that gets more intricate |
+| `silvery_metal` | `[type]`: the object's material is a light grey metal, aluminium: `metallic` at least 0.5, every colour channel at least 0.5 and the channels within 0.1 (Steel and Chrome; not Gold or Copper) |
 | `projection_varies` | `{key: n}`: at least n objects whose 4D view's `key` (`rotXW`, ...) changes over the samples: "the rotation affects both objects" |
+| `edge_radius` | the radius: some object has this `edgeRadius` (within 0.0001): "0.01 diameter" is 0.005 |
+| `duration_over` | seconds: the animation lasts longer; the validator samples it up to `durationSeconds`, so this is the last sample's `t` |

@@ -23,7 +23,8 @@
         "questions_at_most": 0,
         "objects": ["TesseractSponge"],
         "materials": ["Glass"],
-        "start_levels": {"TesseractSponge": [1, 1]}
+        "rises_from": {"TesseractSponge": [1, 1]},
+        "duration_over": 10
       }
     }
   ]

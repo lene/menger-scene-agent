@@ -49,7 +49,8 @@ CORRECT = [
     ("steel_sponge", CASES, "sponge-materials-and-local-colour", 3),
     ("steel_sponge_2_5", CASES, "sponge-materials-and-local-colour", 4),
     ("animation_minLevel1", CASES, "tesseract-sponge-animation", 2),
-    ("animation_baseLevel", SCRIPT, "task-1-2-mvp", 2),
+    ("animation_baseLevel_slower", SCRIPT, "task-1-2-mvp", 2),
+    ("edge_radius_005", SCRIPT, "task-3-4-build-up", 11),
     ("both_objects_turn", SCRIPT, "task-3-4-build-up", 15),
 ]
 
@@ -94,14 +95,37 @@ def test_the_plain_tesseract_is_not_an_extrusion_and_the_extrusion_is_not_plain(
         "Tesseract is scaled"]
 
 
-def test_a_sponge_that_is_not_metal_is_not_aluminium():
-    found = problems("matte_sponge", expect_of(CASES, "sponge-materials-and-local-colour", 3))
-    assert found == ["Sponge material is not metallic"]
+ALUMINIUM = expect_of(CASES, "sponge-materials-and-local-colour", 3)
+
+
+def test_aluminium_is_a_light_grey_metal_not_gold_or_copper_or_a_plastic():
+    assert ALUMINIUM == {"objects": ["Sponge"], "silvery_metal": ["Sponge"]}
+    for silvery in ("steel_sponge", "chrome_sponge"):
+        assert problems(silvery, ALUMINIUM) == [], silvery
+    for other in ("gold_sponge", "copper_sponge", "matte_sponge"):
+        assert problems(other, ALUMINIUM) == ["Sponge is not a light grey metal"], other
 
 
 def test_an_animation_that_starts_at_level_0_does_not_start_at_level_1():
     found = problems("animation_minLevel0", expect_of(CASES, "tesseract-sponge-animation", 2))
-    assert any("starts at level" in p for p in found), found
+    assert any("level" in p and "expected 1 to 1" in p for p in found), found
+
+
+def test_a_sponge_that_stays_at_level_1_does_not_get_more_intricate():
+    """"start it already at level 1" of a sponge that gets more intricate as it turns."""
+    expect = expect_of(CASES, "tesseract-sponge-animation", 2)
+    assert expect["rises_from"] == {"TesseractSponge": [1, 1]}
+    found = problems("animation_constant_level1", expect)
+    assert any("does not rise" in p for p in found), found
+
+
+def test_slower_than_ten_seconds_is_read_from_the_last_sample():
+    expect = expect_of(SCRIPT, "task-1-2-mvp", 2)
+    assert expect["duration_over"] == 10
+    assert problems("animation_baseLevel_slower", expect) == []
+    found = problems("animation_baseLevel", expect)  # the DeepSeek scene: durationSeconds = 10f
+    assert any("lasts 10" in p for p in found), found
+    assert expect_of(CASES, "tesseract-sponge-animation", 2)["duration_over"] == 10
 
 
 def test_a_rotation_that_turns_one_of_two_objects_does_not_turn_both():
@@ -110,8 +134,8 @@ def test_a_rotation_that_turns_one_of_two_objects_does_not_turn_both():
 
 
 def test_snapshot_keys_without_snapshots_are_a_problem_not_a_pass():
-    found = snapshot_problems({"dimensions": {"Hypercube": 5}, "metallic": ["Sponge"]}, [])
-    assert len(found) == 1 and "dimensions, metallic" in found[0] and "--validator" in found[0]
+    found = snapshot_problems({"dimensions": {"Hypercube": 5}, "silvery_metal": ["Sponge"]}, [])
+    assert len(found) == 1 and "dimensions, silvery_metal" in found[0] and "--validator" in found[0]
 
 
 def test_a_scene_without_snapshot_keys_needs_no_snapshots():
@@ -124,3 +148,35 @@ def test_levels_read_the_validators_value_where_the_text_has_none():
     assert extract_scene_facts(strip_comments_and_strings(scene)).objects[0].level is None
     assert problems("sponge6_vals", {"levels": {"HypercubeSponge": [2, 2]}}) == []
     assert problems("sponge6_vals", {"levels": {"HypercubeSponge": [3, 3]}}) != []
+
+
+def test_a_plinth_inside_the_sponge_is_not_below_it():
+    """The plinth's top is compared with the object's bottom (pos - size / 2): a plinth whose
+    centre is below the sponge's centre but whose top is inside its box does not carry it."""
+    above = expect_of(SCRIPT, RISING, 7)
+    assert above["above"] == [["HypercubeSponge", "Cylinder"]]
+    assert problems("sponge5_plinth_p0p1", above) == []
+    found = problems("sponge5_plinth_inside", above)
+    assert any("is not above" in p for p in found), found
+
+
+def test_a_plinth_whose_end_caps_are_not_constants_is_a_problem_not_a_pass():
+    found = problems("plinth_non_constant", expect_of(SCRIPT, RISING, 7))
+    assert any("Cylinder" in p and "end caps" in p for p in found), found
+
+
+@pytest.mark.parametrize("key,value", [
+    ("scale_neutral", ["Cube"]), ("scale_varies_on", {"Cube": 3}), ("silvery_metal", ["Cube"]),
+    ("rises_from", {"Cube": [1, 1]}), ("dimensions", {"Cube": 5}),
+])
+def test_a_condition_on_a_type_the_scene_lacks_is_a_problem(key, value):
+    found = snapshot_problems({key: value}, _last_snapshots([SCENES["steel_sponge"]["validator"]]))
+    assert found and "Cube" in found[0], found
+
+
+def test_the_edge_radius_is_the_radius_not_the_diameter():
+    """"thin edges, say 0.01 diameter": the snapshot's `edgeRadius` is 0.005."""
+    expect = expect_of(SCRIPT, "task-3-4-build-up", 11)
+    assert expect["edge_radius"] == 0.005
+    found = problems("edge_radius_01", expect)
+    assert any("edge radius" in p for p in found), found

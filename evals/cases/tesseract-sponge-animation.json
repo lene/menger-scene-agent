@@ -2743,12 +2743,10 @@
         "objects": ["TesseractSponge"],
         "materials": ["Glass"],
         "dark_background": true,
-        "contains": [
-          "[Dd]uration\\w*\\s*=\\s*(1[1-9]|[2-9]\\d)"
-        ],
-        "start_levels": {
+        "rises_from": {
           "TesseractSponge": [1, 1]
-        }
+        },
+        "duration_over": 10
       },
       "validator": [
         {

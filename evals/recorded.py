@@ -61,7 +61,7 @@ from core.turn import (
     use_default_validator,
 )
 from core.types import ValidationError, ValidationOutcome
-from evals.snapshot_expect import object_heights, object_levels, snapshot_problems
+from evals.snapshot_expect import object_extents, object_levels, snapshot_problems
 from gauntlet._scala_text import strip_comments_and_strings
 from repl.state import _build_clarification_prompt, _ClarificationState
 
@@ -77,6 +77,8 @@ SCRIPT_DIR = Path(__file__).resolve().parent / "script"
 # A failing turn's kept scene or reply is cut to this many characters (8 kB of ASCII).
 MAX_KEPT_TEXT = 8192
 DARK = 0.15  # every background channel at or below this is "dark"
+# `above`: the upper object may reach this far (in scene units) into the lower one's top.
+ABOVE_TOLERANCE = 0.1
 # An indented JSON array of plain values (no nested array or object): one per line as
 # json.dumps writes it. A raw newline never occurs inside a JSON string, so joining at
 # newlines changes only whitespace between tokens.
@@ -106,15 +108,37 @@ def _first_match(pattern: str, text: str) -> Optional[str]:
     return match.group(0) if match else None
 
 
-def _heights(facts: SceneFacts, snapshots: Sequence[dict]) -> Dict[str, float]:
-    """`{type: y}` for `above`: the scene text's positions, the validator's where it has them
-    (a `pos` from a `val` the text cannot resolve), and a cylinder's end caps from the text
-    (the snapshot has no `p0`/`p1`: its `pos` is always the origin)."""
-    heights = {o.type_name: o.pos[1] for o in facts.objects if o.pos is not None}
-    heights.update(object_heights(snapshots))
-    heights.update({o.type_name: (o.ends[0][1] + o.ends[1][1]) / 2
-                    for o in facts.objects if o.ends is not None})
-    return heights
+def _extents(facts: SceneFacts, snapshots: Sequence[dict]) -> Dict[str, Tuple[float, float]]:
+    """`{type: (bottom, top)}` in y, for `above`: the scene text's `pos` and `size`, the
+    validator's where it has them (a `pos` from a `val` the text cannot resolve), and the end
+    caps of a cylinder placed by `p0`/`p1` from the text (the snapshot has no end caps: its
+    `pos` is the origin). Such a cylinder whose end caps are not constants has no extent."""
+    extents = {o.type_name: (o.pos[1] - o.size / 2, o.pos[1] + o.size / 2)
+               for o in facts.objects if o.pos is not None and o.size is not None}
+    extents.update(object_extents(snapshots))
+    for o in facts.objects:
+        if o.placed_by_ends:
+            extents.pop(o.type_name, None)
+            if o.ends is not None:
+                ys = [end[1] for end in o.ends]
+                extents[o.type_name] = (min(ys), max(ys))
+    return extents
+
+
+def _above_problems(pairs: Sequence[Sequence[str]], facts: SceneFacts,
+                    snapshots: Sequence[dict]) -> List[str]:
+    """The first type's bottom is not below the second's top (within `ABOVE_TOLERANCE`): "on a
+    plinth" is not a plinth whose top is inside the object."""
+    extents = _extents(facts, snapshots)
+    problems = []
+    for upper, lower in pairs:
+        unreadable = [n for n in (upper, lower) if n == "Cylinder" and n not in extents]
+        if unreadable:
+            problems.append("the Cylinder's end caps are not constants: its height cannot be read")
+        elif not (upper in extents and lower in extents
+                  and extents[upper][0] >= extents[lower][1] - ABOVE_TOLERANCE):
+            problems.append(f"{upper} is not above {lower} (bottom and top in y: {extents})")
+    return problems
 
 
 def _levels(name: str, facts: SceneFacts, snapshots: Sequence[dict]) -> List[Optional[float]]:
@@ -154,10 +178,7 @@ def _scene_problems(
         levels = _levels(name, facts, snapshots)
         if not any(level is not None and lo <= level <= hi for level in levels):
             problems.append(f"{name} level {levels}, expected {lo} to {hi}")
-    for upper, lower in expect.get("above", []):
-        ys = _heights(facts, snapshots)
-        if not (upper in ys and lower in ys and ys[upper] > ys[lower]):
-            problems.append(f"{upper} is not above {lower} ({ys})")
+    problems += _above_problems(expect.get("above", []), facts, snapshots)
     problems += snapshot_problems(expect, snapshots)
     for pattern in expect.get("contains", []):
         if not re.search(pattern, scene):
