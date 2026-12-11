@@ -64,7 +64,8 @@ def unknown_material_hint(prompt: str, manifest: dict) -> Optional[str]:
 # Colouring by the coordinates a 4D object has before its rotation and projection. Session 4
 # (F80b) declined it; session 6 accepted it 3/3 with xyz_rgb_local and the false claim that it
 # uses pre-projection coordinates. The manifest says procedural colour is evaluated at the
-# projected 3D position.
+# projected 3D position, and that `Colouring.objectCoordinates` (menger#192) gives the vertex
+# before the view's rotations.
 _COLOUR_WORDS = re.compile(r"\b(colou?r\w*|rgb|xyz)\b", re.IGNORECASE)
 _BEFORE_WORDS = re.compile(
     r"\b(before|original|prior to|untransformed|unrotated|unprojected|pre-?(projection|rotation))",
@@ -79,11 +80,12 @@ def pre_projection_colour_hint(prompt: str) -> Optional[str]:
         return None
     return (
         "If the request asks to colour a 4D object by its coordinates before the 4D rotation or "
-        "projection: the DSL cannot. Procedural colouring (xyz_rgb, xyz_rgb_local) is evaluated "
-        "at the projected 3D position, after `projection` (manifest conventions), so respond "
-        "UNSUPPORTED naming that, with the nearest: xyz_rgb_local, which follows the projected "
-        "shape. Never claim xyz_rgb_local uses pre-projection coordinates (session 4, F80b; "
-        "session 6)."
+        "projection: procedural colouring (xyz_rgb, xyz_rgb_local) is evaluated at the "
+        "projected 3D position, after `projection` (manifest conventions), so it cannot, and "
+        "you must not claim it does. Use `colouring = Some(Colouring.objectCoordinates(p => "
+        "Color(...)))` (p(0), p(1), p(2) = x, y, z before the rotations, each mapped into 0..1; "
+        "the colour multiplies the material's). On an object without `colouring` (Menger4D, the "
+        "gaskets) it is a NOT DONE partial, nearest: xyz_rgb_local (session 4, F80b; session 6)."
     )
 
 

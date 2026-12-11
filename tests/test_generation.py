@@ -505,3 +505,15 @@ def test_system_prompt_uses_local_colouring_and_transparent_shadows():
     assert "xyz_rgb_local (11)" in system_prompt
     assert "render = Some(RenderSettings(transparentShadows = true))" in system_prompt
     assert "positive octant" not in system_prompt
+
+
+def test_system_prompt_points_pre_rotation_colouring_at_object_coordinates():
+    # msa#57: the 4.3 request ("original x,y,z before the 4D rotation") was answered UNSUPPORTED
+    # by the rules and accepted with xyz_rgb_local and a false claim; menger#192's
+    # `Colouring.objectCoordinates` is the one that does it.
+    adapter = FakeModelAdapter(result="object S:\n  val scene = Scene()\n")
+    revise("tweak it", "object Prior:\n  val scene = Scene()\n", VALID_MANIFEST, VALID_CORPUS, adapter)
+
+    system_prompt = adapter.last_request.system_prompt
+    assert "Colouring.objectCoordinates" in system_prompt
+    assert "is UNSUPPORTED (nearest: xyz_rgb_local" not in system_prompt
