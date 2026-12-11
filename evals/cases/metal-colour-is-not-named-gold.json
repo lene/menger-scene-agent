@@ -1,6 +1,7 @@
 {
   "id": "metal-colour-is-not-named-gold",
-  "source": "lene/menger-scene-agent#66, seen in the nightly recorded eval (menger#78, 2026-10-27): a metal of another colour than Gold was told to the model as \"Gold\" in the repair feedback of a wood-to-metal change that kept the wood pattern. Turns 1-2 are those of sponge-materials-and-local-colour; turn 3 keeps proceduralType = 5 on Material.metal(Color(0.75f, 0.76f, 0.78f)) first (hand-written responses, the validator answers recorded against the real validator).",
+  "replay_only": true,
+  "source": "lene/menger-scene-agent#66, seen in the nightly recorded eval (menger#78, 2026-10-27): a metal of another colour than Gold was told to the model as \"Gold\" in the repair feedback of a wood-to-metal change that kept the wood pattern. Turns 1-2 are those of sponge-materials-and-local-colour; turn 3 keeps proceduralType = 5 on Material.metal(Color(0.75f, 0.76f, 0.78f)) first (hand-written responses, the validator answers recorded against the real validator). Replay only: its conditions want the replay script's exact colour literal, so a live model could only fail it for not copying the script (DeepSeek live run: 0/3); it would measure the script, not the model.",
   "turns": [
     {
       "prompt": "a menger sponge level 2",

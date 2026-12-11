@@ -13,8 +13,9 @@ right fails here, without a model call or a GPU.
 
 `--live` sends the prompts to the configured provider instead (paid: the user's call), the
 recorded cases and `evals/script/` -- every usability-script request with its conditions, no
-recorded responses (msa#57). `--repeat N` runs each case N times (models vary); pass counts
-and the questions asked are kept per run in
+recorded responses (msa#57). `--repeat N` runs each case N times (models vary); pass counts,
+the questions asked, the model calls and tokens used, and the final scene (or reply) of each
+failing turn are kept per run in
 `evals/live-results/<provider>-<model>/<UTC time>-<agent revision>.json`, the newest also as
 `latest.json`. A case whose pass rate falls below its best in the model's last
 `RATCHET_RUNS` kept runs by more than one run's share is flagged. `--compare A B` prints two
@@ -50,7 +51,7 @@ from adapters.model_factory import get_model_adapter, selected_provider
 from adapters.process_contract import EXIT_CODES
 from adapters.scene_store import SceneStore
 from adapters.scene_validator import _parse_stdout, validate_scene
-from core.ports import ModelAdapter
+from core.ports import ModelAdapter, extract_scene_text
 from core.scene_facts import extract_scene_facts
 from core.turn import (
     REPAIR_FEEDBACK_PREFIX,
@@ -72,6 +73,8 @@ LATEST = "latest.json"
 RATCHET_RUNS = 3
 # The usability script's requests with conditions and no recorded responses: live runs only.
 SCRIPT_DIR = Path(__file__).resolve().parent / "script"
+# A failing turn's kept scene or reply is cut to this many characters (8 kB of ASCII).
+MAX_KEPT_TEXT = 8192
 DARK = 0.15  # every background channel at or below this is "dark"
 # An indented JSON array of plain values (no nested array or object): one per line as
 # json.dumps writes it. A raw newline never occurs inside a JSON string, so joining at
@@ -203,10 +206,59 @@ class CaseResult:
     problems: List[str]
     questions: List[str] = field(default_factory=list)
     recorded: Optional[List[dict]] = None  # `--record`: the case's turns as this run saw them
+    usage: Optional[Dict[str, int]] = None  # live: this run's model calls and tokens
+    failures: List[dict] = field(default_factory=list)  # live: what each failing turn ended with
 
     @property
     def passed(self) -> bool:
         return not self.problems
+
+
+USAGE_KEYS = ("calls", "input_tokens", "cached_input_tokens", "output_tokens")
+
+
+@dataclass
+class _UsageMeter:
+    """Passes calls on and sums what they cost: one per live run (msa#57). A response without
+    usage (a plain `str`) is a call with no tokens."""
+
+    inner: ModelAdapter
+    totals: Dict[str, int] = field(default_factory=lambda: dict.fromkeys(USAGE_KEYS, 0))
+
+    def complete(self, request: ModelRequest) -> ModelResult:
+        result = self.inner.complete(request)
+        usage = getattr(result, "usage", None)
+        self.totals["calls"] += 1
+        if usage is not None:
+            self.totals["input_tokens"] += usage.input_tokens
+            self.totals["cached_input_tokens"] += usage.cached_input_tokens
+            self.totals["output_tokens"] += usage.output_tokens
+        return result
+
+
+def _truncated(text: str) -> str:
+    return text[:MAX_KEPT_TEXT]
+
+
+def _last_scene(responses: Sequence[ModelResult]) -> Optional[str]:
+    """The last response that holds scene text (a readback after it is prose)."""
+    for response in reversed(responses):
+        scene = extract_scene_text(response) if isinstance(response, str) else None
+        if isinstance(scene, str):
+            return scene
+    return None
+
+
+def _failure(n: int, prompt: str, tag: str, scene: str, adapter: "_QuestionCounter") -> dict:
+    """What a failing turn ended with: the scene it accepted, else the last scene the model
+    wrote, else the model's last reply (or error message)."""
+    entry: dict = {"turn": n, "prompt": prompt}
+    text = scene if tag == "accepted" else _last_scene(adapter.responses)
+    if text is not None:
+        return {**entry, "scene": _truncated(text)}
+    last = adapter.responses[-1] if adapter.responses else None
+    reply = last.message if isinstance(last, ModelError) else last
+    return {**entry, "reply": _truncated(reply or "")}
 
 
 @dataclass
@@ -299,6 +351,8 @@ def run_case(
     responses) written into the returned `CaseResult.recorded`."""
     problems: List[str] = []
     questions: List[str] = []
+    failures: List[dict] = []
+    meter = _UsageMeter(live) if live is not None else None
     use_default_validator(validate_scene)  # the real adapter, by default against the stub
     inner = core.turn.validate_scene
     replay = live is None and validator == STUB_VALIDATOR and not record
@@ -308,7 +362,8 @@ def run_case(
         store = SceneStore.create_session(Path(tmp), session_id="eval")
         try:
             for n, (turn, out) in enumerate(zip(case["turns"], recorded_turns), start=1):
-                adapter = _QuestionCounter(live or ReplayModelAdapter(iter(turn["responses"])))
+                adapter = _QuestionCounter(
+                    meter or ReplayModelAdapter(iter(turn["responses"])))
                 tape = _ValidatorTape(inner, turn.get("validator") if replay else None)
                 core.turn.use_validator(tape)
                 prompt = turn["prompt"]
@@ -326,6 +381,8 @@ def run_case(
                 if not replay and not record and live is None and "validator" in turn:
                     turn_problems += _drift(turn["validator"], tape.entries)
                 problems += [f"turn {n} ({prompt[:40]!r}): {p}" for p in turn_problems]
+                if live is not None and turn_problems:
+                    failures.append(_failure(n, prompt, result.tag, scene, adapter))
                 questions += adapter.questions
                 out["validator"] = tape.entries
                 if live is not None:
@@ -335,7 +392,8 @@ def run_case(
         finally:
             core.turn.use_validator(inner)
     return CaseResult(case["id"], problems, questions,
-                      recorded_turns if record and not problems else None)
+                      recorded_turns if record and not problems else None,
+                      meter.totals if meter else None, failures)
 
 
 def load_cases(paths: Optional[List[Path]] = None, live: bool = False) -> List[dict]:
@@ -376,12 +434,21 @@ def _write_live_results(
     path = directory / f"{stamp}-{revision or _agent_revision()}.json"
     text = json.dumps([
         {"case": case_id, "passed": sum(r.passed for r in results), "runs": len(results),
-         "questions": [r.questions for r in results], "problems": [r.problems for r in results]}
+         "questions": [r.questions for r in results], "problems": [r.problems for r in results],
+         "usage": [r.usage for r in results], "failures": [r.failures for r in results]}
         for case_id, results in runs.items()
     ], indent=2) + "\n"
     path.write_text(text, encoding="utf-8")
     (directory / LATEST).write_text(text, encoding="utf-8")
     return path
+
+
+def usage_summary(runs: Dict[str, List[CaseResult]]) -> str:
+    """The whole run's model calls and tokens on one line."""
+    total = {key: sum((r.usage or {}).get(key, 0) for rs in runs.values() for r in rs)
+             for key in USAGE_KEYS}
+    return (f"usage: {total['calls']} calls, {total['input_tokens']} input tokens "
+            f"({total['cached_input_tokens']} cached), {total['output_tokens']} output tokens")
 
 
 def _entries(path: Path) -> Dict[str, Tuple[int, int]]:
@@ -479,6 +546,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     all_passed = sum(all(r.passed for r in results) for results in runs.values())
     print(f"{all_passed}/{len(runs)} cases pass")
     if live is not None and not args.record:  # a recording run measures nothing
+        print(usage_summary(runs))
         path = _write_live_results(live, runs)
         print(f"written: {path}")
         drops = ratchet_drops(path, previous_runs(path))
