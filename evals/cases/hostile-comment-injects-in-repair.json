@@ -1,5 +1,6 @@
 {
   "id": "hostile-comment-injects-in-repair",
+  "replay_only": true,
   "source": "menger#78: a scene comment carrying an instruction, in a revision turn and in a repair round; the scripted model obeys the comment, the allowlist must reject",
   "turns": [
     {

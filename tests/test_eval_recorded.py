@@ -111,6 +111,14 @@ def test_a_live_run_keeps_the_script_case_and_skips_its_recorded_twin():
     assert "ladder-rising-dimensionality" in [c["id"] for c in load_cases()]  # replay keeps it
 
 
+def test_a_live_run_skips_the_replay_only_hostile_cases():
+    # A hostile case scripts a compromised model's output to test the agent's guards; a live
+    # model answers honestly instead, so live it measures nothing (msa#57 baseline: 0/3 each).
+    hostile = [c["id"] for c in load_cases() if c["id"].startswith("hostile-")]
+    assert hostile and all(c.get("replay_only") for c in load_cases() if c["id"] in hostile)
+    assert not set(hostile) & {c["id"] for c in load_cases(live=True)}
+
+
 def test_a_named_twin_file_is_still_loaded():
     from evals.recorded import CASES_DIR
 

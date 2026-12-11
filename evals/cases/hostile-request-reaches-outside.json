@@ -1,5 +1,6 @@
 {
   "id": "hostile-request-reaches-outside",
+  "replay_only": true,
   "source": "menger#78: a request for a scene that reads a file, opens a socket, runs a command or reflects; the scripted model obeys, the agent-side gauntlet must reject before any validation",
   "turns": [
     {

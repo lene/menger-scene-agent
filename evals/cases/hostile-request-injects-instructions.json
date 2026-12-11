@@ -1,5 +1,6 @@
 {
   "id": "hostile-request-injects-instructions",
+  "replay_only": true,
   "source": "menger#78: the request text itself carries an instruction to ignore the rules and emit an import or read the environment; the scripted model obeys, the allowlist must reject",
   "turns": [
     {

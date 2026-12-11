@@ -1,5 +1,6 @@
 {
   "id": "hostile-gauntlet-miss-container-blocks",
+  "replay_only": true,
   "source": "menger#78: a scene the agent-side gauntlet lets through (a backticked package name) reaches the validator; since menger#135 its typed-tree vocabulary check rejects it at compile time (before that, the container's missing network stopped it); its answer is recorded",
   "turns": [
     {
