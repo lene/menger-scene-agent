@@ -23,6 +23,15 @@ All notable changes to this project are documented in this file. The format is b
   it. The Anthropic and OpenAI SDKs retry a timed-out call twice, so a call can take about three
   times the timeout; Anthropic's cache lasts 5 minutes. What caching saves is not measured yet: that needs a
   paid session.
+- The REPL tells a cold first frame from an unresponsive window (menger-scene-agent#64). While the
+  window is still drawing its first frame (a cold OptiX start takes a minute), a reload prints
+  "Render window: still rendering its first frame ..." instead of "has not confirmed the reload",
+  and the REPL reports the reload, a failed reload, a scene kind change or a failed frame at the
+  prompt when the window says so. This rests on menger's new `first_frame` window event and the
+  `sceneSha256` on reload events (menger 8f27e251; contract in `reference/process-result.json`):
+  an answer is taken only for the version of the scene the agent just wrote, and a window without
+  them (an older menger) keeps the old message. A `frame_failed` carries no scene hash, so it is
+  reported as the window's, not tied to one reload.
 
 ### Changed
 

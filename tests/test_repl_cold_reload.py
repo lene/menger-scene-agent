@@ -241,3 +241,32 @@ def test_a_frame_failure_after_the_wait_is_reported_once_and_not_again_by_the_lo
     # run_repl seeds the loop's check from the watcher's count, so it stays quiet.
     _report_frame_build_failures(repl.store, repl.watcher.frame_failures_reported)
     assert "frame failed" not in capsys.readouterr().out
+
+
+def test_a_turn_that_lands_during_the_watchers_poll_keeps_its_pending_reload(repl, capsys):
+    _up(repl.store)
+    first = repl.turn(SCENE_1)
+    capsys.readouterr()
+    _emit(repl.store, "first_frame")
+    _emit(repl.store, "reloaded", "1 object(s)", sceneSha256=first)
+    real_wait = repl.ports.wait_for_event
+    newer = ("offset-of-the-newer-write", "hash-of-the-newer-write")
+
+    def wait_while_a_turn_syncs(*args, **kwargs):
+        event = real_wait(*args, **kwargs)
+        repl.ports.pending_reload.expect(7, newer[1])  # the turn's expect(), after the watcher read
+        return event
+
+    ports = WindowPorts(
+        refresh=repl.ports.refresh, wait_for_event=wait_while_a_turn_syncs,
+        crash_report=repl.ports.crash_report, pending_reload=repl.ports.pending_reload,
+    )
+    watcher = WindowWatcher(ports, repl.store, poll_seconds=3600.0)
+    watcher.watch(repl.process)
+
+    printed = watcher._report_pending_reload()
+    watcher.stop()
+
+    assert repl.ports.pending_reload.awaited == (7, newer[1])  # not cleared by the watcher
+    assert printed is False  # the answer was about the write the newer turn replaced
+    assert capsys.readouterr().out == ""

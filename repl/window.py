@@ -48,6 +48,15 @@ class PendingReload:
         with self._lock:
             self._awaited = None
 
+    def clear_if(self, awaited: tuple[int, str]) -> bool:
+        """Clears only if what is pending is still `awaited`, as the caller read it: a turn that
+        expected a newer write meanwhile keeps its own. True when it was cleared."""
+        with self._lock:
+            if self._awaited != awaited:
+                return False
+            self._awaited = None
+            return True
+
     @property
     def awaited(self) -> Optional[tuple[int, str]]:
         """`(offset, scene hash)`, or None when nothing is pending."""
@@ -178,7 +187,13 @@ class WindowWatcher:
 
     def _report_pending_reload(self) -> bool:
         """msa#64: a cold first frame outlasts the REPL's wait ("still rendering"); the window's
-        answer comes minutes later, between turns. Looks once per poll, without waiting."""
+        answer comes minutes later, between turns. Looks once per poll, without waiting.
+
+        An answer is reported only if the reload it answers is still the pending one: a turn that
+        synced a newer write while this looked has replaced it, and the answer is about a version
+        no longer shown. A `frame_failed` carries no scene hash (menger's contract gives one to
+        reload events only), so it cannot be tied to the pending reload: it is any frame the window
+        failed to build after the reload was synced."""
         awaited = self._ports.pending_reload.awaited
         with self._lock:
             process = self._process
@@ -192,7 +207,8 @@ class WindowWatcher:
         )
         if event is None or event.kind == "rendering":
             return False
-        self._ports.pending_reload.clear()
+        if not self._ports.pending_reload.clear_if(awaited):
+            return False
         message = _answer_message(event)
         if message is None:  # a crash: the crash check reports it
             return False
