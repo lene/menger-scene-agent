@@ -2834,6 +2834,17 @@ def test_a_reload_nobody_confirmed_is_not_called_reloaded(capsys):
     assert returned is window
 
 
+def test_a_window_still_on_its_cold_first_frame_is_not_called_unconfirmed(capsys):
+    # msa#64: the first frame takes ~35 s (OptiX cold start); the window had said frame_slow/up.
+    window, returned = _after_reload(WindowEvent("rendering"))
+
+    out = capsys.readouterr().out
+    assert "still rendering its first frame" in out
+    assert "will say when the reload is shown" in out
+    assert "has not confirmed" not in out
+    assert returned is window
+
+
 def test_a_window_that_died_on_the_reload_is_reported_as_crashed(monkeypatch, capsys):
     monkeypatch.setattr(cli, "crash_report", lambda process, scene: "exit 0: Failed to create")
 

@@ -600,8 +600,9 @@ def run_repl(ctx: Context, ports: Ports) -> int:
                     ctx.store, state.render_process, watcher
                 )
                 watcher.watch(state.render_process)
+                # The idle watcher may have printed failures the loop has not counted.
                 state.frame_failures_reported = ports.report_frame_build_failures(
-                    ctx.store, state.frame_failures_reported
+                    ctx.store, max(state.frame_failures_reported, watcher.frame_failures_reported)
                 )
                 # F48: a visible marker while the next line is threaded onto a pending request.
                 prompt = "> " if state.clarification_state is None else "(continuing) > "
