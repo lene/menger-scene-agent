@@ -23,7 +23,7 @@ from __future__ import annotations
 import ast
 import math
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Optional, Sequence
 
 from core.vocabulary import (
@@ -55,6 +55,8 @@ DEFAULT_SIZE = 1.0
 # something behind it" judgment (F23); not the renderer's physically-based transmission.
 _TRANSPARENT_MATERIAL_PRESETS = TRANSPARENT_MATERIALS
 _TRANSPARENT_MATERIAL_OPACITY_HINT = 0.3
+# Text and snapshot agree on a position or size within this (the snapshot rounds to floats).
+_MATCH_TOLERANCE = 1e-3
 # Fractals with holes through them: an object inside one stays visible through the holes, so
 # they never occlude (F78: the orb inside a tesseract sponge was visible).
 _HOLED_TYPES = HOLED_TYPES
@@ -608,6 +610,55 @@ def _types_shown_together(snapshots: Sequence[dict]) -> Optional[set[tuple[str, 
     return pairs
 
 
+def _snapshot_alpha(snapshot_object: dict) -> float:
+    """The alpha the renderer uses for a validator snapshot's object (menger's
+    MaterialExtractor): its material's, else its own colour's, else opaque. A colour next to a
+    material tints the RGB only, so it never decides."""
+    material = snapshot_object.get("material")
+    rgba = material.get("color") if material else snapshot_object.get("color")
+    return float(rgba[3]) if rgba and len(rgba) >= 4 else 1.0
+
+
+def _matches_snapshot(fact: ObjectFact, snapshot_object: dict) -> bool:
+    """A literal position or size of the text must be the snapshot's: the guard against pairing
+    two objects of one type in the wrong order (`val`s listed in another order than defined)."""
+    pos, size = snapshot_object.get("pos"), snapshot_object.get("size")
+    if fact.pos is not None and (pos is None or _distance(fact.pos, tuple(pos)) > _MATCH_TOLERANCE):
+        return False
+    return fact.size is None or size is None or abs(fact.size - float(size)) <= _MATCH_TOLERANCE
+
+
+def _snapshot_opacities(
+    facts: SceneFacts, snapshots: Sequence[dict]
+) -> dict[int, float]:
+    """`ObjectFact.offset` -> the highest alpha the snapshots give that object over time.
+    Objects are paired with a snapshot's by type and order, as `snapshot_facts.summarise` does,
+    and only where that pairing is checkable: per type the text and every snapshot hold the
+    same count, and every literal position and size agrees. A type failing that (an `if` or a
+    loop changing the count, a reordered `val`) is left to the text parse."""
+    opacities: dict[int, float] = {}
+    for type_name in {o.type_name for o in facts.objects}:
+        in_text = [o for o in facts.objects if o.type_name == type_name]
+        per_snapshot = [
+            [o for o in snapshot.get("objects") or [] if o.get("dslType") == type_name]
+            for snapshot in snapshots
+        ]
+        if not per_snapshot or any(len(group) != len(in_text) for group in per_snapshot):
+            continue
+        if not all(_matches_snapshot(f, o) for group in per_snapshot for f, o in zip(in_text, group)):
+            continue
+        for i, fact in enumerate(in_text):
+            opacities[fact.offset] = max(_snapshot_alpha(group[i]) for group in per_snapshot)
+    return opacities
+
+
+def _with_snapshot_opacity(facts: SceneFacts, snapshots: Sequence[dict]) -> list[ObjectFact]:
+    """The scene's objects, each with the snapshot's alpha where one is known (issue #65: a
+    `val` alpha, or none the text shows, was read as opaque)."""
+    opacities = _snapshot_opacities(facts, snapshots)
+    return [replace(o, opacity=opacities.get(o.offset, o.opacity)) for o in facts.objects]
+
+
 def occlusion_warnings(facts: SceneFacts, snapshots: Sequence[dict] = ()) -> list[str]:
     """F23: an object whose entire bounding sphere fits inside another, opaque object's
     bounding sphere is never visible from any angle -- a size-aware extension of the
@@ -620,12 +671,14 @@ def occlusion_warnings(facts: SceneFacts, snapshots: Sequence[dict] = ()) -> lis
     one, e.g. Glass, doesn't hide anything. Coarse and conservative like the rest of this
     module's heuristics: a compact, indeterminate-opacity occluder is treated as opaque
     (`ObjectFact.is_opaque`), so this can under-warn on a thin/elongated occluder more
-    readily than it over-warns on a compact one. Given an animation's snapshots, only for two
-    types some t shows together: 8a's phases (a cube, then a tesseract) are one `if` apart in
+    readily than it over-warns on a compact one. Given the validator's snapshots, an object's alpha
+    is theirs when the objects can be paired (`_snapshot_opacities`), and only two
+    types some t shows together count: 8a's phases (a cube, then a tesseract) are one `if` apart in
     the text and never on screen at once (session 6)."""
     warnings: list[str] = []
     together = _types_shown_together(snapshots)
-    for occluder in facts.objects:
+    objects = _with_snapshot_opacity(facts, snapshots)
+    for occluder in objects:
         if occluder.pos is None or occluder.size is None or not occluder.is_opaque:
             continue
         # Level 0 has no holes yet: a level-0 sponge is a solid cube (F23's own case, msa#5).
@@ -634,7 +687,7 @@ def occlusion_warnings(facts: SceneFacts, snapshots: Sequence[dict] = ()) -> lis
         way_out = (f" (a level-0 {occluder.type_name} is solid: its holes start at level 1, "
                    "or give it a transparent material)"
                    if occluder.type_name in _HOLED_TYPES else "")
-        for obj in facts.objects:
+        for obj in objects:
             if obj is occluder or obj.pos is None or obj.size is None:
                 continue
             if together is not None and (obj.type_name, occluder.type_name) not in together:

@@ -327,6 +327,95 @@ def test_occlusion_warning_inside_an_inline_opaque_material():
     assert len(occlusion_warnings(extract_scene_facts(scene))) == 1
 
 
+# Issue #65: the validator's snapshot carries the alpha the renderer uses; the text does not
+# when the alpha is a `val` or sits in a preset. MaterialExtractor takes the object-level
+# `color`'s RGB only, so a preset's alpha (Matte: 1.0) stays.
+
+
+def _snapshot_object(dsl_type: str, pos, size, alpha: float, with_material: bool = True) -> dict:
+    colour = [1.0, 0.45, 0.05, alpha]
+    return {
+        "dslType": dsl_type, "pos": list(pos), "size": size, "color": None if with_material else colour,
+        "material": {"color": colour} if with_material else None,
+    }
+
+
+def _matte_sphere_around_a_24_cell(alpha_text: str) -> str:
+    return (
+        f"val a = {alpha_text}\n"
+        "Sphere(pos = (0f, 0f, 0f), size = 2f, material = Some(Material.Matte),\n"
+        "  color = Some(Color(1.0f, 0.45f, 0.05f, a)))\n"
+        "Icositetrachoron(pos = (0f, 0f, 0f), size = 0.5f)\n"
+    )
+
+
+def _snapshots_with_sphere_alpha(alpha: float) -> list[dict]:
+    return [{"t": 0, "objects": [
+        _snapshot_object("Sphere", (0, 0, 0), 2, alpha),
+        _snapshot_object("Icositetrachoron", (0, 0, 0), 0.5, 1.0),
+    ]}]
+
+
+def test_no_occlusion_warning_when_the_snapshot_says_the_matte_sphere_is_transparent():
+    facts = extract_scene_facts(_matte_sphere_around_a_24_cell("0.15f"))
+
+    assert occlusion_warnings(facts, _snapshots_with_sphere_alpha(0.15)) == []
+
+
+def test_occlusion_warning_stays_when_the_snapshot_says_the_matte_sphere_is_opaque():
+    facts = extract_scene_facts(_matte_sphere_around_a_24_cell("1.0f"))
+
+    warnings = occlusion_warnings(facts, _snapshots_with_sphere_alpha(1.0))
+
+    assert len(warnings) == 1 and "opaque Sphere" in warnings[0]
+
+
+def test_a_non_literal_alpha_is_decided_by_the_snapshot_not_the_text():
+    text = _matte_sphere_around_a_24_cell("0.1f + 0.05f")
+    facts = extract_scene_facts(text)
+
+    assert len(occlusion_warnings(facts)) == 1  # the text alone cannot know
+    assert occlusion_warnings(facts, _snapshots_with_sphere_alpha(0.15)) == []
+
+
+def test_the_snapshot_alpha_of_an_object_without_a_material_is_its_colour_alpha():
+    facts = extract_scene_facts(
+        "Sphere(pos = (0f, 0f, 0f), size = 2f, color = Some(Color(1f, 0f, 0f, a)))\n"
+        "Icositetrachoron(pos = (0f, 0f, 0f), size = 0.5f)\n"
+    )
+    snapshots = [{"t": 0, "objects": [
+        _snapshot_object("Sphere", (0, 0, 0), 2, 0.15, with_material=False),
+        _snapshot_object("Icositetrachoron", (0, 0, 0), 0.5, 1.0, with_material=False),
+    ]}]
+
+    assert occlusion_warnings(facts, snapshots) == []
+
+
+def test_a_colour_alpha_next_to_a_preset_does_not_make_the_object_transparent():
+    # The renderer tints a preset with the colour's RGB and keeps the preset's alpha (F14), so
+    # a Matte sphere with `color = Some(Color(.., 0.15f))` IS opaque and the warning is right.
+    facts = extract_scene_facts(_matte_sphere_around_a_24_cell("0.15f"))
+
+    assert len(occlusion_warnings(facts)) == 1
+    assert len(occlusion_warnings(facts, _snapshots_with_sphere_alpha(1.0))) == 1
+
+
+def test_a_snapshot_that_does_not_match_the_text_is_ignored():
+    facts = extract_scene_facts(_matte_sphere_around_a_24_cell("0.15f"))
+    other_scene = [{"t": 0, "objects": [
+        _snapshot_object("Sphere", (5, 5, 5), 2, 0.15),
+        _snapshot_object("Icositetrachoron", (0, 0, 0), 0.5, 1.0),
+    ]}]
+    two_spheres = [{"t": 0, "objects": [
+        _snapshot_object("Sphere", (0, 0, 0), 2, 0.15),
+        _snapshot_object("Sphere", (0, 0, 0), 2, 0.15),
+        _snapshot_object("Icositetrachoron", (0, 0, 0), 0.5, 1.0),
+    ]}]
+
+    assert len(occlusion_warnings(facts, other_scene)) == 1
+    assert len(occlusion_warnings(facts, two_spheres)) == 1
+
+
 def test_no_occlusion_warning_when_the_containing_object_is_transparent():
     scene = (
         "Cube(pos = Vec3(0f, 0f, 0f), size = 5f, material = Some(Material.Glass))\n"
