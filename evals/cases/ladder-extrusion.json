@@ -1,0 +1,2243 @@
+{
+  "id": "ladder-extrusion",
+  "source": "One capability of the dimension ladder (msa#67, grid cell G11), single turn: the response is a scene written to the generation rules' vocabulary and validated against the real validator (see the recorded validator answer), not model output.",
+  "turns": [
+    {
+      "prompt": "a cube extruded along the fourth axis into a tesseract over six seconds",
+      "responses": [
+        "```scala\npackage examples.dsl\n\nimport scala.language.implicitConversions\n\nimport menger.dsl._\n\n/**\n * A cube extruded along the fourth axis into a tesseract over six seconds: the tesseract's\n * `scale` keeps x, y and z at 1 and grows its last factor, the extrusion along w, from 0 to 1.\n * The window plays it in real time and loops; Space pauses it. At exactly 0 a tesseract's faces\n * coincide in pairs, so the picture there is the cube.\n */\nobject CubeExtrudedIntoTesseract:\n  val durationSeconds = 6f\n\n  def scene(t: Float): Scene =\n    val extruded = math.min(1f, math.max(0f, t / durationSeconds))\n    Scene(\n      camera = Camera(position = (2.5f, 2f, 4f), lookAt = (0f, 0f, 0f)),\n      objects = List(\n        Tesseract(\n          size = 1f,\n          material = Some(Material.Matte),\n          scale = Some(Scale[4](1f, 1f, 1f, extruded))\n        )\n      ),\n      lights = List(\n        Directional(direction = (1f, -1f, -1f), intensity = 1.5f),\n        Directional(direction = (-1f, -0.5f, 1f), intensity = 0.5f)\n      ),\n      planes = List(Plane(Y at -2, color = \"#303030\"))\n    )\n```",
+        "A tesseract extruded from 0 to 1 along w over six seconds, one unit, matte, two white directional lights from above, dark floor, camera about 5 units out."
+      ],
+      "expect": {
+        "objects": ["Tesseract"],
+        "no_objects": ["Cube"],
+        "contains": [
+          "Scale\\[4\\]\\(1f, 1f, 1f, \\w+\\)",
+          "[Dd]uration\\w*\\s*=\\s*6(\\.0)?f",
+          "def scene\\(t: Float\\)"
+        ],
+        "not_contains": ["wScale"]
+      },
+      "validator": [
+        {
+          "exit": 0,
+          "result": {
+            "tag": "ok",
+            "messages": [],
+            "findings": [],
+            "scene": "/workspace/scene/.candidate.scala",
+            "schemaVersion": "3.0.0",
+            "snapshots": [
+              {
+                "t": 0,
+                "camera": {
+                  "position": [2.5, 2, 4],
+                  "lookAt": [0, 0, 0],
+                  "up": [0, 1, 0]
+                },
+                "objects": [
+                  {
+                    "objectType": "tesseract",
+                    "dslType": "Tesseract",
+                    "pos": [0, 0, 0],
+                    "size": 1,
+                    "level": null,
+                    "rotation": [0, 0, 0],
+                    "color": null,
+                    "material": {
+                      "color": [1, 1, 1, 1],
+                      "ior": 1,
+                      "roughness": 1,
+                      "metallic": 0,
+                      "specular": 0,
+                      "emission": 0,
+                      "filmThickness": 0,
+                      "dispersion": 0
+                    },
+                    "edgeRadius": null,
+                    "edgeMaterial": null,
+                    "projection": null,
+                    "proceduralType": 0,
+                    "proceduralScale": 1,
+                    "scale": [1, 1, 1, 0]
+                  }
+                ],
+                "lights": [
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [1, -1, -1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 1.5
+                  },
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [-1, -0.5, 1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 0.5
+                  }
+                ],
+                "background": null,
+                "caustics": null,
+                "render": null,
+                "planes": [
+                  {
+                    "axis": "Y",
+                    "positive": true,
+                    "value": -2,
+                    "color": [0.1882353, 0.1882353, 0.1882353, 1],
+                    "checkerColor": null,
+                    "material": null
+                  }
+                ]
+              },
+              {
+                "t": 0.25,
+                "camera": {
+                  "position": [2.5, 2, 4],
+                  "lookAt": [0, 0, 0],
+                  "up": [0, 1, 0]
+                },
+                "objects": [
+                  {
+                    "objectType": "tesseract",
+                    "dslType": "Tesseract",
+                    "pos": [0, 0, 0],
+                    "size": 1,
+                    "level": null,
+                    "rotation": [0, 0, 0],
+                    "color": null,
+                    "material": {
+                      "color": [1, 1, 1, 1],
+                      "ior": 1,
+                      "roughness": 1,
+                      "metallic": 0,
+                      "specular": 0,
+                      "emission": 0,
+                      "filmThickness": 0,
+                      "dispersion": 0
+                    },
+                    "edgeRadius": null,
+                    "edgeMaterial": null,
+                    "projection": null,
+                    "proceduralType": 0,
+                    "proceduralScale": 1,
+                    "scale": [1, 1, 1, 0.041666668]
+                  }
+                ],
+                "lights": [
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [1, -1, -1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 1.5
+                  },
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [-1, -0.5, 1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 0.5
+                  }
+                ],
+                "background": null,
+                "caustics": null,
+                "render": null,
+                "planes": [
+                  {
+                    "axis": "Y",
+                    "positive": true,
+                    "value": -2,
+                    "color": [0.1882353, 0.1882353, 0.1882353, 1],
+                    "checkerColor": null,
+                    "material": null
+                  }
+                ]
+              },
+              {
+                "t": 0.5,
+                "camera": {
+                  "position": [2.5, 2, 4],
+                  "lookAt": [0, 0, 0],
+                  "up": [0, 1, 0]
+                },
+                "objects": [
+                  {
+                    "objectType": "tesseract",
+                    "dslType": "Tesseract",
+                    "pos": [0, 0, 0],
+                    "size": 1,
+                    "level": null,
+                    "rotation": [0, 0, 0],
+                    "color": null,
+                    "material": {
+                      "color": [1, 1, 1, 1],
+                      "ior": 1,
+                      "roughness": 1,
+                      "metallic": 0,
+                      "specular": 0,
+                      "emission": 0,
+                      "filmThickness": 0,
+                      "dispersion": 0
+                    },
+                    "edgeRadius": null,
+                    "edgeMaterial": null,
+                    "projection": null,
+                    "proceduralType": 0,
+                    "proceduralScale": 1,
+                    "scale": [1, 1, 1, 0.083333336]
+                  }
+                ],
+                "lights": [
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [1, -1, -1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 1.5
+                  },
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [-1, -0.5, 1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 0.5
+                  }
+                ],
+                "background": null,
+                "caustics": null,
+                "render": null,
+                "planes": [
+                  {
+                    "axis": "Y",
+                    "positive": true,
+                    "value": -2,
+                    "color": [0.1882353, 0.1882353, 0.1882353, 1],
+                    "checkerColor": null,
+                    "material": null
+                  }
+                ]
+              },
+              {
+                "t": 0.75,
+                "camera": {
+                  "position": [2.5, 2, 4],
+                  "lookAt": [0, 0, 0],
+                  "up": [0, 1, 0]
+                },
+                "objects": [
+                  {
+                    "objectType": "tesseract",
+                    "dslType": "Tesseract",
+                    "pos": [0, 0, 0],
+                    "size": 1,
+                    "level": null,
+                    "rotation": [0, 0, 0],
+                    "color": null,
+                    "material": {
+                      "color": [1, 1, 1, 1],
+                      "ior": 1,
+                      "roughness": 1,
+                      "metallic": 0,
+                      "specular": 0,
+                      "emission": 0,
+                      "filmThickness": 0,
+                      "dispersion": 0
+                    },
+                    "edgeRadius": null,
+                    "edgeMaterial": null,
+                    "projection": null,
+                    "proceduralType": 0,
+                    "proceduralScale": 1,
+                    "scale": [1, 1, 1, 0.125]
+                  }
+                ],
+                "lights": [
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [1, -1, -1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 1.5
+                  },
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [-1, -0.5, 1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 0.5
+                  }
+                ],
+                "background": null,
+                "caustics": null,
+                "render": null,
+                "planes": [
+                  {
+                    "axis": "Y",
+                    "positive": true,
+                    "value": -2,
+                    "color": [0.1882353, 0.1882353, 0.1882353, 1],
+                    "checkerColor": null,
+                    "material": null
+                  }
+                ]
+              },
+              {
+                "t": 1,
+                "camera": {
+                  "position": [2.5, 2, 4],
+                  "lookAt": [0, 0, 0],
+                  "up": [0, 1, 0]
+                },
+                "objects": [
+                  {
+                    "objectType": "tesseract",
+                    "dslType": "Tesseract",
+                    "pos": [0, 0, 0],
+                    "size": 1,
+                    "level": null,
+                    "rotation": [0, 0, 0],
+                    "color": null,
+                    "material": {
+                      "color": [1, 1, 1, 1],
+                      "ior": 1,
+                      "roughness": 1,
+                      "metallic": 0,
+                      "specular": 0,
+                      "emission": 0,
+                      "filmThickness": 0,
+                      "dispersion": 0
+                    },
+                    "edgeRadius": null,
+                    "edgeMaterial": null,
+                    "projection": null,
+                    "proceduralType": 0,
+                    "proceduralScale": 1,
+                    "scale": [1, 1, 1, 0.16666667]
+                  }
+                ],
+                "lights": [
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [1, -1, -1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 1.5
+                  },
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [-1, -0.5, 1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 0.5
+                  }
+                ],
+                "background": null,
+                "caustics": null,
+                "render": null,
+                "planes": [
+                  {
+                    "axis": "Y",
+                    "positive": true,
+                    "value": -2,
+                    "color": [0.1882353, 0.1882353, 0.1882353, 1],
+                    "checkerColor": null,
+                    "material": null
+                  }
+                ]
+              },
+              {
+                "t": 1.25,
+                "camera": {
+                  "position": [2.5, 2, 4],
+                  "lookAt": [0, 0, 0],
+                  "up": [0, 1, 0]
+                },
+                "objects": [
+                  {
+                    "objectType": "tesseract",
+                    "dslType": "Tesseract",
+                    "pos": [0, 0, 0],
+                    "size": 1,
+                    "level": null,
+                    "rotation": [0, 0, 0],
+                    "color": null,
+                    "material": {
+                      "color": [1, 1, 1, 1],
+                      "ior": 1,
+                      "roughness": 1,
+                      "metallic": 0,
+                      "specular": 0,
+                      "emission": 0,
+                      "filmThickness": 0,
+                      "dispersion": 0
+                    },
+                    "edgeRadius": null,
+                    "edgeMaterial": null,
+                    "projection": null,
+                    "proceduralType": 0,
+                    "proceduralScale": 1,
+                    "scale": [1, 1, 1, 0.20833333]
+                  }
+                ],
+                "lights": [
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [1, -1, -1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 1.5
+                  },
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [-1, -0.5, 1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 0.5
+                  }
+                ],
+                "background": null,
+                "caustics": null,
+                "render": null,
+                "planes": [
+                  {
+                    "axis": "Y",
+                    "positive": true,
+                    "value": -2,
+                    "color": [0.1882353, 0.1882353, 0.1882353, 1],
+                    "checkerColor": null,
+                    "material": null
+                  }
+                ]
+              },
+              {
+                "t": 1.5,
+                "camera": {
+                  "position": [2.5, 2, 4],
+                  "lookAt": [0, 0, 0],
+                  "up": [0, 1, 0]
+                },
+                "objects": [
+                  {
+                    "objectType": "tesseract",
+                    "dslType": "Tesseract",
+                    "pos": [0, 0, 0],
+                    "size": 1,
+                    "level": null,
+                    "rotation": [0, 0, 0],
+                    "color": null,
+                    "material": {
+                      "color": [1, 1, 1, 1],
+                      "ior": 1,
+                      "roughness": 1,
+                      "metallic": 0,
+                      "specular": 0,
+                      "emission": 0,
+                      "filmThickness": 0,
+                      "dispersion": 0
+                    },
+                    "edgeRadius": null,
+                    "edgeMaterial": null,
+                    "projection": null,
+                    "proceduralType": 0,
+                    "proceduralScale": 1,
+                    "scale": [1, 1, 1, 0.25]
+                  }
+                ],
+                "lights": [
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [1, -1, -1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 1.5
+                  },
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [-1, -0.5, 1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 0.5
+                  }
+                ],
+                "background": null,
+                "caustics": null,
+                "render": null,
+                "planes": [
+                  {
+                    "axis": "Y",
+                    "positive": true,
+                    "value": -2,
+                    "color": [0.1882353, 0.1882353, 0.1882353, 1],
+                    "checkerColor": null,
+                    "material": null
+                  }
+                ]
+              },
+              {
+                "t": 1.75,
+                "camera": {
+                  "position": [2.5, 2, 4],
+                  "lookAt": [0, 0, 0],
+                  "up": [0, 1, 0]
+                },
+                "objects": [
+                  {
+                    "objectType": "tesseract",
+                    "dslType": "Tesseract",
+                    "pos": [0, 0, 0],
+                    "size": 1,
+                    "level": null,
+                    "rotation": [0, 0, 0],
+                    "color": null,
+                    "material": {
+                      "color": [1, 1, 1, 1],
+                      "ior": 1,
+                      "roughness": 1,
+                      "metallic": 0,
+                      "specular": 0,
+                      "emission": 0,
+                      "filmThickness": 0,
+                      "dispersion": 0
+                    },
+                    "edgeRadius": null,
+                    "edgeMaterial": null,
+                    "projection": null,
+                    "proceduralType": 0,
+                    "proceduralScale": 1,
+                    "scale": [1, 1, 1, 0.29166666]
+                  }
+                ],
+                "lights": [
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [1, -1, -1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 1.5
+                  },
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [-1, -0.5, 1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 0.5
+                  }
+                ],
+                "background": null,
+                "caustics": null,
+                "render": null,
+                "planes": [
+                  {
+                    "axis": "Y",
+                    "positive": true,
+                    "value": -2,
+                    "color": [0.1882353, 0.1882353, 0.1882353, 1],
+                    "checkerColor": null,
+                    "material": null
+                  }
+                ]
+              },
+              {
+                "t": 2,
+                "camera": {
+                  "position": [2.5, 2, 4],
+                  "lookAt": [0, 0, 0],
+                  "up": [0, 1, 0]
+                },
+                "objects": [
+                  {
+                    "objectType": "tesseract",
+                    "dslType": "Tesseract",
+                    "pos": [0, 0, 0],
+                    "size": 1,
+                    "level": null,
+                    "rotation": [0, 0, 0],
+                    "color": null,
+                    "material": {
+                      "color": [1, 1, 1, 1],
+                      "ior": 1,
+                      "roughness": 1,
+                      "metallic": 0,
+                      "specular": 0,
+                      "emission": 0,
+                      "filmThickness": 0,
+                      "dispersion": 0
+                    },
+                    "edgeRadius": null,
+                    "edgeMaterial": null,
+                    "projection": null,
+                    "proceduralType": 0,
+                    "proceduralScale": 1,
+                    "scale": [1, 1, 1, 0.33333334]
+                  }
+                ],
+                "lights": [
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [1, -1, -1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 1.5
+                  },
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [-1, -0.5, 1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 0.5
+                  }
+                ],
+                "background": null,
+                "caustics": null,
+                "render": null,
+                "planes": [
+                  {
+                    "axis": "Y",
+                    "positive": true,
+                    "value": -2,
+                    "color": [0.1882353, 0.1882353, 0.1882353, 1],
+                    "checkerColor": null,
+                    "material": null
+                  }
+                ]
+              },
+              {
+                "t": 2.25,
+                "camera": {
+                  "position": [2.5, 2, 4],
+                  "lookAt": [0, 0, 0],
+                  "up": [0, 1, 0]
+                },
+                "objects": [
+                  {
+                    "objectType": "tesseract",
+                    "dslType": "Tesseract",
+                    "pos": [0, 0, 0],
+                    "size": 1,
+                    "level": null,
+                    "rotation": [0, 0, 0],
+                    "color": null,
+                    "material": {
+                      "color": [1, 1, 1, 1],
+                      "ior": 1,
+                      "roughness": 1,
+                      "metallic": 0,
+                      "specular": 0,
+                      "emission": 0,
+                      "filmThickness": 0,
+                      "dispersion": 0
+                    },
+                    "edgeRadius": null,
+                    "edgeMaterial": null,
+                    "projection": null,
+                    "proceduralType": 0,
+                    "proceduralScale": 1,
+                    "scale": [1, 1, 1, 0.375]
+                  }
+                ],
+                "lights": [
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [1, -1, -1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 1.5
+                  },
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [-1, -0.5, 1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 0.5
+                  }
+                ],
+                "background": null,
+                "caustics": null,
+                "render": null,
+                "planes": [
+                  {
+                    "axis": "Y",
+                    "positive": true,
+                    "value": -2,
+                    "color": [0.1882353, 0.1882353, 0.1882353, 1],
+                    "checkerColor": null,
+                    "material": null
+                  }
+                ]
+              },
+              {
+                "t": 2.5,
+                "camera": {
+                  "position": [2.5, 2, 4],
+                  "lookAt": [0, 0, 0],
+                  "up": [0, 1, 0]
+                },
+                "objects": [
+                  {
+                    "objectType": "tesseract",
+                    "dslType": "Tesseract",
+                    "pos": [0, 0, 0],
+                    "size": 1,
+                    "level": null,
+                    "rotation": [0, 0, 0],
+                    "color": null,
+                    "material": {
+                      "color": [1, 1, 1, 1],
+                      "ior": 1,
+                      "roughness": 1,
+                      "metallic": 0,
+                      "specular": 0,
+                      "emission": 0,
+                      "filmThickness": 0,
+                      "dispersion": 0
+                    },
+                    "edgeRadius": null,
+                    "edgeMaterial": null,
+                    "projection": null,
+                    "proceduralType": 0,
+                    "proceduralScale": 1,
+                    "scale": [1, 1, 1, 0.41666666]
+                  }
+                ],
+                "lights": [
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [1, -1, -1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 1.5
+                  },
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [-1, -0.5, 1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 0.5
+                  }
+                ],
+                "background": null,
+                "caustics": null,
+                "render": null,
+                "planes": [
+                  {
+                    "axis": "Y",
+                    "positive": true,
+                    "value": -2,
+                    "color": [0.1882353, 0.1882353, 0.1882353, 1],
+                    "checkerColor": null,
+                    "material": null
+                  }
+                ]
+              },
+              {
+                "t": 2.75,
+                "camera": {
+                  "position": [2.5, 2, 4],
+                  "lookAt": [0, 0, 0],
+                  "up": [0, 1, 0]
+                },
+                "objects": [
+                  {
+                    "objectType": "tesseract",
+                    "dslType": "Tesseract",
+                    "pos": [0, 0, 0],
+                    "size": 1,
+                    "level": null,
+                    "rotation": [0, 0, 0],
+                    "color": null,
+                    "material": {
+                      "color": [1, 1, 1, 1],
+                      "ior": 1,
+                      "roughness": 1,
+                      "metallic": 0,
+                      "specular": 0,
+                      "emission": 0,
+                      "filmThickness": 0,
+                      "dispersion": 0
+                    },
+                    "edgeRadius": null,
+                    "edgeMaterial": null,
+                    "projection": null,
+                    "proceduralType": 0,
+                    "proceduralScale": 1,
+                    "scale": [1, 1, 1, 0.45833334]
+                  }
+                ],
+                "lights": [
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [1, -1, -1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 1.5
+                  },
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [-1, -0.5, 1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 0.5
+                  }
+                ],
+                "background": null,
+                "caustics": null,
+                "render": null,
+                "planes": [
+                  {
+                    "axis": "Y",
+                    "positive": true,
+                    "value": -2,
+                    "color": [0.1882353, 0.1882353, 0.1882353, 1],
+                    "checkerColor": null,
+                    "material": null
+                  }
+                ]
+              },
+              {
+                "t": 3,
+                "camera": {
+                  "position": [2.5, 2, 4],
+                  "lookAt": [0, 0, 0],
+                  "up": [0, 1, 0]
+                },
+                "objects": [
+                  {
+                    "objectType": "tesseract",
+                    "dslType": "Tesseract",
+                    "pos": [0, 0, 0],
+                    "size": 1,
+                    "level": null,
+                    "rotation": [0, 0, 0],
+                    "color": null,
+                    "material": {
+                      "color": [1, 1, 1, 1],
+                      "ior": 1,
+                      "roughness": 1,
+                      "metallic": 0,
+                      "specular": 0,
+                      "emission": 0,
+                      "filmThickness": 0,
+                      "dispersion": 0
+                    },
+                    "edgeRadius": null,
+                    "edgeMaterial": null,
+                    "projection": null,
+                    "proceduralType": 0,
+                    "proceduralScale": 1,
+                    "scale": [1, 1, 1, 0.5]
+                  }
+                ],
+                "lights": [
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [1, -1, -1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 1.5
+                  },
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [-1, -0.5, 1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 0.5
+                  }
+                ],
+                "background": null,
+                "caustics": null,
+                "render": null,
+                "planes": [
+                  {
+                    "axis": "Y",
+                    "positive": true,
+                    "value": -2,
+                    "color": [0.1882353, 0.1882353, 0.1882353, 1],
+                    "checkerColor": null,
+                    "material": null
+                  }
+                ]
+              },
+              {
+                "t": 3.25,
+                "camera": {
+                  "position": [2.5, 2, 4],
+                  "lookAt": [0, 0, 0],
+                  "up": [0, 1, 0]
+                },
+                "objects": [
+                  {
+                    "objectType": "tesseract",
+                    "dslType": "Tesseract",
+                    "pos": [0, 0, 0],
+                    "size": 1,
+                    "level": null,
+                    "rotation": [0, 0, 0],
+                    "color": null,
+                    "material": {
+                      "color": [1, 1, 1, 1],
+                      "ior": 1,
+                      "roughness": 1,
+                      "metallic": 0,
+                      "specular": 0,
+                      "emission": 0,
+                      "filmThickness": 0,
+                      "dispersion": 0
+                    },
+                    "edgeRadius": null,
+                    "edgeMaterial": null,
+                    "projection": null,
+                    "proceduralType": 0,
+                    "proceduralScale": 1,
+                    "scale": [1, 1, 1, 0.5416667]
+                  }
+                ],
+                "lights": [
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [1, -1, -1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 1.5
+                  },
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [-1, -0.5, 1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 0.5
+                  }
+                ],
+                "background": null,
+                "caustics": null,
+                "render": null,
+                "planes": [
+                  {
+                    "axis": "Y",
+                    "positive": true,
+                    "value": -2,
+                    "color": [0.1882353, 0.1882353, 0.1882353, 1],
+                    "checkerColor": null,
+                    "material": null
+                  }
+                ]
+              },
+              {
+                "t": 3.5,
+                "camera": {
+                  "position": [2.5, 2, 4],
+                  "lookAt": [0, 0, 0],
+                  "up": [0, 1, 0]
+                },
+                "objects": [
+                  {
+                    "objectType": "tesseract",
+                    "dslType": "Tesseract",
+                    "pos": [0, 0, 0],
+                    "size": 1,
+                    "level": null,
+                    "rotation": [0, 0, 0],
+                    "color": null,
+                    "material": {
+                      "color": [1, 1, 1, 1],
+                      "ior": 1,
+                      "roughness": 1,
+                      "metallic": 0,
+                      "specular": 0,
+                      "emission": 0,
+                      "filmThickness": 0,
+                      "dispersion": 0
+                    },
+                    "edgeRadius": null,
+                    "edgeMaterial": null,
+                    "projection": null,
+                    "proceduralType": 0,
+                    "proceduralScale": 1,
+                    "scale": [1, 1, 1, 0.5833333]
+                  }
+                ],
+                "lights": [
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [1, -1, -1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 1.5
+                  },
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [-1, -0.5, 1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 0.5
+                  }
+                ],
+                "background": null,
+                "caustics": null,
+                "render": null,
+                "planes": [
+                  {
+                    "axis": "Y",
+                    "positive": true,
+                    "value": -2,
+                    "color": [0.1882353, 0.1882353, 0.1882353, 1],
+                    "checkerColor": null,
+                    "material": null
+                  }
+                ]
+              },
+              {
+                "t": 3.75,
+                "camera": {
+                  "position": [2.5, 2, 4],
+                  "lookAt": [0, 0, 0],
+                  "up": [0, 1, 0]
+                },
+                "objects": [
+                  {
+                    "objectType": "tesseract",
+                    "dslType": "Tesseract",
+                    "pos": [0, 0, 0],
+                    "size": 1,
+                    "level": null,
+                    "rotation": [0, 0, 0],
+                    "color": null,
+                    "material": {
+                      "color": [1, 1, 1, 1],
+                      "ior": 1,
+                      "roughness": 1,
+                      "metallic": 0,
+                      "specular": 0,
+                      "emission": 0,
+                      "filmThickness": 0,
+                      "dispersion": 0
+                    },
+                    "edgeRadius": null,
+                    "edgeMaterial": null,
+                    "projection": null,
+                    "proceduralType": 0,
+                    "proceduralScale": 1,
+                    "scale": [1, 1, 1, 0.625]
+                  }
+                ],
+                "lights": [
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [1, -1, -1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 1.5
+                  },
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [-1, -0.5, 1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 0.5
+                  }
+                ],
+                "background": null,
+                "caustics": null,
+                "render": null,
+                "planes": [
+                  {
+                    "axis": "Y",
+                    "positive": true,
+                    "value": -2,
+                    "color": [0.1882353, 0.1882353, 0.1882353, 1],
+                    "checkerColor": null,
+                    "material": null
+                  }
+                ]
+              },
+              {
+                "t": 4,
+                "camera": {
+                  "position": [2.5, 2, 4],
+                  "lookAt": [0, 0, 0],
+                  "up": [0, 1, 0]
+                },
+                "objects": [
+                  {
+                    "objectType": "tesseract",
+                    "dslType": "Tesseract",
+                    "pos": [0, 0, 0],
+                    "size": 1,
+                    "level": null,
+                    "rotation": [0, 0, 0],
+                    "color": null,
+                    "material": {
+                      "color": [1, 1, 1, 1],
+                      "ior": 1,
+                      "roughness": 1,
+                      "metallic": 0,
+                      "specular": 0,
+                      "emission": 0,
+                      "filmThickness": 0,
+                      "dispersion": 0
+                    },
+                    "edgeRadius": null,
+                    "edgeMaterial": null,
+                    "projection": null,
+                    "proceduralType": 0,
+                    "proceduralScale": 1,
+                    "scale": [1, 1, 1, 0.6666667]
+                  }
+                ],
+                "lights": [
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [1, -1, -1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 1.5
+                  },
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [-1, -0.5, 1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 0.5
+                  }
+                ],
+                "background": null,
+                "caustics": null,
+                "render": null,
+                "planes": [
+                  {
+                    "axis": "Y",
+                    "positive": true,
+                    "value": -2,
+                    "color": [0.1882353, 0.1882353, 0.1882353, 1],
+                    "checkerColor": null,
+                    "material": null
+                  }
+                ]
+              },
+              {
+                "t": 4.25,
+                "camera": {
+                  "position": [2.5, 2, 4],
+                  "lookAt": [0, 0, 0],
+                  "up": [0, 1, 0]
+                },
+                "objects": [
+                  {
+                    "objectType": "tesseract",
+                    "dslType": "Tesseract",
+                    "pos": [0, 0, 0],
+                    "size": 1,
+                    "level": null,
+                    "rotation": [0, 0, 0],
+                    "color": null,
+                    "material": {
+                      "color": [1, 1, 1, 1],
+                      "ior": 1,
+                      "roughness": 1,
+                      "metallic": 0,
+                      "specular": 0,
+                      "emission": 0,
+                      "filmThickness": 0,
+                      "dispersion": 0
+                    },
+                    "edgeRadius": null,
+                    "edgeMaterial": null,
+                    "projection": null,
+                    "proceduralType": 0,
+                    "proceduralScale": 1,
+                    "scale": [1, 1, 1, 0.7083333]
+                  }
+                ],
+                "lights": [
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [1, -1, -1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 1.5
+                  },
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [-1, -0.5, 1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 0.5
+                  }
+                ],
+                "background": null,
+                "caustics": null,
+                "render": null,
+                "planes": [
+                  {
+                    "axis": "Y",
+                    "positive": true,
+                    "value": -2,
+                    "color": [0.1882353, 0.1882353, 0.1882353, 1],
+                    "checkerColor": null,
+                    "material": null
+                  }
+                ]
+              },
+              {
+                "t": 4.5,
+                "camera": {
+                  "position": [2.5, 2, 4],
+                  "lookAt": [0, 0, 0],
+                  "up": [0, 1, 0]
+                },
+                "objects": [
+                  {
+                    "objectType": "tesseract",
+                    "dslType": "Tesseract",
+                    "pos": [0, 0, 0],
+                    "size": 1,
+                    "level": null,
+                    "rotation": [0, 0, 0],
+                    "color": null,
+                    "material": {
+                      "color": [1, 1, 1, 1],
+                      "ior": 1,
+                      "roughness": 1,
+                      "metallic": 0,
+                      "specular": 0,
+                      "emission": 0,
+                      "filmThickness": 0,
+                      "dispersion": 0
+                    },
+                    "edgeRadius": null,
+                    "edgeMaterial": null,
+                    "projection": null,
+                    "proceduralType": 0,
+                    "proceduralScale": 1,
+                    "scale": [1, 1, 1, 0.75]
+                  }
+                ],
+                "lights": [
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [1, -1, -1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 1.5
+                  },
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [-1, -0.5, 1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 0.5
+                  }
+                ],
+                "background": null,
+                "caustics": null,
+                "render": null,
+                "planes": [
+                  {
+                    "axis": "Y",
+                    "positive": true,
+                    "value": -2,
+                    "color": [0.1882353, 0.1882353, 0.1882353, 1],
+                    "checkerColor": null,
+                    "material": null
+                  }
+                ]
+              },
+              {
+                "t": 4.75,
+                "camera": {
+                  "position": [2.5, 2, 4],
+                  "lookAt": [0, 0, 0],
+                  "up": [0, 1, 0]
+                },
+                "objects": [
+                  {
+                    "objectType": "tesseract",
+                    "dslType": "Tesseract",
+                    "pos": [0, 0, 0],
+                    "size": 1,
+                    "level": null,
+                    "rotation": [0, 0, 0],
+                    "color": null,
+                    "material": {
+                      "color": [1, 1, 1, 1],
+                      "ior": 1,
+                      "roughness": 1,
+                      "metallic": 0,
+                      "specular": 0,
+                      "emission": 0,
+                      "filmThickness": 0,
+                      "dispersion": 0
+                    },
+                    "edgeRadius": null,
+                    "edgeMaterial": null,
+                    "projection": null,
+                    "proceduralType": 0,
+                    "proceduralScale": 1,
+                    "scale": [1, 1, 1, 0.7916667]
+                  }
+                ],
+                "lights": [
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [1, -1, -1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 1.5
+                  },
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [-1, -0.5, 1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 0.5
+                  }
+                ],
+                "background": null,
+                "caustics": null,
+                "render": null,
+                "planes": [
+                  {
+                    "axis": "Y",
+                    "positive": true,
+                    "value": -2,
+                    "color": [0.1882353, 0.1882353, 0.1882353, 1],
+                    "checkerColor": null,
+                    "material": null
+                  }
+                ]
+              },
+              {
+                "t": 5,
+                "camera": {
+                  "position": [2.5, 2, 4],
+                  "lookAt": [0, 0, 0],
+                  "up": [0, 1, 0]
+                },
+                "objects": [
+                  {
+                    "objectType": "tesseract",
+                    "dslType": "Tesseract",
+                    "pos": [0, 0, 0],
+                    "size": 1,
+                    "level": null,
+                    "rotation": [0, 0, 0],
+                    "color": null,
+                    "material": {
+                      "color": [1, 1, 1, 1],
+                      "ior": 1,
+                      "roughness": 1,
+                      "metallic": 0,
+                      "specular": 0,
+                      "emission": 0,
+                      "filmThickness": 0,
+                      "dispersion": 0
+                    },
+                    "edgeRadius": null,
+                    "edgeMaterial": null,
+                    "projection": null,
+                    "proceduralType": 0,
+                    "proceduralScale": 1,
+                    "scale": [1, 1, 1, 0.8333333]
+                  }
+                ],
+                "lights": [
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [1, -1, -1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 1.5
+                  },
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [-1, -0.5, 1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 0.5
+                  }
+                ],
+                "background": null,
+                "caustics": null,
+                "render": null,
+                "planes": [
+                  {
+                    "axis": "Y",
+                    "positive": true,
+                    "value": -2,
+                    "color": [0.1882353, 0.1882353, 0.1882353, 1],
+                    "checkerColor": null,
+                    "material": null
+                  }
+                ]
+              },
+              {
+                "t": 5.25,
+                "camera": {
+                  "position": [2.5, 2, 4],
+                  "lookAt": [0, 0, 0],
+                  "up": [0, 1, 0]
+                },
+                "objects": [
+                  {
+                    "objectType": "tesseract",
+                    "dslType": "Tesseract",
+                    "pos": [0, 0, 0],
+                    "size": 1,
+                    "level": null,
+                    "rotation": [0, 0, 0],
+                    "color": null,
+                    "material": {
+                      "color": [1, 1, 1, 1],
+                      "ior": 1,
+                      "roughness": 1,
+                      "metallic": 0,
+                      "specular": 0,
+                      "emission": 0,
+                      "filmThickness": 0,
+                      "dispersion": 0
+                    },
+                    "edgeRadius": null,
+                    "edgeMaterial": null,
+                    "projection": null,
+                    "proceduralType": 0,
+                    "proceduralScale": 1,
+                    "scale": [1, 1, 1, 0.875]
+                  }
+                ],
+                "lights": [
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [1, -1, -1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 1.5
+                  },
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [-1, -0.5, 1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 0.5
+                  }
+                ],
+                "background": null,
+                "caustics": null,
+                "render": null,
+                "planes": [
+                  {
+                    "axis": "Y",
+                    "positive": true,
+                    "value": -2,
+                    "color": [0.1882353, 0.1882353, 0.1882353, 1],
+                    "checkerColor": null,
+                    "material": null
+                  }
+                ]
+              },
+              {
+                "t": 5.5,
+                "camera": {
+                  "position": [2.5, 2, 4],
+                  "lookAt": [0, 0, 0],
+                  "up": [0, 1, 0]
+                },
+                "objects": [
+                  {
+                    "objectType": "tesseract",
+                    "dslType": "Tesseract",
+                    "pos": [0, 0, 0],
+                    "size": 1,
+                    "level": null,
+                    "rotation": [0, 0, 0],
+                    "color": null,
+                    "material": {
+                      "color": [1, 1, 1, 1],
+                      "ior": 1,
+                      "roughness": 1,
+                      "metallic": 0,
+                      "specular": 0,
+                      "emission": 0,
+                      "filmThickness": 0,
+                      "dispersion": 0
+                    },
+                    "edgeRadius": null,
+                    "edgeMaterial": null,
+                    "projection": null,
+                    "proceduralType": 0,
+                    "proceduralScale": 1,
+                    "scale": [1, 1, 1, 0.9166667]
+                  }
+                ],
+                "lights": [
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [1, -1, -1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 1.5
+                  },
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [-1, -0.5, 1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 0.5
+                  }
+                ],
+                "background": null,
+                "caustics": null,
+                "render": null,
+                "planes": [
+                  {
+                    "axis": "Y",
+                    "positive": true,
+                    "value": -2,
+                    "color": [0.1882353, 0.1882353, 0.1882353, 1],
+                    "checkerColor": null,
+                    "material": null
+                  }
+                ]
+              },
+              {
+                "t": 5.75,
+                "camera": {
+                  "position": [2.5, 2, 4],
+                  "lookAt": [0, 0, 0],
+                  "up": [0, 1, 0]
+                },
+                "objects": [
+                  {
+                    "objectType": "tesseract",
+                    "dslType": "Tesseract",
+                    "pos": [0, 0, 0],
+                    "size": 1,
+                    "level": null,
+                    "rotation": [0, 0, 0],
+                    "color": null,
+                    "material": {
+                      "color": [1, 1, 1, 1],
+                      "ior": 1,
+                      "roughness": 1,
+                      "metallic": 0,
+                      "specular": 0,
+                      "emission": 0,
+                      "filmThickness": 0,
+                      "dispersion": 0
+                    },
+                    "edgeRadius": null,
+                    "edgeMaterial": null,
+                    "projection": null,
+                    "proceduralType": 0,
+                    "proceduralScale": 1,
+                    "scale": [1, 1, 1, 0.9583333]
+                  }
+                ],
+                "lights": [
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [1, -1, -1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 1.5
+                  },
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [-1, -0.5, 1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 0.5
+                  }
+                ],
+                "background": null,
+                "caustics": null,
+                "render": null,
+                "planes": [
+                  {
+                    "axis": "Y",
+                    "positive": true,
+                    "value": -2,
+                    "color": [0.1882353, 0.1882353, 0.1882353, 1],
+                    "checkerColor": null,
+                    "material": null
+                  }
+                ]
+              },
+              {
+                "t": 6,
+                "camera": {
+                  "position": [2.5, 2, 4],
+                  "lookAt": [0, 0, 0],
+                  "up": [0, 1, 0]
+                },
+                "objects": [
+                  {
+                    "objectType": "tesseract",
+                    "dslType": "Tesseract",
+                    "pos": [0, 0, 0],
+                    "size": 1,
+                    "level": null,
+                    "rotation": [0, 0, 0],
+                    "color": null,
+                    "material": {
+                      "color": [1, 1, 1, 1],
+                      "ior": 1,
+                      "roughness": 1,
+                      "metallic": 0,
+                      "specular": 0,
+                      "emission": 0,
+                      "filmThickness": 0,
+                      "dispersion": 0
+                    },
+                    "edgeRadius": null,
+                    "edgeMaterial": null,
+                    "projection": null,
+                    "proceduralType": 0,
+                    "proceduralScale": 1
+                  }
+                ],
+                "lights": [
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [1, -1, -1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 1.5
+                  },
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [-1, -0.5, 1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 0.5
+                  }
+                ],
+                "background": null,
+                "caustics": null,
+                "render": null,
+                "planes": [
+                  {
+                    "axis": "Y",
+                    "positive": true,
+                    "value": -2,
+                    "color": [0.1882353, 0.1882353, 0.1882353, 1],
+                    "checkerColor": null,
+                    "material": null
+                  }
+                ]
+              }
+            ],
+            "cameraPath": [
+              {
+                "t": 0,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 0.05,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 0.1,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 0.15,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 0.2,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 0.25,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 0.3,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 0.35,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 0.4,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 0.45,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 0.5,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 0.55,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 0.6,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 0.65,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 0.7,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 0.75,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 0.8,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 0.85,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 0.9,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 0.95,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 1,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 1.05,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 1.1,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 1.15,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 1.2,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 1.25,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 1.3,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 1.35,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 1.4,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 1.45,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 1.5,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 1.55,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 1.6,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 1.65,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 1.7,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 1.75,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 1.8,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 1.85,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 1.9,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 1.95,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 2,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 2.05,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 2.1,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 2.15,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 2.2,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 2.25,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 2.3,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 2.35,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 2.4,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 2.45,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 2.5,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 2.55,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 2.6,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 2.65,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 2.7,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 2.75,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 2.8,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 2.85,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 2.9,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 2.95,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 3,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 3.05,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 3.1,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 3.15,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 3.2,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 3.25,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 3.3,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 3.35,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 3.4,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 3.45,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 3.5,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 3.55,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 3.6,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 3.65,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 3.7,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 3.75,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 3.8,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 3.85,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 3.9,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 3.95,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 4,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 4.05,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 4.1,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 4.15,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 4.2,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 4.25,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 4.3,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 4.35,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 4.4,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 4.45,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 4.5,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 4.55,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 4.6,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 4.65,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 4.7,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 4.75,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 4.8,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 4.85,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 4.9,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 4.95,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 5,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 5.05,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 5.1,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 5.15,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 5.2,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 5.25,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 5.3,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 5.35,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 5.4,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 5.45,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 5.5,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 5.55,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 5.6,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 5.65,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 5.7,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 5.75,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 5.8,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 5.85,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 5.9,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 5.95,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              },
+              {
+                "t": 6,
+                "position": [2.5, 2, 4],
+                "lookAt": [0, 0, 0]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

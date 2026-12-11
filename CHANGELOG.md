@@ -9,6 +9,15 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Changed
 
+- **The agent teaches the dimension ladder's vocabulary** (menger-scene-agent#67, grid cell G11 of
+  menger-toplevel#98). The generation rules cover `Hypercube(N)` (a "penteract" is `Hypercube(5)`
+  and is no longer asked about), `HypercubeSponge` with its level cap per dimension (N=4: 3, N=5: 2,
+  N=6: 2, N=7: 1, N=8: 1) and what to answer above it, `PlaneRotation` with the axes x y z w v u t s,
+  `Cylinder` as a plinth with an opaque material, and the extrusion's hand-over from a cube. Tests
+  keep the names, fields, level caps and axes in step with the manifest. Usability task 8a is the
+  exam for it, eight rungs from the cube to a rotated sponge on a plinth (`wScale` and the "NOT
+  DONE: penteract" it expected are gone), with a recorded twin; five recorded cases, one per new
+  capability, are recorded against the real validator.
 - **Breaking: the agent reads validator result 3.0.0** (menger#66). A snapshot's `caustics` and
   `render` are objects with named fields, no longer the DSL case classes' text, which had changed
   with `Caustics.intensity` while no version noticed (the nightly agent-contract run failed on

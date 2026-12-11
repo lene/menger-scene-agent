@@ -1,0 +1,115 @@
+{
+  "id": "ladder-hypercube-sponge",
+  "source": "One capability of the dimension ladder (msa#67, grid cell G11), single turn: the response is a scene written to the generation rules' vocabulary and validated against the real validator (see the recorded validator answer), not model output.",
+  "turns": [
+    {
+      "prompt": "a 6D Menger sponge at level 2",
+      "responses": ["```scala\npackage examples.dsl\n\nimport scala.language.implicitConversions\n\nimport menger.dsl._\n\n/**\n * A 6D Menger sponge at level 2, the highest a 6D sponge has: HypercubeSponge of dimension 6,\n * one unit on an edge, in an opaque matte (glass would show a mosaic of overlapping faces at\n * this level), over a dark floor.\n */\nobject HexeractSponge:\n  val scene: Scene = Scene(\n    camera = Camera(position = (2.5f, 2f, 4f), lookAt = (0f, 0f, 0f)),\n    objects = List(\n      HypercubeSponge(dimension = 6, level = 2f, size = 1f, material = Some(Material.Matte))\n    ),\n    lights = List(\n      Directional(direction = (1f, -1f, -1f), intensity = 1.5f),\n      Directional(direction = (-1f, -0.5f, 1f), intensity = 0.5f)\n    ),\n    planes = List(Plane(Y at -2, color = \"#303030\"))\n  )\n```", "Level-2 6D Menger sponge, one unit, matte, two white directional lights from above, a dark floor, camera about 5 units out."],
+      "expect": {
+        "objects": ["HypercubeSponge"],
+        "levels": {
+          "HypercubeSponge": [2, 2]
+        },
+        "contains": ["HypercubeSponge\\(\\s*(dimension\\s*=\\s*)?6\\b"]
+      },
+      "validator": [
+        {
+          "exit": 0,
+          "result": {
+            "tag": "ok",
+            "messages": [],
+            "findings": [],
+            "scene": "/workspace/scene/.candidate.scala",
+            "schemaVersion": "3.0.0",
+            "snapshots": [
+              {
+                "t": 0,
+                "camera": {
+                  "position": [2.5, 2, 4],
+                  "lookAt": [0, 0, 0],
+                  "up": [0, 1, 0]
+                },
+                "objects": [
+                  {
+                    "objectType": "n-sponge",
+                    "dslType": "HypercubeSponge",
+                    "pos": [0, 0, 0],
+                    "size": 1,
+                    "level": 2,
+                    "rotation": [0, 0, 0],
+                    "color": null,
+                    "material": {
+                      "color": [1, 1, 1, 1],
+                      "ior": 1,
+                      "roughness": 1,
+                      "metallic": 0,
+                      "specular": 0,
+                      "emission": 0,
+                      "filmThickness": 0,
+                      "dispersion": 0
+                    },
+                    "edgeRadius": null,
+                    "edgeMaterial": null,
+                    "projection": null,
+                    "proceduralType": 0,
+                    "proceduralScale": 1,
+                    "ndProjection": {
+                      "dimension": 6,
+                      "planes": [],
+                      "stages": [
+                        {
+                          "eye": 3,
+                          "screen": 1.5
+                        },
+                        {
+                          "eye": 3,
+                          "screen": 1.5
+                        },
+                        {
+                          "eye": 3,
+                          "screen": 1.5
+                        }
+                      ]
+                    },
+                    "dimension": 6,
+                    "maxCentreCoordinates": 1
+                  }
+                ],
+                "lights": [
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [1, -1, -1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 1.5
+                  },
+                  {
+                    "kind": "Directional",
+                    "position": null,
+                    "direction": [-1, -0.5, 1],
+                    "color": [1, 1, 1, 1],
+                    "intensity": 0.5
+                  }
+                ],
+                "background": null,
+                "caustics": null,
+                "render": null,
+                "planes": [
+                  {
+                    "axis": "Y",
+                    "positive": true,
+                    "value": -2,
+                    "color": [0.1882353, 0.1882353, 0.1882353, 1],
+                    "checkerColor": null,
+                    "material": null
+                  }
+                ]
+              }
+            ],
+            "cameraPath": []
+          }
+        }
+      ]
+    }
+  ]
+}

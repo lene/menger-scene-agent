@@ -91,6 +91,17 @@ def test_the_script_cases_are_live_only():
     assert all("responses" not in t for c in script for t in c["turns"])
 
 
+def test_the_8a_exam_has_a_recorded_twin_with_the_same_requests_and_conditions():
+    # The live exam (evals/script) carries no responses; its twin in evals/cases replays the same
+    # eight requests against recorded scenes, so a change to the agent that breaks a rung of the
+    # dimension ladder fails without a model (msa#67). The two must not drift apart.
+    cases = {c["id"]: c for c in load_cases(live=True)}
+    exam = cases["script-task-8a-rising-dimensionality"]["turns"]
+    twin = cases["ladder-rising-dimensionality"]["turns"]
+    assert len(exam) == len(twin) == 8
+    assert [(t["prompt"], t["expect"]) for t in exam] == [(t["prompt"], t["expect"]) for t in twin]
+
+
 _LOW = "object A:\n  val scene = Scene(camera = Camera(position = (0f, 0f, 4f), lookAt = (0f, 0f, 0f)), objects = List(Sponge(pos = (0f, 0f, 0f), level = 2f), Sphere(pos = (0f, 2f, 0f))))\n"
 _FAR = _LOW.replace("(0f, 0f, 4f)", "(0f, 0f, 9f)").replace("level = 2f", "level = 2.5f")
 
