@@ -43,8 +43,12 @@
   "windowEvents": {
     "description": "What the interactive window writes, one JSON object per line, to <scene file>.events.jsonl next to the scene it watches. Replaces reading the window's log lines (review 2026-10-14, menger#82). Scene code runs in the same process and could write one too: an event is a report, not proof.",
     "version": 1,
-    "kinds": ["up", "reloaded", "reload_failed", "kind_changed", "frame_failed", "startup_failed", "frame_slow"],
-    "fields": {"v": "number", "kind": "string", "detail": "string", "time": "string"}
+    "kinds": ["up", "first_frame", "reloaded", "reload_failed", "kind_changed", "frame_failed", "startup_failed", "frame_slow"],
+    "fields": {"v": "number", "kind": "string", "detail": "string", "time": "string"},
+    "optionalFields": {
+      "sceneSha256": "string: on reloaded, reload_failed and kind_changed, the hex SHA-256 of the scene source the window compiled for that reload, so a reader can tell which of its writes the event answers; absent when the source could not be read",
+      "firstFrameFollows": "boolean: on up, true when this window will emit first_frame once its first frame is drawn; absent on an older window, which never will"
+    }
   },
   "windowStateSchemaVersion": "1.0.0"
 }

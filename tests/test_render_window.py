@@ -31,6 +31,7 @@ from adapters.render_window import (
     log_size,
     refresh_render_window,
     render_window_scene_path,
+    scene_sha256,
     sync_render_window_scene,
     wait_for_window_event,
 )
@@ -615,8 +616,10 @@ def _events(scene_file, *events, version=1):
     if not log.exists():
         log.write_text("")
     with open(events_path(scene_file), "a") as f:
-        for kind, detail in events:
-            f.write(json.dumps({"v": version, "kind": kind, "detail": detail, "time": "t"}) + "\n")
+        for kind, detail, *extra in events:
+            fields = extra[0] if extra else {}
+            line = {"v": version, "kind": kind, "detail": detail, "time": "t", **fields}
+            f.write(json.dumps(line) + "\n")
 
 
 def test_events_of_another_version_or_garbage_are_ignored(tmp_path):
@@ -903,43 +906,108 @@ def test_a_fast_exit_with_two_documents_or_a_repeated_key_is_malformed_not_refus
 
 
 # --- msa#64: a cold first frame is "still rendering", not "unconfirmed" -------------------------
+# menger writes `up` when its file watcher starts (firstFrameFollows: it will say `first_frame`),
+# `first_frame` when the first frame is drawn, and `reloaded` / `reload_failed` with the hash of
+# the scene source they are about.
+
+_UP = ("up", "", {"firstFrameFollows": True})
 
 
-def test_wait_says_rendering_when_the_window_is_slow_but_has_not_reloaded(tmp_path):
+def test_wait_says_rendering_while_the_window_is_up_but_has_drawn_no_frame(tmp_path):
     scene_file = tmp_path / "001.scala"
-    offset = log_size(scene_file)
-    _events(scene_file, ("frame_slow", "frame 1/1 took 33.0 s"))
+    _events(scene_file, _UP)
+    offset = log_size(scene_file)  # the reload is synced after `up`
 
     event = _wait(scene_file, FakePopen(still_running=True), offset, RELOAD_EVENTS, timeout=2.0)
 
     assert event == WindowEvent("rendering")
 
 
-def test_wait_says_rendering_when_the_window_is_up_but_has_not_reloaded(tmp_path):
+def test_wait_does_not_say_rendering_once_the_first_frame_is_drawn(tmp_path):
     scene_file = tmp_path / "001.scala"
-    offset = log_size(scene_file)
-    _events(scene_file, ("up", ""))
+    _events(scene_file, _UP, ("first_frame", ""))
 
-    event = _wait(scene_file, FakePopen(still_running=True), offset, RELOAD_EVENTS, timeout=2.0)
-
-    assert event == WindowEvent("rendering")
-
-
-def test_wait_with_no_event_at_all_still_times_out_to_none(tmp_path):
-    scene_file = tmp_path / "001.scala"
-    _events(scene_file, ("frame_slow", "frame 1/1 took 3.0 s"))  # before the offset
-
-    event = _wait(
-        scene_file, FakePopen(still_running=True), log_size(scene_file), RELOAD_EVENTS, timeout=2.0
-    )
+    event = _wait(scene_file, FakePopen(still_running=True), 0, RELOAD_EVENTS, timeout=2.0)
 
     assert event is None
 
 
-def test_a_wanted_event_beats_a_rendering_sign(tmp_path):
+def test_wait_does_not_take_a_slow_frame_for_a_first_frame_in_progress(tmp_path):
     scene_file = tmp_path / "001.scala"
-    _events(scene_file, ("frame_slow", "slow"), ("reload_failed", "compile error"))
+    _events(scene_file, _UP, ("first_frame", ""), ("frame_slow", "frame 9/60 took 3.4 s"))
 
     event = _wait(scene_file, FakePopen(still_running=True), 0, RELOAD_EVENTS, timeout=2.0)
 
-    assert event == WindowEvent("reload_failed", "compile error")
+    assert event is None
+
+
+def test_wait_does_not_say_rendering_for_a_window_that_will_never_send_first_frame(tmp_path):
+    scene_file = tmp_path / "001.scala"
+    _events(scene_file, ("up", ""))  # menger before msa#64
+
+    event = _wait(scene_file, FakePopen(still_running=True), 0, RELOAD_EVENTS, timeout=2.0)
+
+    assert event is None
+
+
+def test_wait_with_no_event_at_all_still_times_out_to_none(tmp_path):
+    scene_file = tmp_path / "001.scala"
+    _events(scene_file, ("frame_slow", "frame 1/1 took 3.0 s"))
+
+    event = _wait(scene_file, FakePopen(still_running=True), 0, RELOAD_EVENTS, timeout=2.0)
+
+    assert event is None
+
+
+def test_a_wanted_event_beats_the_rendering_sign(tmp_path):
+    scene_file = tmp_path / "001.scala"
+    _events(scene_file, _UP, ("reload_failed", "compile error", {"sceneSha256": "h1"}))
+
+    event = _wait(scene_file, FakePopen(still_running=True), 0, RELOAD_EVENTS, timeout=2.0)
+
+    assert event == WindowEvent("reload_failed", "compile error", scene_sha256="h1")
+
+
+def _wait_for_scene(scene_file, sha):
+    clock = _Clock()
+    return wait_for_window_event(
+        scene_file, FakePopen(still_running=True), 0, RELOAD_EVENTS, 2.0,
+        poll_interval=0.5, sleep=clock.sleep, monotonic=clock.monotonic, scene_sha256=sha,
+    )
+
+
+def test_wait_takes_only_the_answer_about_the_scene_it_was_asked_for(tmp_path):
+    scene_file = tmp_path / "001.scala"
+    _events(
+        scene_file,
+        ("reloaded", "1 object(s)", {"sceneSha256": "older"}),
+        ("reloaded", "2 object(s)", {"sceneSha256": "latest"}),
+    )
+
+    event = _wait_for_scene(scene_file, "latest")
+
+    assert event == WindowEvent("reloaded", "2 object(s)", scene_sha256="latest")
+
+
+def test_wait_ignores_an_answer_about_an_older_scene(tmp_path):
+    scene_file = tmp_path / "001.scala"
+    _events(scene_file, ("reloaded", "1 object(s)", {"sceneSha256": "older"}))
+
+    assert _wait_for_scene(scene_file, "latest") is None
+
+
+def test_wait_believes_an_answer_without_a_hash_as_before(tmp_path):
+    scene_file = tmp_path / "001.scala"
+    _events(scene_file, ("reloaded", "1 object(s)"))  # menger before msa#64
+
+    assert _wait_for_scene(scene_file, "latest") == WindowEvent("reloaded", "1 object(s)")
+
+
+def test_scene_sha256_is_the_hash_of_the_bytes_the_window_reads(tmp_path):
+    scene = tmp_path / "current.scala"
+    scene.write_bytes(b"abc")
+
+    assert scene_sha256(scene) == (
+        "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    )
+    assert scene_sha256(tmp_path / "missing.scala") == ""

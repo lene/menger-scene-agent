@@ -21,6 +21,7 @@ from adapters.render_window import (
     frame_build_failures,
     log_size,
     render_window_scene_path,
+    scene_sha256,
     slow_frames,
     sync_render_window_scene,
 )
@@ -29,25 +30,27 @@ from repl.formatting import _format_render_outcome
 
 
 class PendingReload:
-    """The one reload or launch the window has not yet answered but said it is busy with
-    (msa#64): where in its events file to look, and which events answer it. Shared by the turn
-    that syncs the scene and the idle watcher that reports the answer."""
+    """The one reload the window has not yet answered but said it is busy with its first frame
+    (msa#64): the version of the scene it was asked to show (its hash) and where in its events
+    file to look. A later turn replaces it, so an answer about an older write is never taken for
+    the latest's. Shared by the turn that syncs the scene and the idle watcher that reports the
+    answer."""
 
     def __init__(self) -> None:
-        self._awaited: Optional[tuple[int, tuple[str, ...]]] = None
+        self._awaited: Optional[tuple[int, str]] = None
         self._lock = threading.Lock()
 
-    def expect(self, offset: int, answers: tuple[str, ...]) -> None:
+    def expect(self, offset: int, scene_sha256: str) -> None:
         with self._lock:
-            self._awaited = (offset, answers)
+            self._awaited = (offset, scene_sha256)
 
     def clear(self) -> None:
         with self._lock:
             self._awaited = None
 
     @property
-    def awaited(self) -> Optional[tuple[int, tuple[str, ...]]]:
-        """`(offset, answering event kinds)`, or None when nothing is pending."""
+    def awaited(self) -> Optional[tuple[int, str]]:
+        """`(offset, scene hash)`, or None when nothing is pending."""
         with self._lock:
             return self._awaited
 
@@ -181,10 +184,11 @@ class WindowWatcher:
             process = self._process
         if awaited is None or process is None:
             return False
-        offset, answers = awaited
+        offset, scene_sha256 = awaited
         scene_path = render_window_scene_path(self._store.session_dir)
         event = self._ports.wait_for_event(
-            scene_path, process, offset, answers + ("frame_failed",), 0.0
+            scene_path, process, offset, RELOAD_EVENTS + ("frame_failed",), 0.0,
+            scene_sha256=scene_sha256,
         )
         if event is None or event.kind == "rendering":
             return False
@@ -285,14 +289,6 @@ def _launch_window(
         report = ports.crash_report(outcome.process, window_path) or event.detail or "the window ended"
         print(f"Render window: crashed - {report}")
         return None
-    if event is not None and event.kind == "rendering":
-        # msa#64: it said it is slow, so it is up and working; the watcher reports the frame.
-        ports.pending_reload.expect(0, LAUNCH_EVENTS + RELOAD_EVENTS)
-        print(
-            f"Render window: up, still rendering its first frame{note} "
-            "(a cold start can take a minute); it will say when it is shown"
-        )
-        return outcome.process
     print(f"Render window: refreshed{note}")
     return outcome.process
 
@@ -313,11 +309,9 @@ def _reload_message(event: WindowEvent) -> Optional[str]:
 
 def _answer_message(event: WindowEvent) -> Optional[str]:
     """What a window's late answer, after the REPL stopped waiting, means to the user: the
-    reload wording, the frame failure wording, and for a launch the first frame. A scene kind
+    reload wording and the frame failure wording. A scene kind
     change needs a relaunch the idle watcher cannot do: it says so. None for a window that
     ended (the crash check reports it)."""
-    if event.kind == "up":
-        return "Render window: first frame shown"
     if event.kind == "frame_failed":
         return f"Render window: frame failed to build - {event.detail}"
     if event.kind == "kind_changed":
@@ -335,10 +329,12 @@ def _after_reload(
     render_launcher_path: str,
     render_process: Optional[subprocess.Popen[str]],
     offset: int = 0,
+    scene_sha256: str = "",
 ) -> Optional[subprocess.Popen[str]]:
     """Reports what became of a live reload from what the window said about it (F57): the old
     "Render window: reloaded" was printed for any running process, including an animated window
-    that never reloaded. `offset` is where the window's events from this reload begin."""
+    that never reloaded. `offset` is where the window's events from this reload begin and
+    `scene_sha256` the version of the scene it was asked to show."""
     ports.pending_reload.clear()
     kind = event.kind if event is not None else "timeout"
     message = _reload_message(event) if event is not None else None
@@ -346,9 +342,9 @@ def _after_reload(
         print(message)
         return render_process
     if kind == "rendering":
-        # msa#64: it said it is up or slow, so it is neither old nor hung; the idle watcher
-        # reports the answer when it comes.
-        ports.pending_reload.expect(offset, RELOAD_EVENTS)
+        # msa#64: it is up and has not drawn its first frame, so it is neither old nor hung; the
+        # idle watcher reports the answer when it comes.
+        ports.pending_reload.expect(offset, scene_sha256)
         print(
             "Render window: still rendering its first frame (a cold start can take a minute); "
             "it will say when the reload is shown"
@@ -419,6 +415,7 @@ def _accept_and_refresh_render(
         # this reload worked (F57).
         offset = log_size(render_window_scene_path(store.session_dir))
         window_path = sync_render_window_scene(scene_path, store.session_dir)
+        sha = scene_sha256(window_path)  # the window's reload answers name it
 
         try:
             still_running = render_process is not None and render_process.poll() is None
@@ -429,10 +426,11 @@ def _accept_and_refresh_render(
             still_running = False
         if still_running:
             event = ports.wait_for_event(
-                window_path, render_process, offset, RELOAD_EVENTS, _RELOAD_CONFIRM_SECONDS
+                window_path, render_process, offset, RELOAD_EVENTS, _RELOAD_CONFIRM_SECONDS,
+                scene_sha256=sha,
             )
             return _after_reload(
-                ports, event, window_path, render_launcher_path, render_process, offset
+                ports, event, window_path, render_launcher_path, render_process, offset, sha
             )
         return _launch_window(ports, window_path, render_launcher_path, render_process)
     except Exception as e:  # noqa: BLE001 -- a render-refresh failure must not kill the REPL
