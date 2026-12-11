@@ -1,5 +1,161 @@
 [
   {
+    "case": "ask-what-stronger-caustics-means",
+    "passed": 3,
+    "runs": 3,
+    "questions": [
+      [],
+      [],
+      []
+    ],
+    "problems": [
+      [],
+      [],
+      []
+    ]
+  },
+  {
+    "case": "ask-where-next-to-is",
+    "passed": 3,
+    "runs": 3,
+    "questions": [
+      [
+        "NEEDS_CLARIFICATION: \"next to the sponge\" names no direction or distance \u2014 which side (left, right, in front or behind) and how far from the sponge's centre should the 24-cell sit?"
+      ],
+      [
+        "NEEDS_CLARIFICATION: \"next to\" the sponge does not say which side (left, right, in front or behind) or how far apart the 24-cell should be placed."
+      ],
+      [
+        "NEEDS_CLARIFICATION: which side should the 24-cell go on relative to the sponge (left, right, in front or behind), and how far apart should they be?"
+      ]
+    ],
+    "problems": [
+      [],
+      [],
+      []
+    ]
+  },
+  {
+    "case": "colour-by-coordinates-before-the-4d-rotation",
+    "passed": 3,
+    "runs": 3,
+    "questions": [
+      [],
+      [],
+      []
+    ],
+    "problems": [
+      [],
+      [],
+      []
+    ]
+  },
+  {
+    "case": "directives-are-composed-without-asking",
+    "passed": 3,
+    "runs": 3,
+    "questions": [
+      [],
+      [],
+      []
+    ],
+    "problems": [
+      [],
+      [],
+      []
+    ]
+  },
+  {
+    "case": "ladder-cylinder",
+    "passed": 2,
+    "runs": 3,
+    "questions": [
+      [],
+      [],
+      []
+    ],
+    "problems": [
+      [
+        "turn 1 ('a gold sphere standing on a round white '): Sphere is not above Cylinder ({'Sphere': -0.15, 'Cylinder': 0.0})"
+      ],
+      [],
+      []
+    ]
+  },
+  {
+    "case": "ladder-extrusion",
+    "passed": 3,
+    "runs": 3,
+    "questions": [
+      [],
+      [],
+      []
+    ],
+    "problems": [
+      [],
+      [],
+      []
+    ]
+  },
+  {
+    "case": "ladder-hypercube-n",
+    "passed": 2,
+    "runs": 3,
+    "questions": [
+      [],
+      [],
+      []
+    ],
+    "problems": [
+      [],
+      [],
+      [
+        "turn 1 ('a gold hexeract'): scene text does not match 'Hypercube\\\\(\\\\s*(dimension\\\\s*=\\\\s*)?6\\\\b'"
+      ]
+    ]
+  },
+  {
+    "case": "ladder-hypercube-sponge",
+    "passed": 1,
+    "runs": 3,
+    "questions": [
+      [],
+      [],
+      []
+    ],
+    "problems": [
+      [],
+      [
+        "turn 1 ('a 6D Menger sponge at level 2'): HypercubeSponge level [None], expected 2 to 2",
+        "turn 1 ('a 6D Menger sponge at level 2'): scene text does not match 'HypercubeSponge\\\\(\\\\s*(dimension\\\\s*=\\\\s*)?6\\\\b'"
+      ],
+      [
+        "turn 1 ('a 6D Menger sponge at level 2'): scene text does not match 'HypercubeSponge\\\\(\\\\s*(dimension\\\\s*=\\\\s*)?6\\\\b'"
+      ]
+    ]
+  },
+  {
+    "case": "ladder-plane-rotation",
+    "passed": 0,
+    "runs": 3,
+    "questions": [
+      [],
+      [],
+      []
+    ],
+    "problems": [
+      [
+        "turn 1 ('a penteract turned 45 degrees in the xv '): scene text does not match 'PlaneRotation\\\\(\\\\s*(plane\\\\s*=\\\\s*)?\"xv\"\\\\s*,\\\\s*(angle\\\\s*=\\\\s*)?45(\\\\.0+)?f?(?![\\\\d.])'"
+      ],
+      [
+        "turn 1 ('a penteract turned 45 degrees in the xv '): scene text does not match 'PlaneRotation\\\\(\\\\s*(plane\\\\s*=\\\\s*)?\"xv\"\\\\s*,\\\\s*(angle\\\\s*=\\\\s*)?45(\\\\.0+)?f?(?![\\\\d.])'"
+      ],
+      [
+        "turn 1 ('a penteract turned 45 degrees in the xv '): scene text does not match 'PlaneRotation\\\\(\\\\s*(plane\\\\s*=\\\\s*)?\"xv\"\\\\s*,\\\\s*(angle\\\\s*=\\\\s*)?45(\\\\.0+)?f?(?![\\\\d.])'"
+      ]
+    ]
+  },
+  {
     "case": "luna-answered-material-is-not-asked-again",
     "passed": 3,
     "runs": 3,
@@ -30,30 +186,51 @@
     ]
   },
   {
-    "case": "sponge-materials-and-local-colour",
-    "passed": 1,
+    "case": "metal-colour-is-not-named-gold",
+    "passed": 0,
     "runs": 3,
     "questions": [
-      [
-        "NEEDS_CLARIFICATION: which approximation of aluminium would you like -- a metal colour via `Material.metal(...)` (e.g. a light silver-grey, roughness ~0.25), a Glass or Diamond material with a colour or IOR tint, or a preset (e.g. Chrome) with a procedural pattern?"
-      ],
       [],
-      [
-        "NEEDS_CLARIFICATION: \"aluminum\" has no DSL preset -- which approximation would you like: a metallic aluminium colour via `Material.metal(Color(0.85, 0.87, 0.9))`, or a rougher brushed version of that same metal?"
-      ]
+      [],
+      []
     ],
     "problems": [
       [
-        "turn 3 ('no, make it aluminum'): tag needs_clarification, expected accepted",
-        "turn 3 ('no, make it aluminum'): messages: ['which approximation of aluminium would you like -- a metal colour via `Material.metal(...)` (e.g. a light silver-grey, roughness ~0.25), a Glass or Diamond material with a colour or IOR tint, or a preset (e.g. Chrome) with a procedural pattern?']",
-        "turn 4 ('level 2.5'): scene text does not match 'Material\\\\.metal\\\\('"
+        "turn 3 ('make it metal, a light silver-grey'): no repair request was made, so repair_feedback_excludes checked nothing",
+        "turn 3 ('make it metal, a light silver-grey'): scene text does not match 'Material\\\\.metal\\\\(Color\\\\(0\\\\.75f'"
       ],
+      [
+        "turn 3 ('make it metal, a light silver-grey'): no repair request was made, so repair_feedback_excludes checked nothing",
+        "turn 3 ('make it metal, a light silver-grey'): scene text does not match 'Material\\\\.metal\\\\(Color\\\\(0\\\\.75f'"
+      ],
+      [
+        "turn 3 ('make it metal, a light silver-grey'): no repair request was made, so repair_feedback_excludes checked nothing",
+        "turn 3 ('make it metal, a light silver-grey'): scene text does not match 'Material\\\\.metal\\\\(Color\\\\(0\\\\.75f'"
+      ]
+    ]
+  },
+  {
+    "case": "sponge-materials-and-local-colour",
+    "passed": 2,
+    "runs": 3,
+    "questions": [
+      [
+        "NEEDS_CLARIFICATION: aluminium has no material preset -- which approximation should it use: a satin grey metal via `Material.metal(Color(0.85f, 0.87f, 0.9f))` with some roughness, `Material.Steel` (a satin grey metal, less mirror-like), or a bright mirror finish via `Material.Chrome`?"
+      ],
+      [
+        "NEEDS_CLARIFICATION: aluminum has no material preset in the DSL -- which approximation would you like: a satin grey metal (`Material.Steel`, the manifest's suggested stand-in for aluminium), a custom metallic grey (`Material.metal(Color(0.8, 0.82, 0.85))`), or a brushed aluminium look (a light-grey metallic with added roughness via `Material.metal(...).copy(roughness = 0.35f)`)?"
+      ],
+      [
+        "NEEDS_CLARIFICATION: \"aluminium\" has no material preset in this DSL; which approximation do you want -- a satin metal using `Material.metal(Color(0.9f, 0.9f, 0.92f))` (the closest to real aluminium), the `Material.Steel` preset (a slightly darker satin grey metal), or a matte grey `Material.Matte`?"
+      ]
+    ],
+    "problems": [
       [],
       [
-        "turn 3 ('no, make it aluminum'): tag needs_clarification, expected accepted",
-        "turn 3 ('no, make it aluminum'): messages: ['\"aluminum\" has no DSL preset -- which approximation would you like: a metallic aluminium colour via `Material.metal(Color(0.85, 0.87, 0.9))`, or a rougher brushed version of that same metal?']",
+        "turn 3 ('no, make it aluminum'): scene text does not match 'Material\\\\.metal\\\\('",
         "turn 4 ('level 2.5'): scene text does not match 'Material\\\\.metal\\\\('"
-      ]
+      ],
+      []
     ]
   },
   {
@@ -73,7 +250,7 @@
   },
   {
     "case": "tesseract-sponge-animation",
-    "passed": 0,
+    "passed": 3,
     "runs": 3,
     "questions": [
       [],
@@ -81,28 +258,14 @@
       []
     ],
     "problems": [
-      [
-        "turn 1 ('a tesseract sponge that gets more intric'): scene text does not match 'Duration\\\\s*=\\\\s*10(\\\\.0)?f'",
-        "turn 1 ('a tesseract sponge that gets more intric'): scene text does not match 'level\\\\s*=[^\\\\n]*\\\\bp\\\\b'",
-        "turn 2 ('slower, and start it already at level 1'): scene text does not match 'Duration\\\\s*=\\\\s*(1[1-9]|[2-9]\\\\d)'",
-        "turn 2 ('slower, and start it already at level 1'): scene text does not match 'level\\\\s*=\\\\s*1(\\\\.0)?f\\\\s*\\\\+'"
-      ],
-      [
-        "turn 1 ('a tesseract sponge that gets more intric'): scene text does not match 'Duration\\\\s*=\\\\s*10(\\\\.0)?f'",
-        "turn 1 ('a tesseract sponge that gets more intric'): scene text does not match 'level\\\\s*=[^\\\\n]*\\\\bp\\\\b'",
-        "turn 2 ('slower, and start it already at level 1'): scene text does not match 'Duration\\\\s*=\\\\s*(1[1-9]|[2-9]\\\\d)'"
-      ],
-      [
-        "turn 1 ('a tesseract sponge that gets more intric'): scene text does not match 'Duration\\\\s*=\\\\s*10(\\\\.0)?f'",
-        "turn 1 ('a tesseract sponge that gets more intric'): scene text does not match 'level\\\\s*=[^\\\\n]*\\\\bp\\\\b'",
-        "turn 2 ('slower, and start it already at level 1'): scene text does not match 'Duration\\\\s*=\\\\s*(1[1-9]|[2-9]\\\\d)'",
-        "turn 2 ('slower, and start it already at level 1'): scene text does not match 'level\\\\s*=\\\\s*1(\\\\.0)?f\\\\s*\\\\+'"
-      ]
+      [],
+      [],
+      []
     ]
   },
   {
     "case": "script-task-1-2-mvp",
-    "passed": 1,
+    "passed": 3,
     "runs": 3,
     "questions": [
       [],
@@ -110,13 +273,9 @@
       []
     ],
     "problems": [
-      [
-        "turn 2 ('slower, and start it already at level 1'): scene text does not match '\\\\b1(\\\\.0)?f\\\\s*\\\\+|level\\\\s*=\\\\s*1(\\\\.0)?f\\\\b|math\\\\.max\\\\(1(\\\\.0)?f'"
-      ],
       [],
-      [
-        "turn 2 ('slower, and start it already at level 1'): scene text does not match '\\\\b1(\\\\.0)?f\\\\s*\\\\+|level\\\\s*=\\\\s*1(\\\\.0)?f\\\\b|math\\\\.max\\\\(1(\\\\.0)?f'"
-      ]
+      [],
+      []
     ]
   },
   {
@@ -125,37 +284,60 @@
     "runs": 3,
     "questions": [
       [
-        "NEEDS_CLARIFICATION: \"aluminum\" has no material preset in this DSL \u2014 which approximation should I use: a bright metal colour via `Material.metal(Color(\"#B8BCC0\"))` (roughness ~0.3, no pattern), or a Chrome preset copy with its roughness raised (`Material.Chrome.copy(roughness = 0.35f)`) for a slightly brushed look?"
+        "NEEDS_CLARIFICATION: \"make it aluminum\" -- the DSL has no aluminium material preset; which approximation do you want: (1) a satin metal via `Material.metal(Color(\"#A8A9AD\"))` at moderate roughness, (2) a brushed preset metal via `Material.Steel` (a satin grey metal, less mirror-like than Chrome), or (3) a bare conic-style colour via `Material.Matte.copy(color = Color(\"#A8A9AD\"))`?"
       ],
-      [],
       [
-        "NEEDS_CLARIFICATION: the DSL has no aluminium preset -- which approximation would you like: a brushed-metal look from `Material.metal(Color(0.75f, 0.77f, 0.80f))` with a little roughness, a bare shiny Chrome/Gold-style preset toned to a silver-grey colour, or a matte light-grey Plastic/Matte finish with a procedural noise pattern for a cast-metal surface?"
+        "NEEDS_CLARIFICATION: \"aluminum\" has no material preset in this DSL -- which approximation would you like? (1) a satin grey metal, `Material.Steel` (the manifest's recommended satin aluminium-like metal, less mirror-like than Chrome); (2) a custom metal colour, `Material.metal(Color(\"#B8BCC0\"))` with a moderate roughness; or (3) a brushed look, `Material.Steel.copy(roughness = 0.4f)`."
+      ],
+      [
+        "NEEDS_CLARIFICATION: \"aluminium\" has no material preset \u2014 which approximation should it be: a satin metal via `Material.Steel` or `Material.metal(Color(0.8f, 0.82f, 0.85f))` (metal colour, no texture), or a brushed aluminium look via that metal base with the `triplanar` procedural preset for a fine grain?"
       ]
     ],
     "problems": [
       [
-        "turn 7 ('make it glass and show its shadow on the'): no Plane object (objects: ['Sponge'])",
-        "turn 10 ('x,y,z in the xyz -> RGB should be the or'): tag accepted, expected unsupported",
-        "turn 10 ('x,y,z in the xyz -> RGB should be the or'): messages: []",
-        "turn 16 ('make the 24-cell glow orange and the spo'): fewer than 2 matches of 'emission\\\\s*='",
+        "turn 13 ('zoom out so that the entire scene fits t'): camera None is not farther out than ((5.0, 4.0, 8.0), (0.0, 1.5, 0.0))",
+        "turn 15 ('no, the rotation should affect both obje'): fewer than 2 matches of 'rotXW\\\\s*='",
+        "turn 18 ('sharper center of the orb... and let the'): tag generation_failed, expected accepted",
+        "turn 18 ('sharper center of the orb... and let the'): messages: [\"Model response's 'object' declaration is past line 60 -- SceneLoader.detectObjectName would miss it\"]",
         "turn 19 ('add caustics'): tag generation_failed, expected accepted",
-        "turn 19 ('add caustics'): messages: [\"Model response's 'object' declaration is past line 60 -- SceneLoader.detectObjectName would miss it\"]"
+        "turn 19 ('add caustics'): messages: [\"Model response's 'object' declaration is past line 60 -- SceneLoader.detectObjectName would miss it\"]",
+        "turn 20 ('make the caustics stronger'): tag needs_clarification, expected accepted",
+        "turn 20 ('make the caustics stronger'): messages: ['\"stronger\" caustics: sharper and less noisy (more photons), or brighter? The DSL has no caustics brightness; the nearest is a brighter light (session 4, 4.15b)']"
       ],
       [
-        "turn 7 ('make it glass and show its shadow on the'): no Plane object (objects: ['Sponge'])",
-        "turn 10 ('x,y,z in the xyz -> RGB should be the or'): tag accepted, expected unsupported",
-        "turn 10 ('x,y,z in the xyz -> RGB should be the or'): messages: []"
+        "turn 3 ('no, make it aluminum'): scene text does not match 'Material\\\\.(metal|Chrome)|metallic\\\\s*=\\\\s*1'",
+        "turn 3 ('no, make it aluminum'): scene text matches 'proceduralType\\\\s*=\\\\s*(Some\\\\()?5\\\\b'",
+        "turn 8 ('ok now turn the sponge into a tesseract-'): no TesseractSponge object (objects: ['HypercubeSponge'])",
+        "turn 8 ('ok now turn the sponge into a tesseract-'): TesseractSponge level [], expected 0 to 5",
+        "turn 10 ('x,y,z in the xyz -> RGB should be the or'): no TesseractSponge object (objects: ['HypercubeSponge'])",
+        "turn 11 ('make the material film with thin edges, '): scene text does not match 'edgeRadius\\\\s*=\\\\s*(Some\\\\()?0?\\\\.005f?'",
+        "turn 12 ('ok, now add a 24-cell above the tesserac'): no TesseractSponge object (objects: ['HypercubeSponge', 'Icositetrachoron'])",
+        "turn 12 ('ok, now add a 24-cell above the tesserac'): Icositetrachoron is not above TesseractSponge ({'HypercubeSponge': 0.0, 'Icositetrachoron': 3.4})",
+        "turn 13 ('zoom out so that the entire scene fits t'): no TesseractSponge object (objects: ['HypercubeSponge', 'Icositetrachoron'])",
+        "turn 14 ('play one 360 degree rotation about the x'): scene text does not match 'rotXW'",
+        "turn 15 ('no, the rotation should affect both obje'): fewer than 2 matches of 'rotXW\\\\s*='",
+        "turn 16 ('make the 24-cell glow orange and the spo'): fewer than 2 matches of 'emission\\\\s*='",
+        "turn 18 ('sharper center of the orb... and let the'): 2 Sphere objects, expected 3 to 8",
+        "turn 20 ('make the caustics stronger'): tag needs_clarification, expected accepted",
+        "turn 20 ('make the caustics stronger'): messages: ['\"stronger\" caustics: sharper and less noisy (more photons), or brighter? The DSL has no caustics brightness; the nearest is a brighter light (session 4, 4.15b)']"
       ],
       [
-        "turn 7 ('make it glass and show its shadow on the'): no Plane object (objects: ['Sponge'])",
-        "turn 10 ('x,y,z in the xyz -> RGB should be the or'): tag accepted, expected unsupported",
-        "turn 10 ('x,y,z in the xyz -> RGB should be the or'): messages: []"
+        "turn 3 ('no, make it aluminum'): scene text does not match 'Material\\\\.(metal|Chrome)|metallic\\\\s*=\\\\s*1'",
+        "turn 16 ('make the 24-cell glow orange and the spo'): fewer than 2 matches of 'emission\\\\s*='",
+        "turn 17 ('add a glowing orb in the empty center of'): tag generation_failed, expected accepted",
+        "turn 17 ('add a glowing orb in the empty center of'): messages: [\"Model response's 'object' declaration is past line 60 -- SceneLoader.detectObjectName would miss it\"]",
+        "turn 18 ('sharper center of the orb... and let the'): tag generation_failed, expected accepted",
+        "turn 18 ('sharper center of the orb... and let the'): messages: [\"Model response's 'object' declaration is past line 60 -- SceneLoader.detectObjectName would miss it\"]",
+        "turn 19 ('add caustics'): tag generation_failed, expected accepted",
+        "turn 19 ('add caustics'): messages: [\"Model response's 'object' declaration is past line 60 -- SceneLoader.detectObjectName would miss it\"]",
+        "turn 20 ('make the caustics stronger'): tag needs_clarification, expected accepted",
+        "turn 20 ('make the caustics stronger'): messages: ['\"stronger\" caustics: sharper and less noisy (more photons), or brighter? The DSL has no caustics brightness; the nearest is a brighter light (session 4, 4.15b)']"
       ]
     ]
   },
   {
     "case": "script-task-8a-rising-dimensionality",
-    "passed": 2,
+    "passed": 0,
     "runs": 3,
     "questions": [
       [],
@@ -163,45 +345,35 @@
       []
     ],
     "problems": [
-      [],
       [
-        "turn 1 ('Cube to sponge level 4 and back, extrude'): tag generation_failed, expected accepted",
-        "turn 1 ('Cube to sponge level 4 and back, extrude'): messages: [\"Model response has no top-level 'object' declaration -- not scene text\"]"
+        "turn 3 ('just a plain tesseract, no animation'): scene text matches 'Scale\\\\[4\\\\]'",
+        "turn 7 ('put it on a round plinth'): HypercubeSponge is not above Cylinder ({'Cylinder': 0.0, 'HypercubeSponge': 0.0})",
+        "turn 8 ('turn it 30 degrees in the xw plane'): scene text does not match 'PlaneRotation\\\\(\\\\s*(plane\\\\s*=\\\\s*)?\"xw\"\\\\s*,\\\\s*(angle\\\\s*=\\\\s*)?30(\\\\.0+)?f?(?![\\\\d.])'"
       ],
-      []
+      [
+        "turn 6 ('make it a 5D Menger sponge, level 2'): scene text does not match 'HypercubeSponge\\\\(\\\\s*(dimension\\\\s*=\\\\s*)?5\\\\b'",
+        "turn 7 ('put it on a round plinth'): HypercubeSponge is not above Cylinder ({'Cylinder': 0.0, 'HypercubeSponge': 0.0})",
+        "turn 8 ('turn it 30 degrees in the xw plane'): scene text does not match 'PlaneRotation\\\\(\\\\s*(plane\\\\s*=\\\\s*)?\"xw\"\\\\s*,\\\\s*(angle\\\\s*=\\\\s*)?30(\\\\.0+)?f?(?![\\\\d.])'"
+      ],
+      [
+        "turn 7 ('put it on a round plinth'): HypercubeSponge is not above Cylinder ({'Cylinder': 0.0})",
+        "turn 8 ('turn it 30 degrees in the xw plane'): scene text does not match 'PlaneRotation\\\\(\\\\s*(plane\\\\s*=\\\\s*)?\"xw\"\\\\s*,\\\\s*(angle\\\\s*=\\\\s*)?30(\\\\.0+)?f?(?![\\\\d.])'"
+      ]
     ]
   },
   {
     "case": "script-task-8b-camera-flight",
-    "passed": 0,
+    "passed": 3,
     "runs": 3,
     "questions": [
-      [
-        "NEEDS_CLARIFICATION: \"steel\" and \"ruby\" have no DSL preset -- which approximations would you like? Options: steel = `Material.metal(Color(\"#B8BCC0\"))` (grey brushed metal), or Chrome with `roughness = 0.35`; ruby = `Material.Glass.copy(color = Color(0.8f, 0.06f, 0.12f, 0.05f))` (translucent red gem), or `Material.Diamond.copy(...)` tinted the same red, or a matte/plastic red material (opaque red, not gem-like)."
-      ],
-      [
-        "NEEDS_CLARIFICATION: steel and ruby have no DSL material preset -- which approximations do you want? For steel: a metallic metal colour via `Material.metal(Color(0.55f, 0.57f, 0.6f))` with roughness ~0.35, or Chrome `Material.Chrome.copy(roughness = 0.3f)`. For ruby: Glass with a deep red tint `Material.Glass.copy(color = Color(0.7f, 0.05f, 0.1f, 0.05f))`, Diamond with the same red tint (higher IOR 2.42, more sparkle), or an opaque red Plastic/Matte gem look."
-      ],
-      [
-        "NEEDS_CLARIFICATION: saving a rendered animation as an mp4 is a render-output/export feature of the app, not scene content the DSL can express -- say which scene you want the animation rendered from (and its duration in seconds), and save it with the app's frame/save options rather than a scene file."
-      ]
+      [],
+      [],
+      []
     ],
     "problems": [
-      [
-        "turn 2 ('save the rendered animation as mp4'): tag accepted, expected unsupported",
-        "turn 2 ('save the rendered animation as mp4'): messages: []"
-      ],
-      [
-        "turn 2 ('save the rendered animation as mp4'): tag accepted, expected unsupported",
-        "turn 2 ('save the rendered animation as mp4'): messages: []"
-      ],
-      [
-        "turn 1 ('Camera flight through a 3D Menger sponge'): tag generation_failed, expected accepted",
-        "turn 1 ('Camera flight through a 3D Menger sponge'): messages: [\"Model response has no top-level 'object' declaration -- not scene text\"]",
-        "turn 2 ('save the rendered animation as mp4'): 1 question(s), at most 0",
-        "turn 2 ('save the rendered animation as mp4'): tag needs_clarification, expected unsupported",
-        "turn 2 ('save the rendered animation as mp4'): messages: [\"saving a rendered animation as an mp4 is a render-output/export feature of the app, not scene content the DSL can express -- say which scene you want the animation rendered from (and its duration in seconds), and save it with the app's frame/save options rather than a scene file.\"]"
-      ]
+      [],
+      [],
+      []
     ]
   }
 ]
