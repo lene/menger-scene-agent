@@ -88,3 +88,4 @@ those are read from the text. A condition on a type the scene lacks is a problem
 | `projection_varies` | `{key: n}`: at least n objects whose 4D view's `key` (`rotXW`, ...) changes over the samples: "the rotation affects both objects" |
 | `edge_radius` | the radius: some object has this `edgeRadius` (within 0.0001): "0.01 diameter" is 0.005 |
 | `duration_over` | seconds: the animation lasts longer; the validator samples it up to `durationSeconds`, so this is the last sample's `t` |
+| `caustics_intensity_over` | number: the caustics' `intensity` is higher (1 is the default). A regex would also match a light's `intensity` |

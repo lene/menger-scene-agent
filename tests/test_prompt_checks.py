@@ -130,7 +130,13 @@ def test_a_placement_next_to_another_object_without_a_side_asks():
 def test_stronger_caustics_ask_what_stronger_means():
     # Session 4, 4.15b: "make the caustics stronger" was declined instead of asked.
     for prompt in ("make the caustics stronger", "more intense caustics please", "weaker caustics"):
-        assert "sharper and less noisy" in caustics_strength_question(prompt), prompt
+        question = caustics_strength_question(prompt)
+        assert "sharper and less noisy" in question, prompt
+        # The DSL has had a brightness since menger#66; the question denied it until 2026-12-20.
+        assert "brighter (a higher Caustics.intensity)" in question, prompt
+        assert "no caustics brightness" not in question, prompt
+    caustics = next(c for c in _MANIFEST["sceneComposition"] if c["name"] == "Caustics")
+    assert "intensity" in [f["name"] for f in caustics["fields"]]
     for prompt in ("make the caustics sharper", "more caustics photons", "brighter caustics",
                    "less noisy caustics", "make the light stronger", "add caustics"):
         assert caustics_strength_question(prompt) is None, prompt

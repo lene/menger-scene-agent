@@ -35,6 +35,9 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Changed
 
+- "Stronger caustics" still gets one question, sharper or brighter, but it no longer claims the DSL
+  has no caustics brightness: the second option is a higher `Caustics.intensity` (menger#66,
+  menger-scene-agent#57).
 - **The agent teaches the dimension ladder's vocabulary** (menger-scene-agent#67, grid cell G11 of
   menger-toplevel#98). The generation rules cover `Hypercube(N)` (a "penteract" is `Hypercube(5)`
   and is no longer asked about), `HypercubeSponge` with its level cap per dimension (N=4: 3, N=5: 2,

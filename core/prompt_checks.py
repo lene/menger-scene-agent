@@ -119,8 +119,8 @@ def caustics_strength_question(prompt: str) -> Optional[str]:
     if not (_CAUSTICS.search(prompt) and _STRONGER.search(prompt)) or _CAUSTICS_SAID.search(prompt):
         return None
     return (
-        "\"stronger\" caustics: sharper and less noisy (more photons), or brighter? The DSL has "
-        "no caustics brightness; the nearest is a brighter light (session 4, 4.15b)"
+        "\"stronger\" caustics: sharper and less noisy (more photons), or brighter (a higher "
+        "Caustics.intensity)?"
     )
 
 

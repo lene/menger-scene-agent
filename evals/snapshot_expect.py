@@ -34,6 +34,7 @@ _PROJECTION_PLANES = {"rotXW": "xw", "rotYW": "yw", "rotZW": "zw"}
 SNAPSHOT_KEYS = (
     "dimensions", "plane_rotations", "scale_neutral", "scale_varies_on", "rises_from",
     "silvery_metal", "projection_varies", "edge_radius", "duration_over",
+    "caustics_intensity_over",
 )
 
 Series = List[dict]  # one object's snapshot dict at each checked time
@@ -185,6 +186,14 @@ def _duration_problems(seconds: float, snapshots: Sequence[dict]) -> List[str]:
         f"the scene lasts {last:g} s, expected more than {seconds:g}"]
 
 
+def _caustics_intensity_problems(minimum: float, snapshots: Sequence[dict]) -> List[str]:
+    """Some checked time has caustics brighter than `minimum` (1 is the DSL's default)."""
+    found = [(s.get("caustics") or {}).get("intensity") for s in snapshots]
+    if any(v is not None and v > minimum + VALUE_TOLERANCE for v in found):
+        return []
+    return [f"caustics intensity {sorted({str(v) for v in found})}, expected more than {minimum:g}"]
+
+
 # The first argument is the key's value as the case file has it (JSON: its shape differs per key).
 _OBJECT_CHECKS: Dict[str, Callable[[Any, Sequence[Series]], List[str]]] = {
     "dimensions": _dimension_problems,
@@ -210,4 +219,6 @@ def snapshot_problems(expect: dict, snapshots: Sequence[dict]) -> List[str]:
     found = [p for key in keys if key in _OBJECT_CHECKS for p in _OBJECT_CHECKS[key](expect[key], series)]
     if "duration_over" in expect:
         found += _duration_problems(expect["duration_over"], snapshots)
+    if "caustics_intensity_over" in expect:
+        found += _caustics_intensity_problems(expect["caustics_intensity_over"], snapshots)
     return found

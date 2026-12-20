@@ -37,6 +37,20 @@ def problems(scene_name: str, expect: dict) -> list:
                           snapshots=_last_snapshots([fixture["validator"]]))
 
 
+def test_brighter_caustics_are_read_from_the_caustics_not_from_a_light():
+    # A regex on `intensity =` matches any light's; only the snapshot says which one it is.
+    expect = expect_of(SCRIPT, "task-3-4-build-up", 20)
+    key = {"caustics_intensity_over": expect["caustics_intensity_over"]}
+    light = {"dslType": "Directional", "intensity": 3.0}
+
+    def snapshot(caustics):
+        return [{"t": 0.0, "objects": [], "lights": [light], "caustics": caustics}]
+
+    assert snapshot_problems(key, snapshot({"intensity": 2.5})) == []
+    assert snapshot_problems(key, snapshot({"intensity": 1.0})) != []
+    assert snapshot_problems(key, snapshot(None)) != []
+
+
 RISING = "task-8a-rising-dimensionality"
 CORRECT = [
     ("penteract_xv45_vals", CASES, "ladder-plane-rotation", 1),

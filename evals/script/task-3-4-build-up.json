@@ -62,7 +62,7 @@
      "expect": {"questions_at_most": 0, "object_count": {"Sphere": [3, 8]}}},
     {"prompt": "add caustics",
      "expect": {"questions_at_most": 0, "contains": ["caustics\\s*=\\s*Some"]}},
-    {"prompt": "make the caustics stronger",
-     "expect": {"questions_at_most": 0, "changed": ["caustics\\s*=[\\s\\S]{0,200}?\\)\\)?"]}}
+    {"prompt": "make the caustics stronger", "answer": "brighter",
+     "expect": {"questions_at_most": 0, "caustics_intensity_over": 1}}
   ]
 }
