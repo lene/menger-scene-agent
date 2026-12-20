@@ -35,6 +35,10 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Changed
 
+- A reply the agent cannot use (a broken code fence, no scene, an `object` past line 60) gets one
+  retry that tells the model what was wrong; it used to end the turn as `generation_failed`
+  (menger-scene-agent#57: five turns of the DeepSeek run of 2026-12-11). A turn is now up to seven
+  model calls.
 - "Stronger caustics" still gets one question, sharper or brighter, but it no longer claims the DSL
   has no caustics brightness: the second option is a higher `Caustics.intensity` (menger#66,
   menger-scene-agent#57).

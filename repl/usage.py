@@ -6,8 +6,9 @@ The total and the ceiling live on the session's `RecordingModelAdapter`; an adap
 included: the ceiling guards against a runaway session, and it must hold whether or not the
 provider's prompt cache is working.
 
-The ceiling is checked before each turn and each `/ask`, not before each call: a turn is up to six
-model calls, so one turn can overshoot it by up to six calls' input (about 6 x 60,000 tokens)."""
+The ceiling is checked before each turn and each `/ask`, not before each call: a turn is up to
+seven model calls, so one turn can overshoot it by up to seven calls' input (about 7 x 60,000
+tokens)."""
 
 from __future__ import annotations
 

@@ -130,7 +130,7 @@ Optional: `MENGER_AGENT_SESSIONS_DIR` (default `./sessions`).
 ### Model-call limits and cost
 
 The system prompt (rules, DSL manifest, the whole example corpus) is about 213,000 characters and
-goes out with up to five of a turn's six model calls. It is built once for generation and `/ask`,
+goes out with up to six of a turn's seven model calls. It is built once for generation and `/ask`,
 the manifest compact, and never varies within a session, so the providers' prompt caches apply:
 Anthropic gets it as one block marked `cache_control: ephemeral`; OpenAI-compatible providers and
 Gemini cache a repeated prefix automatically. Nothing is dropped from it or filtered by relevance.
@@ -138,7 +138,7 @@ Gemini cache a repeated prefix automatically. Nothing is dropped from it or filt
 | Env var | Default | Meaning |
 |---|---|---|
 | `MENGER_AGENT_MODEL_TIMEOUT_SECONDS` | `300` | How long one model call may take, passed to every provider's SDK client. A call over it ends as a `generation_timeout`. Must be a positive number. |
-| `MENGER_AGENT_SESSION_INPUT_TOKENS` | `20000000` | Ceiling on the input tokens a session may use, cached tokens included (the ceiling must hold whether or not the cache works). When the session total has reached it, the next turn or `/ask` is refused before any model call, with a message naming the total and this variable. It is checked before each turn, not each call, and a turn is up to six calls, so one turn can overshoot it by up to six calls' input (about 360,000 tokens). A resumed session counts what its earlier runs used. Must be a positive integer. |
+| `MENGER_AGENT_SESSION_INPUT_TOKENS` | `20000000` | Ceiling on the input tokens a session may use, cached tokens included (the ceiling must hold whether or not the cache works). When the session total has reached it, the next turn or `/ask` is refused before any model call, with a message naming the total and this variable. It is checked before each turn, not each call, and a turn is up to seven calls, so one turn can overshoot it by up to seven calls' input (about 420,000 tokens). A resumed session counts what its earlier runs used. Must be a positive integer. |
 
 Both defaults were decided by the user on 2026-12-11 (300 s, 20M).
 

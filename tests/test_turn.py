@@ -1979,6 +1979,39 @@ def test_a_second_question_after_an_answer_gets_one_round_that_composes(tmp_path
     assert "the user has already answered" in adapter.requests[1].user_prompt
 
 
+def test_an_unusable_reply_gets_one_retry_that_names_the_problem(tmp_path, monkeypatch):
+    # msa#57, DeepSeek 2026-12-11: five turns died on a broken fence or an `object` past line 60.
+    _ok_validator(monkeypatch)
+    adapter = _SequencedModelAdapter(
+        ["```scala\npackage examples.dsl\n", CLEAN_SCENE_TEXT, CLEAN_SCENE_TEXT]
+    )
+    stages: List[str] = []
+    result = run_turn("a sphere", None, VALID_MANIFEST, VALID_CORPUS, adapter,
+                      _make_store(tmp_path), _SCRIPT_PATH, on_stage=stages.append)
+    assert result.tag == "accepted"
+    retry = adapter.requests[1].user_prompt
+    assert "a sphere" in retry and "malformed code fencing" in retry
+    assert stages[:2] == ["generating", "repairing (unusable reply)"]
+
+
+def test_a_second_unusable_reply_fails_the_turn(tmp_path, monkeypatch):
+    _refuse_validate_scene(monkeypatch)
+    adapter = _SequencedModelAdapter(["```scala\nbroken", "```scala\nbroken again"])
+    result = run_turn("a sphere", None, VALID_MANIFEST, VALID_CORPUS, adapter,
+                      _make_store(tmp_path), _SCRIPT_PATH)
+    assert result.tag == "generation_failed"
+    assert len(adapter.requests) == 2
+
+
+def test_a_failed_model_call_is_not_retried(tmp_path, monkeypatch):
+    _refuse_validate_scene(monkeypatch)
+    adapter = _SequencedModelAdapter([ModelError(kind="call_failed", message="down")])
+    result = run_turn("a sphere", None, VALID_MANIFEST, VALID_CORPUS, adapter,
+                      _make_store(tmp_path), _SCRIPT_PATH)
+    assert result.tag == "generation_failed"
+    assert len(adapter.requests) == 1
+
+
 def test_a_question_on_a_fresh_request_is_returned_as_is(tmp_path, monkeypatch):
     _ok_validator(monkeypatch)
     adapter = _SequencedModelAdapter(["NEEDS_CLARIFICATION: which axis?"])

@@ -432,6 +432,17 @@ def run_turn(
             "already answered. Do not ask a second time: compose the scene now with the nearest "
             "reading of the request and the answer, and state the assumption in the doc comment."
         )
+    if (repair_rounds > 0 and isinstance(generation_result, GenerationError)
+            and generation_result.kind == "invalid_model_output"):
+        # msa#57: a broken code fence or an `object` past line 60 ended the turn at once.
+        # ponytail: the kind also covers a truncated or blocked reply, where the retry rarely
+        # helps and costs one call; give those their own kind if they turn up in practice.
+        _emit("repairing (unusable reply)")
+        generation_result = _derive(
+            f"{model_prompt}\n\nYour previous reply could not be used: "
+            f"{generation_result.message}. Reply with exactly one complete scene file in one "
+            "```scala block, its comments before the `object` line kept short."
+        )
 
     if isinstance(generation_result, GenerationError):
         # Not one of the frozen I/O & Edge-Case Matrix's five rows, but a real precondition

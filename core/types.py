@@ -231,6 +231,7 @@ StageName = Literal[
     "repairing (compile errors)",
     "repairing (lint findings)",
     "repairing (asked again)",
+    "repairing (unusable reply)",
     "reading back",
 ]
 

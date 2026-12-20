@@ -1,7 +1,7 @@
 """The one system-prompt builder (msa#35): generation and consult both ground the model in the
 same manifest and corpus, so both build their prompt here and only their rules text differs.
 
-The prompt is about 213k characters and resent on up to five of a turn's six calls, so it is
+The prompt is about 213k characters and resent on up to six of a turn's seven calls, so it is
 kept compact (the manifest without indentation) and never varies within a session: everything
 that varies per call -- the request, the prior scene, the window state -- is in the user message.
 A byte-identical prefix is what lets a provider's prompt cache apply."""
