@@ -21,8 +21,9 @@ All notable changes to this project are documented in this file. The format is b
   included) refuses the next turn before any model call once the session has used that many.
   The ceiling is checked before each turn and `/ask`, so one turn (up to six calls) can overshoot
   it. The Anthropic and OpenAI SDKs retry a timed-out call twice, so a call can take about three
-  times the timeout; Anthropic's cache lasts 5 minutes. What caching saves is not measured yet: that needs a
-  paid session.
+  times the timeout; Anthropic's cache lasts 5 minutes. Measured on DeepSeek (368 live eval calls,
+  2026-12-11), 97.5 % of the input tokens came from the cache. A test holds the prompt to a budget of
+  240,000 characters (`SYSTEM_PROMPT_BUDGET_CHARS`); it has 216,159.
 - The REPL tells a cold first frame from an unresponsive window (menger-scene-agent#64). While the
   window is still drawing its first frame (a cold OptiX start takes a minute), a reload prints
   "Render window: still rendering its first frame ..." instead of "has not confirmed the reload",

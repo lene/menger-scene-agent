@@ -29,6 +29,7 @@ then CLAUDE.md said "Hooks enforce this" and pointed here, but neither existed.
 | CI installs exactly the locked set | review 2026-10-14 (msa#40) | `uv sync --locked` in every CI job | ✅ |
 | Supported Pythons work | `requires-python >= 3.10` | CI `python-versions` matrix (3.10, 3.11) + `test` (3.12) | ✅ |
 | Suite scripts, manifest and hook agree | workspace standards | `parity` suite: `check-suite-parity.sh` | ✅ |
+| The system prompt does not grow unnoticed | review 2026-10-14 (msa#35) | `unit` suite: `tests/test_system_prompt.py` vs `SYSTEM_PROMPT_BUDGET_CHARS` | ✅ |
 | Model-output quality does not regress | review 2026-10-14 (msa#30) | none yet | ❌ msa#30 |
 
 ## Security

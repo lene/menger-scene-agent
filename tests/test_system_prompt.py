@@ -5,12 +5,15 @@ precondition for the providers' automatic prefix caching)."""
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 from core.consult import answer_consult
 from core.generation import generate, revise
-from core.system_prompt import build_system_prompt
+from core.system_prompt import SYSTEM_PROMPT_BUDGET_CHARS, build_system_prompt
 from core.types import EXPECTED_MANIFEST_SCHEMA_VERSION
 from tests.fakes import FakeModelAdapter
+
+ROOT = Path(__file__).resolve().parent.parent
 
 MANIFEST = {
     "schemaVersion": EXPECTED_MANIFEST_SCHEMA_VERSION,
@@ -62,6 +65,23 @@ def test_the_rules_come_first_and_the_rest_is_the_same_for_any_rules():
     two = build_system_prompt("TWO RULES\n", MANIFEST, CORPUS)
 
     assert _tail_after_rules(one, "ONE\n") == _tail_after_rules(two, "TWO RULES\n")
+
+
+def test_the_generation_prompt_stays_within_its_budget():
+    # msa#35: the manifest grew 2.5x in six weeks and nothing noticed.
+    manifest = json.loads((ROOT / "reference" / "dsl-manifest.json").read_text(encoding="utf-8"))
+    corpus = json.loads((ROOT / "reference" / "dsl-corpus.json").read_text(encoding="utf-8"))
+    adapter = FakeModelAdapter(result=SCENE)
+    generate("a sphere", manifest, corpus, adapter)  # the real rules, as the model gets them
+    size = len(adapter.last_request.system_prompt)
+
+    without_corpus = len(build_system_prompt("", manifest, {"scenes": []}))
+    without_rules = len(build_system_prompt("", manifest, corpus))
+    assert size <= SYSTEM_PROMPT_BUDGET_CHARS, (
+        f"system prompt {size} characters, budget {SYSTEM_PROMPT_BUDGET_CHARS}: "
+        f"rules {size - without_rules}, manifest {without_corpus}, "
+        f"corpus {without_rules - without_corpus}. Shorten it, or raise the budget on purpose."
+    )
 
 
 def test_every_call_of_one_generation_turn_sends_the_identical_system_prompt():

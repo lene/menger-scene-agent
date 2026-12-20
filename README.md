@@ -129,11 +129,14 @@ Optional: `MENGER_AGENT_SESSIONS_DIR` (default `./sessions`).
 
 ### Model-call limits and cost
 
-The system prompt (rules, DSL manifest, the whole example corpus) is about 213,000 characters and
+The system prompt (rules, DSL manifest, the whole example corpus) is about 216,000 characters and
 goes out with up to six of a turn's seven model calls. It is built once for generation and `/ask`,
 the manifest compact, and never varies within a session, so the providers' prompt caches apply:
 Anthropic gets it as one block marked `cache_control: ephemeral`; OpenAI-compatible providers and
-Gemini cache a repeated prefix automatically. Nothing is dropped from it or filtered by relevance.
+Gemini cache a repeated prefix automatically. Nothing is dropped from it or filtered by relevance:
+a prompt that differs per request would lose the cache. Measured on DeepSeek (368 calls of the live
+evals, 2026-12-11): 12,888,513 of 13,216,912 input tokens came from the cache, 97.5 %. A test fails
+when the prompt passes `SYSTEM_PROMPT_BUDGET_CHARS` (240,000, `core/system_prompt.py`).
 
 | Env var | Default | Meaning |
 |---|---|---|
