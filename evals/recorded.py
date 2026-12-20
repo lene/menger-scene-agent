@@ -165,9 +165,11 @@ def _scene_problems(
     for name in expect.get("no_objects", []):
         if name in types:
             problems.append(f"a {name} object is still there")
+    # The evaluated scene where there is one: shells made by a helper are one `Sphere(` in the text.
+    counted = [o.get("dslType") for o in snapshots[0].get("objects") or []] if snapshots else types
     for name, (lo, hi) in expect.get("object_count", {}).items():
-        if not lo <= types.count(name) <= hi:
-            problems.append(f"{types.count(name)} {name} objects, expected {lo} to {hi}")
+        if not lo <= counted.count(name) <= hi:
+            problems.append(f"{counted.count(name)} {name} objects, expected {lo} to {hi}")
     for name in expect.get("materials", []):
         if name not in materials:
             problems.append(f"no {name} material (materials: {materials})")

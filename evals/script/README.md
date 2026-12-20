@@ -56,7 +56,7 @@ how it looks, REPL commands) is listed under `manual` and stays for the usabilit
 | `message` | regexes the rejection messages must match (`nearest` for a decline) |
 | `repair_feedback_excludes` | regexes that no repair request's feedback (what the agent tells the model was wrong) may match |
 | `objects` / `no_objects` | object types present / absent |
-| `object_count` | `{type: [min, max]}` |
+| `object_count` | `{type: [min, max]}` (the validator's evaluated objects at the first sample, the text's without snapshots) |
 | `materials`, `lights` | material presets / light types present |
 | `levels` | `{type: [min, max]}`: some object of the type reaches a level in range (the validator's evaluated level, the text's literal without snapshots) |
 | `above` | `[[upper, lower]]`: the first type's y is above the second's (the first type's bottom, `pos` minus half its `size`, is not below the second's top; a `Cylinder`'s top is its higher end cap, `p0`/`p1` over constants and vals, and a plinth with non-constant caps is a problem) |

@@ -51,6 +51,36 @@ def test_brighter_caustics_are_read_from_the_caustics_not_from_a_light():
     assert snapshot_problems(key, snapshot(None)) != []
 
 
+def _extrusion(*scales, first=()):
+    samples = [*first, *({"dslType": "Tesseract", "scale": [1, 1, 1, e]} for e in scales)]
+    return [{"t": float(i), "objects": [o]} for i, o in enumerate(samples)]
+
+
+def test_an_extrusion_that_shows_the_cube_at_scale_0_is_one():
+    # The hand-over the rules ask for: the first sample is a Cube, the Tesseract comes after it.
+    # DeepSeek 2026-12-20: "no Tesseract object", 0/3 on scenes that do exactly this.
+    key = {"scale_varies_on": expect_of(CASES, "ladder-extrusion", 1)["scale_varies_on"]}
+    cube = {"dslType": "Cube"}
+
+    assert snapshot_problems(key, _extrusion(0.5, 1.0, first=[cube])) == []
+    assert snapshot_problems(key, _extrusion(1.0, 1.0, first=[cube])) != []  # a cut, no extrusion
+    assert snapshot_problems(key, _extrusion(first=[cube, cube])) != []
+
+
+def test_shells_made_by_a_helper_are_counted():
+    # DeepSeek 2026-12-20, 4.14: four glow shells from one `Sphere(` in a helper counted as 1.
+    key = {"object_count": expect_of(SCRIPT, "task-3-4-build-up", 18)["object_count"]}
+    scene = "object Glow:\n  def shell(r: Float) = Sphere(size = r)\n  val scene = Scene()\n"
+
+    def found(spheres):
+        snapshots = [{"t": 0.0, "objects": [{"dslType": "Sphere"}] * spheres}]
+        return _turn_problems(key, scene, "accepted", questions=0, snapshots=snapshots)
+
+    assert found(5) == []
+    assert found(1) != []
+    assert found(9) != []
+
+
 RISING = "task-8a-rising-dimensionality"
 CORRECT = [
     ("penteract_xv45_vals", CASES, "ladder-plane-rotation", 1),

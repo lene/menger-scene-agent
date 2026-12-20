@@ -48,7 +48,10 @@ def object_series(snapshots: Sequence[dict]) -> List[Series]:
 
 
 def _of_type(series: Sequence[Series], name: str) -> List[Series]:
-    return [s for s in series if s and s[0].get("dslType") == name]
+    """Each object's samples in which it is a `name`. An object may change its type: the
+    hand-over of an extrusion shows a Cube at scale 0 and the Tesseract after it."""
+    of_type = ([o for o in s if o.get("dslType") == name] for s in series)
+    return [s for s in of_type if s]
 
 
 def object_levels(snapshots: Sequence[dict], name: str) -> List[Optional[float]]:
@@ -133,7 +136,7 @@ def _scale_varies_problems(wanted: Dict[str, int], series: Sequence[Series]) -> 
 def _rises_from_problems(wanted: Dict[str, Sequence[float]],
                          series: Sequence[Series]) -> List[str]:
     """The object starts at a level in range (the first sample) and a later sample is higher: a
-    sponge that "gets more intricate", starting at level 1."""
+    sponge that "gets more intricate" (any start level), or that also starts at level 1."""
     problems = _absent(list(wanted), series)
     for name, (lo, hi) in wanted.items():
         for s in _of_type(series, name):

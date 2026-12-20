@@ -9,9 +9,9 @@
         "objects": ["TesseractSponge"],
         "materials": ["Glass"],
         "dark_background": true,
+        "rises_from": {"TesseractSponge": [0, 5]},
         "contains": [
-          "[Dd]uration\\w*\\s*=\\s*10(\\.0)?f",
-          "level\\s*=[^\\n]*\\b(p|progress|t)\\b"
+          "[Dd]uration\\w*\\s*=\\s*10(\\.0)?f"
         ]
       },
       "validator": [
