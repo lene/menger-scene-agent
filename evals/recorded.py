@@ -8,8 +8,12 @@ lights the scene must have, what its text must say. `run_case` replays it throug
 rounds, readback -- with `ReplayModelAdapter` in place of the model, and each validator call
 answered from the turn's recorded `validator` results (menger's result JSON, snapshots
 included), so the agent's snapshot and budget checks run too (menger#78). A turn without them
-gets the stub's bare "ok". So a change to the agent that breaks a turn the model once got
-right fails here, without a model call or a GPU.
+gets the stub's bare "ok". So a change to how the agent handles these answers (extraction,
+checks, repair, readback) that breaks a turn fails here, without a model call or a GPU.
+
+The responses and validator results are replayed by position, whatever the agent sent: a worse
+prompt or a lost generation rule does not fail a replay. What a case's answer rests on is
+pinned with `prompt_contains`; whether the model still answers well only `--live` tells.
 
 `--live` sends the prompts to the configured provider instead (paid: the user's call), the
 recorded cases and `evals/script/` -- every usability-script request with its conditions, no
@@ -233,8 +237,13 @@ def _repair_feedback_problems(patterns: Sequence[str], prompts: Sequence[str]) -
 def _turn_problems(
     expect: dict, scene: str, tag: str, messages: Sequence[str] = (), questions: int = 0,
     prior: str = "", prompts: Sequence[str] = (), snapshots: Sequence[dict] = (),
+    first_call: str = "",
 ) -> List[str]:
-    problems = []
+    """`prompts` are the user prompts of the turn's model calls, `first_call` everything its
+    first call sent, the system prompt included."""
+    problems = [f"the first model call does not say {pattern!r}"
+                for pattern in expect.get("prompt_contains", [])
+                if not re.search(pattern, first_call)]
     if questions > expect.get("questions_at_most", 1):
         problems.append(f"{questions} question(s), at most {expect.get('questions_at_most', 1)}")
     tags = expect.get("tag", "accepted")
@@ -316,8 +325,11 @@ class _QuestionCounter:
     questions: List[str] = field(default_factory=list)
     responses: List[ModelResult] = field(default_factory=list)
     prompts: List[str] = field(default_factory=list)
+    first_call: str = ""
 
     def complete(self, request: ModelRequest) -> ModelResult:
+        if not self.prompts:
+            self.first_call = f"{request.system_prompt}\n{request.user_prompt}"
         self.prompts.append(request.user_prompt)
         result = self.inner.complete(request)
         self.responses.append(result)
@@ -430,7 +442,8 @@ def run_case(
                 scene = store.current_scene() or ""
                 turn_problems = _turn_problems(turn.get("expect", {}), scene, result.tag,
                                                result.messages, len(adapter.questions), prior or "",
-                                               adapter.prompts, _last_snapshots(tape.entries))
+                                               adapter.prompts, _last_snapshots(tape.entries),
+                                               adapter.first_call)
                 if not replay and not record and live is None and "validator" in turn:
                     turn_problems += _drift(turn["validator"], tape.entries)
                 problems += [f"turn {n} ({prompt[:40]!r}): {p}" for p in turn_problems]

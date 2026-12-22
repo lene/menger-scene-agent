@@ -61,6 +61,27 @@ def test_an_agent_that_rejects_every_scene_fails_every_case(monkeypatch):
         assert not run_case(case, MANIFEST, CORPUS).passed, case["id"]
 
 
+# The cases whose answer rests on one generation rule or prompt hint, pinned by `prompt_contains`.
+_RULE_CASES = [
+    "ladder-hypercube-n", "ladder-hypercube-sponge", "ladder-plane-rotation", "ladder-cylinder",
+    "ladder-extrusion", "luna-answered-material-is-not-asked-again",
+]
+_HINT_CASES = ["ask-where-next-to-is", "colour-by-coordinates-before-the-4d-rotation"]
+
+
+def test_a_replay_fails_when_the_rule_its_answer_rests_on_is_gone(monkeypatch):
+    monkeypatch.setattr(core.generation, "_RULES", "Write a scene.")
+    failed = [c["id"] for c in CASES if not run_case(c, MANIFEST, CORPUS).passed]
+    assert sorted(failed) == sorted(_RULE_CASES)
+
+
+def test_a_replay_fails_when_the_hint_its_answer_rests_on_is_gone(monkeypatch):
+    monkeypatch.setattr(core.turn, "undirected_placement_hint", lambda prompt: None)
+    monkeypatch.setattr(core.turn, "pre_projection_colour_hint", lambda prompt: None)
+    failed = [c["id"] for c in CASES if not run_case(c, MANIFEST, CORPUS).passed]
+    assert sorted(failed) == sorted(_HINT_CASES)
+
+
 def test_live_mode_counts_the_questions_the_model_asks():
     from tests.fakes import FakeModelAdapter
 
@@ -76,7 +97,8 @@ _TURN_KEYS = {"prompt", "answer", "answered", "responses", "expect", "validator"
 _EXPECT_KEYS = {
     "questions_at_most", "tag", "message", "objects", "no_objects", "object_count", "materials",
     "lights", "levels", "above", "contains", "not_contains", "min_count", "changed",
-    "camera_farther", "dark_background", "repair_feedback_excludes", *SNAPSHOT_KEYS,
+    "camera_farther", "dark_background", "repair_feedback_excludes", "prompt_contains",
+    *SNAPSHOT_KEYS,
 }
 
 

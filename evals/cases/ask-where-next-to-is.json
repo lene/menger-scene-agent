@@ -91,6 +91,7 @@
     {
       "prompt": "add a 24-cell next to the sponge",
       "expect": {
+        "prompt_contains": ["asking once which side"],
         "tag": "needs_clarification"
       },
       "validator": [],

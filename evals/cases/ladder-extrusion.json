@@ -9,6 +9,7 @@
         "A tesseract extruded from 0 to 1 along w over six seconds, one unit, matte, two white directional lights from above, dark floor, camera about 5 units out."
       ],
       "expect": {
+        "prompt_contains": ["extruding along the newest axis is the object's `scale`"],
         "objects": ["Tesseract"],
         "contains": ["def scene\\(t: Float\\)"],
         "not_contains": ["wScale"],

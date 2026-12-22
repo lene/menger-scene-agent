@@ -31,8 +31,10 @@ def expect_of(directory: Path, name: str, turn: int) -> dict:
 
 
 def problems(scene_name: str, expect: dict) -> list:
-    """What `run_case` finds wrong with an accepted turn, for a fixture scene."""
+    """What `run_case` finds wrong with an accepted turn, for a fixture scene. No model call is
+    made, so the condition on what the call said does not apply."""
     fixture = SCENES[scene_name]
+    expect = {key: value for key, value in expect.items() if key != "prompt_contains"}
     return _turn_problems(expect, fixture["scene"], "accepted", questions=0,
                           snapshots=_last_snapshots([fixture["validator"]]))
 
