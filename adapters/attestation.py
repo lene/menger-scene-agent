@@ -100,6 +100,13 @@ def _check_fields(document: dict) -> Union[Attestation, AttestationFailure]:
             return AttestationFailure(
                 f"attestation field '{name}' is {document[name]!r}, must be {required!r}"
             )
+    # Optional (the contract's `optionalFields`): only a launcher that has the check attests it.
+    vocabulary = document.get("scene_vocabulary", "on")
+    if vocabulary != "on":
+        return AttestationFailure(
+            f"attestation field 'scene_vocabulary' is {vocabulary!r}, must be 'on': the check of "
+            "the symbols a scene references is only turned off by the sandbox's own tests"
+        )
     if not document["image_digest"].startswith(_DIGEST_PREFIX):
         return AttestationFailure(
             f"attestation field 'image_digest' is {document['image_digest']!r}, "

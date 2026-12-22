@@ -2033,3 +2033,73 @@ def test_an_unrepairable_budget_finding_asks_for_a_level(tmp_path, monkeypatch):
     assert "260112384" in result.messages[0]
     assert "keeps the level you asked for" in result.messages[-1]
     assert "returned the same scene" not in result.messages[-1]
+
+
+# --- What a failed repair leaves behind (sprint 38 close review) ---------------------------------
+
+_BROKEN = ValidationResult(tag="compile_errors", messages=["Not found: Sfere"], findings=[])
+
+
+def _turn_with_repairs(tmp_path, monkeypatch, outcomes, replies):
+    """A second turn whose validator gives `outcomes` in order and whose model gives `replies`."""
+    store = _make_store(tmp_path)
+    prior = "object A:\n  val scene = Scene()\n"
+    store.write_snapshots(store.accept(prior, "first"), _fixture("t4-015")["snapshots"])
+    left = iter(outcomes)
+    monkeypatch.setattr(turn_module, "validate_scene", lambda *a, **kw: next(left))
+    monkeypatch.setattr(turn_module, "semantic_readback", lambda *a, **kw: "a green sponge")
+    adapter = _SequencedModelAdapter(results=replies)
+    return store, run_turn("make the sponge green", prior, _REAL_MANIFEST, VALID_CORPUS, adapter,
+                           store, _SCRIPT_PATH, repair_rounds=2)
+
+
+@pytest.mark.parametrize("error, tag", [
+    (ModelError(kind="call_failed", message="rate limited"), "compile_errors"),
+    (ModelError(kind="timeout", message="no answer in 300 s"), "generation_timeout"),
+])
+def test_a_failed_repair_call_is_reported_with_the_error_it_was_to_fix(
+    tmp_path, monkeypatch, error, tag
+):
+    _, result = _turn_with_repairs(tmp_path, monkeypatch, [_BROKEN], [CLEAN_SCENE_TEXT, error])
+
+    assert result.tag == tag
+    assert any("Not found: Sfere" in m for m in result.messages)
+    assert any(error.message in m for m in result.messages)
+
+
+@pytest.mark.parametrize("reply, tag", [
+    ("UNSUPPORTED: no such object; the nearest is a Sphere", "unsupported"),
+    ("NEEDS_CLARIFICATION: which sphere?", "needs_clarification"),
+])
+def test_the_model_s_own_answer_to_a_repair_request_reaches_the_user(
+    tmp_path, monkeypatch, reply, tag
+):
+    _, result = _turn_with_repairs(tmp_path, monkeypatch, [_BROKEN], [CLEAN_SCENE_TEXT, reply])
+
+    assert result.tag == tag
+    assert any("sphere" in m.lower() for m in result.messages)
+
+
+def _green_with_a_finding():
+    """A valid scene with a scene-check finding: green under a kept procedural."""
+    return ValidationResult(tag="ok", messages=[], findings=[],
+                            snapshots=_fixture("t4-016")["snapshots"], camera_path=[])
+
+
+@pytest.mark.parametrize("second_repair", [
+    "object A:\n  val scene = Scene() // still broken\n",
+    ModelError(kind="call_failed", message="rate limited"),
+])
+def test_a_valid_scene_survives_a_repair_that_breaks_it(tmp_path, monkeypatch, second_repair):
+    valid = "object A:\n  val scene = Scene() // green\n"
+    broken = "object A:\n  val scene = Scene() // broken\n"
+
+    store, result = _turn_with_repairs(
+        tmp_path, monkeypatch, [_green_with_a_finding(), _BROKEN, _BROKEN],
+        [valid, broken, second_repair],
+    )
+
+    assert result.tag == "accepted"
+    assert store.current_scene() == valid
+    assert any("proceduralType 11" in w for w in result.warnings)
+    assert not any("automatic repair changed" in w for w in result.warnings)

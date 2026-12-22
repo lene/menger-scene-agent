@@ -27,9 +27,9 @@ from typing import Dict, List, Optional, Tuple
 from adapters.attestation import Attestation, AttestationFailure, attest_launcher
 from core.vocabulary import DSL_REVISION
 
-# The first menger release with the agent's process contract and DSL manifest 2.0.0 (README:
-# "menger 0.9.1 or later"); 0.9.0 was released prematurely and has neither.
-MIN_MENGER_VERSION = "0.9.1"
+# The first menger release with what the agent reads: DSL manifest 4.2.0, validator result 3.0.0,
+# the launchers' `--attest` and the window's `first_frame` event (README: "menger 0.9.2 or later").
+MIN_MENGER_VERSION = "0.9.2"
 VALIDATOR_IMAGE = "menger-scene-validator:latest"  # run-sandboxed.sh's default
 VERSION_LABEL = "org.opencontainers.image.version"
 DSL_REVISION_LABEL = "menger.dsl-content-revision"

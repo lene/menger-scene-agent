@@ -7,10 +7,27 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+Pairs with menger 0.9.2 (DSL manifest 4.2.0, validator result 3.0.0), which is now the minimum:
+images built from menger 0.9.1 are refused.
+
+### Fixed
+
+- `/export video nan`, `/export video inf` and `/export image nan` ended the REPL with a
+  traceback; they now print the usage. A video longer than menger's 36,000 frames (1500 s) is
+  refused before a container starts.
+- When the call for an automatic repair fails, the turn says so next to the error it was to fix. A
+  timeout is reported as `generation_timeout`, and the model's own question or "unsupported" answer
+  to a repair request reaches the user. All of them were dropped, only the first error was shown.
+- A scene the validator accepted is no longer lost when the repair of a scene-check finding breaks
+  it: the turn falls back to the valid scene and shows the finding as a warning.
+- A launcher that attests `scene_vocabulary: off` is refused, as menger's contract asks.
+- The `openai` provider sends its output limit as `max_completion_tokens`, which `gpt-5` requires.
+  Checked against the request the agent builds, not against the live API.
+
 ### Added
 
 - **Prompt caching, token usage and two limits for model calls** (menger-scene-agent#35). The
-  system prompt (about 246,000 characters, resent on up to five of a turn's six calls) is built by
+  system prompt (about 246,000 characters, resent on up to six of a turn's seven calls) is built by
   one `build_system_prompt` for generation and `/ask`, with the manifest compact: 212,975
   characters, nothing dropped. Anthropic gets it as a `cache_control: ephemeral` block; the
   OpenAI-compatible providers and Gemini get a byte-identical prefix for their automatic caching.
@@ -19,7 +36,7 @@ All notable changes to this project are documented in this file. The format is b
   `MENGER_AGENT_MODEL_TIMEOUT_SECONDS` (default 300 s, decided by the user) is passed to every SDK client, which used to
   keep its own default. `MENGER_AGENT_SESSION_INPUT_TOKENS` (default 20,000,000, decided by the user; cached tokens
   included) refuses the next turn before any model call once the session has used that many.
-  The ceiling is checked before each turn and `/ask`, so one turn (up to six calls) can overshoot
+  The ceiling is checked before each turn and `/ask`, so one turn (up to seven calls) can overshoot
   it. The Anthropic and OpenAI SDKs retry a timed-out call twice, so a call can take about three
   times the timeout; Anthropic's cache lasts 5 minutes. Measured on DeepSeek (368 live eval calls,
   2026-12-11), 97.5 % of the input tokens came from the cache. A test holds the prompt to a budget of
@@ -51,7 +68,9 @@ All notable changes to this project are documented in this file. The format is b
   keep the names, fields, level caps and axes in step with the manifest. Usability task 8a is the
   exam for it, eight rungs from the cube to a rotated sponge on a plinth (`wScale` and the "NOT
   DONE: penteract" it expected are gone), with a recorded twin; five recorded cases, one per new
-  capability, are recorded against the real validator.
+  capability, are recorded against the real validator. The exam is not passed yet: its last live
+  run (DeepSeek, 2026-12-20) passed 0 of 3. Some of the conditions it failed on were too strict and
+  have been corrected; it has not been run again since.
 - A metal preset is named only when the colour matches too (lene/menger-scene-agent#66). Every
   metal preset shares Gold's non-colour values, so `Material.metal(Color(0.75f, 0.76f, 0.78f))`
   was called "Gold" in the repair feedback and the change list; it is now "custom material,

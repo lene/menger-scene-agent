@@ -33,7 +33,7 @@ def _real_validator_port(monkeypatch: pytest.MonkeyPatch) -> None:
 def _sandbox_that_attests(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
     if request.node.get_closest_marker("real_preflight"):
         return
-    labels = {preflight.VERSION_LABEL: "0.9.1", preflight.DSL_REVISION_LABEL: DSL_REVISION,
+    labels = {preflight.VERSION_LABEL: "0.9.2",preflight.DSL_REVISION_LABEL: DSL_REVISION,
               "id": "x"}
     monkeypatch.setattr(preflight, "check_launcher",
                         lambda name, path: preflight.Check(name, True, str(path)))

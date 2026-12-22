@@ -18,7 +18,7 @@ In the workspace architecture docs this is arc42 decision AD-36
 (`../docs/arc42/09-architectural-decisions.md`); the spine's own decisions are cited there as
 SA-AD-n, while this repo's code and docstrings call them plain "AD-n".
 
-Its only coupling to `menger` (0.9.1 or later) is through processes and files — it never
+Its only coupling to `menger` (0.9.2 or later) is through processes and files — it never
 depends on `menger` as a library and never modifies renderer code:
 
 - `menger-app --scene <file.scala> --display <:N> --render-lock-path <path>` — the render window
@@ -204,7 +204,7 @@ uv run menger-scene-agent --session <id>      # resume an existing session (id =
 In the REPL:
 - Plain text -> a generate/revise turn: prints `Turn N: <outcome>`. On acceptance the render window launches (first turn) or reloads in place (later turns, via menger's own file watcher -- the window never flickers or relaunches after the first accepted turn).
 - `/ask <question>` or `/question <question>` -> a consult turn: prose answer grounded in the DSL manifest/corpus and current scene; never edits the scene, never consumes an ordinal.
-- `/retry` -> resends the prompt that most recently failed with a `generation_timeout`. Nothing pending -> reports nothing to retry. Scene changed since the failure (hand edit or another accepted turn) -> resends immediately. Unchanged -> first `/retry` explains nothing has changed and arms a confirmation gate; a second `/retry` (still unchanged) resends. Never auto-retried (PRD FR7).
+- `/retry` -> resends the prompt of the last turn that was not accepted. Nothing pending -> reports nothing to retry. After any outcome but a `generation_timeout` it resends at once. After a timeout: scene changed since the failure (hand edit or another accepted turn) -> resends immediately; unchanged -> first `/retry` explains nothing has changed and arms a confirmation gate, a second `/retry` (still unchanged) resends. Never auto-retried (PRD FR7).
 - `/export image [t]` / `/export video [seconds]` -> renders the accepted scene with menger, in the same container as the window, to `window/export/NNN.png` (at `t`, default 0) or `NNN.mp4` (t from 0 to `seconds`, default the scene's `durationSeconds`, 24 fps). No model call; the log of each export sits next to it as `NNN.log`.
 - The render window's own output (including render errors) goes to `render.stdout.log` / `render.stderr.log` in the session directory; the previous five launches are kept as `render.stderr.1.log` ... `.5.log` -- check there if the window shows nothing or stops responding.
 - Hand-editing: edit the current scene file on disk directly between turns. Each loop iteration checks for such an edit and either promotes it to a new ordinal, reports the lint violation that blocked it, or reports a storage failure.
@@ -233,7 +233,7 @@ so both must be built from a menger whose DSL matches the agent's manifest. A re
 names the menger release it was made with in its release notes.
 
 ```bash
-# 1. menger, at the release the agent's notes name (0.9.1 or later)
+# 1. menger, at the release the agent's notes name (0.9.2 or later)
 git clone https://github.com/lene/menger.git; cd menger; git checkout <menger-version>
 docker/scene-validator/build.sh          # builds menger-scene-validator and menger-render-window
 cd ..
@@ -251,7 +251,7 @@ uv run menger-scene-agent --check
 
 `--check` reports each part and what to do when one does not fit. It checks that both launcher
 scripts exist, are executable and attest a sandbox (the same check runs at every start), and that
-both images they attest exist, were built from menger 0.9.1 or
+both images they attest exist, were built from menger 0.9.2 or
 later, and were built from the DSL in this agent's `reference/dsl-manifest.json`. It exits 0
 when everything fits. The images need the NVIDIA Container Toolkit and a licensed OptiX SDK at
 build time (see `../menger/docker/scene-validator/build.sh`).

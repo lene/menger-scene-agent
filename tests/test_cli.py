@@ -937,7 +937,7 @@ def _real_preflight_env(monkeypatch, tmp_path, validator, render):
     monkeypatch.delenv("MENGER_AGENT_UNSANDBOXED", raising=False)
     monkeypatch.delenv("MENGER_AGENT_HOST_RENDER", raising=False)
     monkeypatch.setattr(preflight, "image_labels", lambda image: {
-        preflight.VERSION_LABEL: "0.9.1", preflight.DSL_REVISION_LABEL: DSL_REVISION, "id": "x"})
+        preflight.VERSION_LABEL: "0.9.2", preflight.DSL_REVISION_LABEL: DSL_REVISION, "id": "x"})
     _stub_model_adapter(monkeypatch)
     monkeypatch.setattr("builtins.input", _scripted_input([]))
 

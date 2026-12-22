@@ -141,3 +141,17 @@ def test_the_launcher_does_not_get_the_agents_credentials(tmp_path, monkeypatch)
     )
 
     assert isinstance(attest_launcher(launcher), Attestation)
+
+
+def test_a_launcher_with_the_scene_vocabulary_check_off_is_refused():
+    # The contract: "an agent should refuse a launcher that attests `off`" (menger#135).
+    result = parse_attestation(json.dumps({**GOOD, "scene_vocabulary": "off"}), 0)
+
+    assert isinstance(result, AttestationFailure)
+    assert "'scene_vocabulary'" in result.message and "'off'" in result.message
+
+
+def test_a_launcher_with_the_scene_vocabulary_check_on_is_accepted():
+    result = parse_attestation(json.dumps({**GOOD, "scene_vocabulary": "on"}), 0)
+
+    assert result == Attestation(**GOOD)

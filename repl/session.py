@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import re
 import subprocess
 import sys
@@ -26,7 +27,7 @@ from adapters.render_window import (
     render_window_scene_path,
     shown_4d_values,
 )
-from adapters.scene_export import ExportError
+from adapters.scene_export import MAX_VIDEO_FRAMES, VIDEO_FPS, ExportError
 from adapters.scene_store import SceneStore, SceneStoreError, history_entry_problem
 from adapters.tickets import (
     OPEN_ISSUES_FILE,
@@ -418,10 +419,13 @@ def _export_request(line: str) -> Optional[Tuple[str, Optional[float]]]:
     words = line.split()
     if len(words) not in (2, 3) or words[1] not in ("image", "video"):
         return None
+    if len(words) == 2:
+        return words[1], None
     try:
-        return words[1], float(words[2]) if len(words) == 3 else None
+        value = float(words[2])
     except ValueError:
         return None
+    return (words[1], value) if math.isfinite(value) else None  # float() takes "nan" and "inf"
 
 
 def _export(ctx: Context, ports: Ports, state: TurnState, line: str) -> None:
@@ -442,6 +446,10 @@ def _export(ctx: Context, ports: Ports, state: TurnState, line: str) -> None:
         if seconds is None or seconds <= 0:
             print("Export: the scene declares no duration -- give the length: "
                   "/export video <seconds>")
+            return
+        longest = MAX_VIDEO_FRAMES / VIDEO_FPS
+        if seconds > longest:
+            print(f"Export: a video is at most {longest:g} s long ({MAX_VIDEO_FRAMES} frames).")
             return
     print(f"... exporting {kind}")
     try:

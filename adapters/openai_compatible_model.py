@@ -51,6 +51,8 @@ class _ProviderSpec:
     default_model: str
     # Read the base URL from this environment variable instead (a self-hosted proxy).
     base_url_env: Optional[str] = None
+    # OpenAI's reasoning models (gpt-5) refuse `max_tokens`; the compatible vendors take only that.
+    output_limit_param: str = "max_tokens"
 
 
 # Default model ids are each vendor's current flagship chat model as of this writing --
@@ -58,7 +60,8 @@ class _ProviderSpec:
 # always override via the `model` constructor argument regardless.
 _PROVIDERS: dict[str, _ProviderSpec] = {
     "deepseek": _ProviderSpec("DeepSeek", "https://api.deepseek.com", "DEEPSEEK_API_KEY", "deepseek-chat"),
-    "openai": _ProviderSpec("OpenAI", "https://api.openai.com/v1", "OPENAI_API_KEY", "gpt-5"),
+    "openai": _ProviderSpec("OpenAI", "https://api.openai.com/v1", "OPENAI_API_KEY", "gpt-5",
+                            output_limit_param="max_completion_tokens"),
     "kimi": _ProviderSpec("Kimi/Moonshot", "https://api.moonshot.ai/v1", "MOONSHOT_API_KEY", "kimi-k2"),
     # A LiteLLM proxy: no fixed URL, its model names are the proxy's own (default decided by
     # user 2026-10-14).
@@ -124,6 +127,7 @@ class OpenAICompatibleModelAdapter:
         self._client = openai.OpenAI(**client_kwargs)
         self._model = model or spec.default_model
         self._provider_name = spec.name
+        self._output_limit = {spec.output_limit_param: MAX_OUTPUT_TOKENS}
 
     @property
     def model_name(self) -> str:
@@ -136,7 +140,7 @@ class OpenAICompatibleModelAdapter:
         try:
             response = self._client.chat.completions.create(
                 model=self._model,
-                max_tokens=MAX_OUTPUT_TOKENS,
+                **self._output_limit,
                 messages=[
                     {"role": "system", "content": request.system_prompt},
                     {"role": "user", "content": request.user_prompt},
