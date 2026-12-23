@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING, Any, Optional
 
 from adapters.model import (
     MissingAPIKeyError,
@@ -127,7 +127,8 @@ class OpenAICompatibleModelAdapter:
         self._client = openai.OpenAI(**client_kwargs)
         self._model = model or spec.default_model
         self._provider_name = spec.name
-        self._output_limit = {spec.output_limit_param: MAX_OUTPUT_TOKENS}
+        # Any: the SDK's overloads cannot match a keyword whose name is only known at runtime.
+        self._output_limit: dict[str, Any] = {spec.output_limit_param: MAX_OUTPUT_TOKENS}
 
     @property
     def model_name(self) -> str:

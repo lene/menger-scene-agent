@@ -55,7 +55,6 @@ core/snapshot_facts.py: Argument 2 to "_sub" has incompatible type "Any | None";
 core/snapshot_facts.py: Generator has incompatible item type "int"; expected "bool"  [misc]
 core/turn.py: Argument "tag" to "TurnResult" has incompatible type "str"; expected "Literal['accepted', 'generation_failed', 'generation_timeout', 'needs_clarification', 'unsupported', 'local_finding', 'compile_errors', 'lint_findings', 'refused', 'timeout', 'malformed_output', 'subprocess_failed', 'readback_failed', 'storage_failed', 'hand_edit_rejected', 'unchanged']"  [arg-type]
 core/turn.py: Argument "tag" to "TurnResult" has incompatible type "str"; expected "Literal['accepted', 'generation_failed', 'generation_timeout', 'needs_clarification', 'unsupported', 'local_finding', 'compile_errors', 'lint_findings', 'refused', 'timeout', 'malformed_output', 'subprocess_failed', 'readback_failed', 'storage_failed', 'hand_edit_rejected', 'unchanged']"  [arg-type]
-core/turn.py: Item "ValidationError" of "ValidationResult | ValidationError" has no attribute "snapshots"  [union-attr]
 tests/test_cli.py: Argument "process" to "RenderWindowResult" has incompatible type "object"; expected "Popen[str]"  [arg-type]
 tests/test_gemini_model_adapter.py: Incompatible types in assignment (expression has type "SimpleNamespace", variable has type "Client")  [assignment]
 tests/test_model_adapter.py: Incompatible types in assignment (expression has type "SimpleNamespace", variable has type "Anthropic")  [assignment]
