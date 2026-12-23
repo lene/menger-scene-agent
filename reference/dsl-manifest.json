@@ -2,7 +2,7 @@
   "schemaVersion": "4.2.0",
   "contentRevision": "d685ac44cc22f89c080c541b1c1e62d4807f2933391202ff1db6abacf7b97e1b",
   "scalaVersion": "3.8.3",
-  "optixJniVersion": "0.5.11",
+  "optixJniVersion": "0.5.12",
   "minDriverVersion": "580.65",
   "conventions": [
     "Scene budget: besides each field's own max, a whole scene must stay within 16000000 mesh triangles (both levels of a fractional sponge count; one Mesh sponge at level 5 fits, two do not), 128 renders per frame (accumulation times 2^k for k fractional-level glass objects, k + 1 above 4) and 2000000000 caustics photons per frame (photonsPerIteration x iterations x renders per frame). Procedural elements count too: the L-system symbols and curve control points of a scene may total 10000000, and an LSystem's symbols are counted from its rules before it is expanded. The validator reports a `scene-budget` finding naming what to lower.",

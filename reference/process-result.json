@@ -13,7 +13,7 @@
       "image_digest": "string"
     },
     "optionalFields": {
-      "scene_vocabulary": "string: run-sandboxed.sh only. `on` or `off`: whether the validator's compile-time check of the symbols a scene references is on (menger#135). `off` only when the launcher was started with --test-only-no-vocabulary, which the sandbox's own tests pass and nothing else does; an agent should refuse a launcher that attests `off`."
+      "scene_vocabulary": "string: `on` or `off`: whether the compile-time check of the symbols a scene references is on (menger#135). `off` only when the launcher was started with --test-only-no-vocabulary, which the sandbox's own tests pass and nothing else does; an agent should refuse a launcher that attests `off`."
     },
     "required": {
       "sandbox": "docker",
@@ -41,7 +41,7 @@
     "loadError": "object"
   },
   "windowEvents": {
-    "description": "What the interactive window writes, one JSON object per line, to <scene file>.events.jsonl next to the scene it watches. Replaces reading the window's log lines (review 2026-10-14, menger#82). Scene code runs in the same process and could write one too: an event is a report, not proof.",
+    "description": "What the interactive window writes, one JSON object per line, to <scene file>.events.jsonl next to the scene it watches; a window in the render-window container, whose scene directory is read-only, prints each as a stdout line `menger-window-event <JSON>` instead (MENGER_WINDOW_EVENTS_STDOUT=1) and run-render-window.sh writes the JSON to that file, bounded by the stdout cap (MENGER_OUTPUT_LIMIT_BYTES). Replaces reading the window's log lines (review 2026-10-14, menger#82). Scene code runs in the same process and could write one too: an event is a report, not proof.",
     "version": 1,
     "kinds": ["up", "first_frame", "reloaded", "reload_failed", "kind_changed", "frame_failed", "startup_failed", "frame_slow"],
     "fields": {"v": "number", "kind": "string", "detail": "string", "time": "string"},
