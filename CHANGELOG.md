@@ -5,7 +5,7 @@ All notable changes to this project are documented in this file. The format is b
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). A release is a `<version>` tag
 (`.github/workflows/release.yml`); its section here names the menger release it pairs with.
 
-## [Unreleased]
+## [0.2.0] - 2026-12-26
 
 Pairs with menger 0.9.2 (DSL manifest 4.2.0, validator result 3.0.0), which is now the minimum:
 images built from menger 0.9.1 are refused.
