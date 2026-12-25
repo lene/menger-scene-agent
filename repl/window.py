@@ -8,7 +8,7 @@ from __future__ import annotations
 import subprocess
 import threading
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Iterator, Optional
 
@@ -21,6 +21,7 @@ from adapters.render_window import (
     frame_build_failures,
     log_size,
     render_window_scene_path,
+    scene_sha256,
     slow_frames,
     sync_render_window_scene,
 )
@@ -28,14 +29,51 @@ from adapters.scene_store import SceneStore
 from repl.formatting import _format_render_outcome
 
 
+class PendingReload:
+    """The one reload the window has not yet answered but said it is busy with its first frame
+    (msa#64): the version of the scene it was asked to show (its hash) and where in its events
+    file to look. A later turn replaces it, so an answer about an older write is never taken for
+    the latest's. Shared by the turn that syncs the scene and the idle watcher that reports the
+    answer."""
+
+    def __init__(self) -> None:
+        self._awaited: Optional[tuple[int, str]] = None
+        self._lock = threading.Lock()
+
+    def expect(self, offset: int, scene_sha256: str) -> None:
+        with self._lock:
+            self._awaited = (offset, scene_sha256)
+
+    def clear(self) -> None:
+        with self._lock:
+            self._awaited = None
+
+    def clear_if(self, awaited: tuple[int, str]) -> bool:
+        """Clears only if what is pending is still `awaited`, as the caller read it: a turn that
+        expected a newer write meanwhile keeps its own. True when it was cleared."""
+        with self._lock:
+            if self._awaited != awaited:
+                return False
+            self._awaited = None
+            return True
+
+    @property
+    def awaited(self) -> Optional[tuple[int, str]]:
+        """`(offset, scene hash)`, or None when nothing is pending."""
+        with self._lock:
+            return self._awaited
+
+
 @dataclass(frozen=True)
 class WindowPorts:
     """`refresh` launches (or relaunches) a window, `wait_for_event` waits for what it says
-    about a launch or reload, `crash_report` explains a window that ended."""
+    about a launch or reload, `crash_report` explains a window that ended, `pending_reload`
+    carries a reload still being answered from a turn to the idle watcher."""
 
     refresh: Callable[..., RenderWindowOutcome]
     wait_for_event: Callable[..., Optional[WindowEvent]]
     crash_report: Callable[..., Optional[str]]
+    pending_reload: PendingReload = field(default_factory=PendingReload)
 
 
 # Seconds the REPL waits for the render window to say what became of a reload or a launch: a
@@ -73,12 +111,22 @@ class WindowWatcher:
         self._prompt = ""
         self._on_idle: Optional[Callable[[], bool]] = None
         self._slow_reported = 0
+        self._frame_failures_reported = 0
         self._stop = threading.Event()
         threading.Thread(target=self._run, name="render-window-watcher", daemon=True).start()
 
     def watch(self, process: Optional[subprocess.Popen[str]]) -> None:
         with self._lock:
+            if process is not self._process:
+                self._frame_failures_reported = 0  # a new window starts a new events file
             self._process = process
+
+    @property
+    def frame_failures_reported(self) -> int:
+        """How many of the window's frame failures were printed here, so the REPL loop's own
+        check does not print them again."""
+        with self._lock:
+            return self._frame_failures_reported
 
     def already_reported(self, process: Optional[subprocess.Popen[str]]) -> bool:
         with self._lock:
@@ -112,6 +160,7 @@ class WindowWatcher:
             try:
                 printed = self._check_crash()
                 printed = self._report_slow_frames() or printed
+                printed = self._report_pending_reload() or printed
                 if self._on_idle is not None:
                     printed = self._on_idle() or printed
                 if printed:
@@ -134,6 +183,39 @@ class WindowWatcher:
             return False
         earlier = f" ({len(new) - 1} earlier report(s) like it)" if len(new) > 1 else ""
         print(f"\nRender window: slow - {new[-1]}{earlier}", flush=True)
+        return True
+
+    def _report_pending_reload(self) -> bool:
+        """msa#64: a cold first frame outlasts the REPL's wait ("still rendering"); the window's
+        answer comes minutes later, between turns. Looks once per poll, without waiting.
+
+        An answer is reported only if the reload it answers is still the pending one: a turn that
+        synced a newer write while this looked has replaced it, and the answer is about a version
+        no longer shown. A `frame_failed` carries no scene hash (menger's contract gives one to
+        reload events only), so it cannot be tied to the pending reload: it is any frame the window
+        failed to build after the reload was synced."""
+        awaited = self._ports.pending_reload.awaited
+        with self._lock:
+            process = self._process
+        if awaited is None or process is None:
+            return False
+        offset, scene_sha256 = awaited
+        scene_path = render_window_scene_path(self._store.session_dir)
+        event = self._ports.wait_for_event(
+            scene_path, process, offset, RELOAD_EVENTS + ("frame_failed",), 0.0,
+            scene_sha256=scene_sha256,
+        )
+        if event is None or event.kind == "rendering":
+            return False
+        if not self._ports.pending_reload.clear_if(awaited):
+            return False
+        message = _answer_message(event)
+        if message is None:  # a crash: the crash check reports it
+            return False
+        if event.kind == "frame_failed":
+            with self._lock:
+                self._frame_failures_reported = len(frame_build_failures(scene_path))
+        print(f"\n{message}", flush=True)
         return True
 
     def _check_crash(self) -> bool:
@@ -213,6 +295,7 @@ def _launch_window(
     """Launches (or relaunches) the window and waits until it reports that it is up -- or that
     it could not build its first scene (menger then exits with status 0, which used to look
     like a window the user had closed: F61). Returns the process to track, or None."""
+    ports.pending_reload.clear()
     outcome = ports.refresh(window_path, render_launcher_path, previous_process=previous_process)
     if not isinstance(outcome, RenderWindowResult):
         print(_format_render_outcome(outcome))
@@ -226,25 +309,61 @@ def _launch_window(
     return outcome.process
 
 
+_KIND_CHANGED_NOTE = " (the scene changed between static and animated)"
+
+
+def _reload_message(event: WindowEvent) -> Optional[str]:
+    """What a window's answer to a reload means to the user; None for a kind that is not an
+    answer to report here."""
+    if event.kind in ("reloaded", "unavailable"):
+        # "unavailable": no log to read (a window not started by this adapter) -- as before.
+        return "Render window: reloaded"  # the file is already on the "Turn N" line
+    if event.kind == "reload_failed":
+        return f"Render window: reload failed - {event.detail}; the window keeps the previous scene"
+    return None
+
+
+def _answer_message(event: WindowEvent) -> Optional[str]:
+    """What a window's late answer, after the REPL stopped waiting, means to the user: the
+    reload wording and the frame failure wording. A scene kind
+    change needs a relaunch the idle watcher cannot do: it says so. None for a window that
+    ended (the crash check reports it)."""
+    if event.kind == "frame_failed":
+        return f"Render window: frame failed to build - {event.detail}"
+    if event.kind == "kind_changed":
+        return (
+            f"Render window: not refreshed{_KIND_CHANGED_NOTE} - close the window; "
+            "the next turn starts a new one"
+        )
+    return _reload_message(event)
+
+
 def _after_reload(
     ports: WindowPorts,
     event: Optional[WindowEvent],
     window_path: Path,
     render_launcher_path: str,
     render_process: Optional[subprocess.Popen[str]],
+    offset: int = 0,
+    scene_sha256: str = "",
 ) -> Optional[subprocess.Popen[str]]:
     """Reports what became of a live reload from what the window said about it (F57): the old
     "Render window: reloaded" was printed for any running process, including an animated window
-    that never reloaded."""
+    that never reloaded. `offset` is where the window's events from this reload begin and
+    `scene_sha256` the version of the scene it was asked to show."""
+    ports.pending_reload.clear()
     kind = event.kind if event is not None else "timeout"
-    if kind in ("reloaded", "unavailable"):
-        # "unavailable": no log to read (a window not started by this adapter) -- as before.
-        print("Render window: reloaded")  # the file is already on the "Turn N" line
+    message = _reload_message(event) if event is not None else None
+    if message is not None:
+        print(message)
         return render_process
-    if kind == "reload_failed":
+    if kind == "rendering":
+        # msa#64: it is up and has not drawn its first frame, so it is neither old nor hung; the
+        # idle watcher reports the answer when it comes.
+        ports.pending_reload.expect(offset, scene_sha256)
         print(
-            f"Render window: reload failed - {event.detail if event else ''}; "
-            "the window keeps the previous scene"
+            "Render window: still rendering its first frame (a cold start can take a minute); "
+            "it will say when the reload is shown"
         )
         return render_process
     if kind == "kind_changed":
@@ -253,7 +372,7 @@ def _after_reload(
             window_path,
             render_launcher_path,
             render_process,
-            note=" (the scene changed between static and animated)",
+            note=_KIND_CHANGED_NOTE,
         )
     if kind in ("startup_failed", "exited"):
         report = ports.crash_report(render_process, window_path) or "the window ended"
@@ -312,6 +431,7 @@ def _accept_and_refresh_render(
         # this reload worked (F57).
         offset = log_size(render_window_scene_path(store.session_dir))
         window_path = sync_render_window_scene(scene_path, store.session_dir)
+        sha = scene_sha256(window_path)  # the window's reload answers name it
 
         try:
             still_running = render_process is not None and render_process.poll() is None
@@ -322,9 +442,12 @@ def _accept_and_refresh_render(
             still_running = False
         if still_running:
             event = ports.wait_for_event(
-                window_path, render_process, offset, RELOAD_EVENTS, _RELOAD_CONFIRM_SECONDS
+                window_path, render_process, offset, RELOAD_EVENTS, _RELOAD_CONFIRM_SECONDS,
+                scene_sha256=sha,
             )
-            return _after_reload(ports, event, window_path, render_launcher_path, render_process)
+            return _after_reload(
+                ports, event, window_path, render_launcher_path, render_process, offset, sha
+            )
         return _launch_window(ports, window_path, render_launcher_path, render_process)
     except Exception as e:  # noqa: BLE001 -- a render-refresh failure must not kill the REPL
         print(f"Render window: error - {e}")

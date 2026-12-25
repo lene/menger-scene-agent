@@ -1,6 +1,26 @@
 {
-  "description": "The tagged result every menger process the scene agent runs prints on stdout when it ends at once (SceneValidator, run-sandboxed.sh, run-render-window.sh, menger-app's render-lock refusal), and the exit code that goes with each tag. Owned by menger (review 2026-10-14, menger#82/#100); ProcessContractSuite holds every producer to it; the agent keeps a copy in reference/ and holds its parser to it. A wall-clock timeout (exit 124) prints nothing.",
-  "schemaVersion": "1.3.0",
+  "description": "The tagged result every menger process the scene agent runs prints on stdout when it ends at once (SceneValidator, run-sandboxed.sh, run-render-window.sh, menger-app's render-lock refusal), and the exit code that goes with each tag. Owned by menger (review 2026-10-14, menger#82/#100); ProcessContractSuite holds every producer to it; the agent keeps a copy in reference/ and holds its parser to it. A wall-clock timeout of the sandbox wrapper (exit 124) prints nothing; the validator's own limit (100 s, below the wrapper's 120 s) is a `refused` result.",
+  "schemaVersion": "3.0.0",
+  "meaningOfOk": "SceneValidator's `ok` (exit 0) means the scene compiled, loaded and passed every check, and that the validator process said so, not the scene's code that runs next to it: the scene runs in a worker process, and the result is the one line of the worker's output that carries a random secret (the nonce) the scene was not given, signed with an HMAC keyed by it. A scene that prints a result of its own, ends its process (System.exit, Runtime.halt), keeps it alive with a thread, or writes into the result line from another thread cannot change the verdict; one that ends the validation before a result is `refused` (exit 2), never `ok`. KNOWN LIMITATION, accepted for now: the scene's code runs in the worker's own process, so a scene that reads its own process's memory finds the nonce there and can sign a forged `ok` line the validator cannot tell from the worker's: a heap dump through the JVM's management interface and a scan of the dump for 32-digit hexadecimal runs is a few tens of lines and works in the image (a scan of /proc/self/mem does the same where the JVM is dumpable; the image's execute-only java closes that one route, not the heap dump). `ok` therefore holds against a scene that is wrong or greedy, and against one that is hostile only in the ways above; it does not hold against a scene written to forge it. The container is the security boundary, not the nonce. A stronger design (the worker in a second container, with only a result file shared) is pending the user's decision after menger-scene-agent#58 (menger#137).",
+  "consumerRules": "A consumer takes the verdict from exactly one JSON document on the process's stdout whose `tag` and the process's exit code agree (`exitCodes`: ok 0, compile-errors and lint-findings 1, refused 2). Zero or several documents, or a tag the exit code contradicts, is `refused`, whatever the documents say. run-sandboxed.sh enforces this itself before it prints anything (menger#137): the validator's stdout is also reachable by a scene through /proc/<pid>/fd/1 unless the image takes that away, which it does by making the java executable unreadable, so that the JVMs are not dumpable.",
+  "launcherAttestation": {
+    "description": "`<launcher> --attest` (run-sandboxed.sh, run-render-window.sh) prints exactly one JSON line on stdout, exit 0, and starts nothing: how the launcher runs its container, built from the very argument list it passes to `docker run`. The scene agent asserts it instead of trusting a launcher by its file name (menger-scene-agent#58). THREAT MODEL: the launcher paths come from the user's own environment, so this guards against a wrong or stale configuration (a script that runs on the host, a launcher older than this flag), not against someone who controls the user's shell: a script that prints a false line passes. A launcher that cannot attest (its image is not there) prints the `refused` result instead, exit 2. `image_digest` is the image id at the time of the call; a later run may start another image if the tag moved meanwhile.",
+    "requiredFields": {
+      "sandbox": "string",
+      "network": "string",
+      "rootfs": "string",
+      "image": "string",
+      "image_digest": "string"
+    },
+    "optionalFields": {
+      "scene_vocabulary": "string: `on` or `off`: whether the compile-time check of the symbols a scene references is on (menger#135). `off` only when the launcher was started with --test-only-no-vocabulary, which the sandbox's own tests pass and nothing else does; an agent should refuse a launcher that attests `off`."
+    },
+    "required": {
+      "sandbox": "docker",
+      "network": "none",
+      "rootfs": "read-only"
+    }
+  },
   "exitCodes": {
     "ok": 0,
     "compile-errors": 1,
@@ -21,10 +41,14 @@
     "loadError": "object"
   },
   "windowEvents": {
-    "description": "What the interactive window writes, one JSON object per line, to <scene file>.events.jsonl next to the scene it watches. Replaces reading the window's log lines (review 2026-10-14, menger#82). Scene code runs in the same process and could write one too: an event is a report, not proof.",
+    "description": "What the interactive window writes, one JSON object per line, to <scene file>.events.jsonl next to the scene it watches; a window in the render-window container, whose scene directory is read-only, prints each as a stdout line `menger-window-event <JSON>` instead (MENGER_WINDOW_EVENTS_STDOUT=1) and run-render-window.sh writes the JSON to that file, bounded by the stdout cap (MENGER_OUTPUT_LIMIT_BYTES). Replaces reading the window's log lines (review 2026-10-14, menger#82). Scene code runs in the same process and could write one too: an event is a report, not proof.",
     "version": 1,
-    "kinds": ["up", "reloaded", "reload_failed", "kind_changed", "frame_failed", "startup_failed", "frame_slow"],
-    "fields": {"v": "number", "kind": "string", "detail": "string", "time": "string"}
+    "kinds": ["up", "first_frame", "reloaded", "reload_failed", "kind_changed", "frame_failed", "startup_failed", "frame_slow"],
+    "fields": {"v": "number", "kind": "string", "detail": "string", "time": "string"},
+    "optionalFields": {
+      "sceneSha256": "string: on reloaded, reload_failed and kind_changed, the hex SHA-256 of the scene source the window compiled for that reload, so a reader can tell which of its writes the event answers; absent when the source could not be read",
+      "firstFrameFollows": "boolean: on up, true when this window will emit first_frame once its first frame is drawn; absent on an older window, which never will"
+    }
   },
   "windowStateSchemaVersion": "1.0.0"
 }

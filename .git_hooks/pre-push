@@ -20,7 +20,11 @@ fi
 . ./standards/hooks/lib.sh
 
 retry_with_backoff "git fetch origin" git fetch origin --quiet || true
-RANGES=$(push_ranges); _rc=$?
+# git's pre-push lines are read once: push_ranges needs them, and QA_PUSH_REFS keeps the remote
+# ref each tip is pushed to ("<local sha> <remote ref>"), for checks that apply per branch.
+PUSH_LINES=""
+[ -t 0 ] || PUSH_LINES=$(cat)
+RANGES=$(printf '%s\n' "$PUSH_LINES" | push_ranges); _rc=$?
 [ "$_rc" -eq 2 ] && exit 0   # the push only deletes a branch
 # unquoted on purpose: split the newline-separated ranges into arguments
 CHANGED_FILES=$(changed_files $RANGES)
@@ -28,6 +32,8 @@ assert_detection "$CHANGED_FILES" || exit 1
 
 export CHANGED_FILES
 export QA_RANGES="$RANGES"
+QA_PUSH_REFS=$(printf '%s\n' "$PUSH_LINES" | awk 'NF == 4 { print $2, $3 }')
+export QA_PUSH_REFS
 export QA_REMOTE="${1:-origin}"
 
 exec ./standards/scripts/qa-runner.sh --tier push

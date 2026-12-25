@@ -16,13 +16,36 @@ ModelErrorKind = Literal[
 
 
 @dataclass(frozen=True)
+class Usage:
+    """What one model call cost, in tokens, the same for every provider. `input_tokens` is every
+    prompt token, the cached ones included; `cached_input_tokens` is the part of it served from
+    the provider's prompt cache and `cache_write_tokens` the part written to it (Anthropic
+    only). `output_tokens` includes any reasoning tokens the provider bills as output."""
+
+    input_tokens: int = 0
+    output_tokens: int = 0
+    cached_input_tokens: int = 0
+    cache_write_tokens: int = 0
+
+    def __add__(self, other: "Usage") -> "Usage":
+        return Usage(
+            self.input_tokens + other.input_tokens,
+            self.output_tokens + other.output_tokens,
+            self.cached_input_tokens + other.cached_input_tokens,
+            self.cache_write_tokens + other.cache_write_tokens,
+        )
+
+
+@dataclass(frozen=True)
 class ModelError:
     """A typed failure from a model call, or from extracting a scene out of its response --
-    never a bare exception escaping the adapter (I/O & Edge-Case Matrix)."""
+    never a bare exception escaping the adapter (I/O & Edge-Case Matrix). `usage` is what the
+    call cost when the provider answered at all (a truncated response still bills)."""
 
     kind: ModelErrorKind
     message: str
     cause: Optional[BaseException] = None
+    usage: Optional[Usage] = None
 
 
 @dataclass(frozen=True)
@@ -34,6 +57,18 @@ class ModelRequest:
 
     system_prompt: str
     user_prompt: str
+
+
+class ModelText(str):
+    """The model's response text, with the call's `usage` when the provider reported it. A plain
+    `str` everywhere else, so every caller of `complete()` is unchanged."""
+
+    usage: Optional[Usage]
+
+    def __new__(cls, text: str, usage: Optional[Usage] = None) -> "ModelText":
+        instance = super().__new__(cls, text)
+        instance.usage = usage
+        return instance
 
 
 ModelResult = Union[str, ModelError]

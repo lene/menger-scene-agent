@@ -24,16 +24,18 @@ then CLAUDE.md said "Hooks enforce this" and pointed here, but neither existed.
 | Modified/deleted tests carry `Test-Change:` | CLAUDE.md §Critical rules 6 | `check-test-justification.sh` with `standards/test-paths.txt` (`^tests/`) | ✅ |
 | Coverage may not fall | review 2026-10-14 (msa#40) | `unit` suite: `--cov-fail-under` = `coverage-baseline.txt` | ✅ |
 | Lint | review 2026-10-14 (msa#40) | `lint` suite: ruff, rules pinned in `pyproject.toml` | ✅ |
-| No new type errors | review 2026-10-14 (msa#40) | `types` suite: mypy vs `mypy-baseline.txt` (may only shrink) | ⚠️ 82 baselined errors |
+| No new type errors | review 2026-10-14 (msa#40) | `types` suite: mypy vs `mypy-baseline.txt` (may only shrink) | ⚠️ 64 baselined errors |
 | No known-vulnerable dependencies | review 2026-10-14 (msa#40) | `audit` suite: pip-audit on the locked set | ✅ |
 | CI installs exactly the locked set | review 2026-10-14 (msa#40) | `uv sync --locked` in every CI job | ✅ |
 | Supported Pythons work | `requires-python >= 3.10` | CI `python-versions` matrix (3.10, 3.11) + `test` (3.12) | ✅ |
 | Suite scripts, manifest and hook agree | workspace standards | `parity` suite: `check-suite-parity.sh` | ✅ |
+| The system prompt does not grow unnoticed | review 2026-10-14 (msa#35) | `unit` suite: `tests/test_system_prompt.py` vs `SYSTEM_PROMPT_BUDGET_CHARS` | ✅ |
 | Model-output quality does not regress | review 2026-10-14 (msa#30) | none yet | ❌ msa#30 |
 
 ## Security
 
 | Policy | Source | Mechanism | Status |
 |--------|--------|-----------|--------|
-| Generated scenes run only in containers | review 2026-10-14 (menger#77) | launcher gate in `cli.py` (`MENGER_AGENT_HOST_RENDER=1` to override); menger's `test-containment.sh` | ✅ |
+| Generated scenes run only in containers | review 2026-10-14 (menger#77) | startup preflight at every start: both launchers must attest `docker`/`none`/`read-only` with `--attest` (`adapters/attestation.py`, `adapters/preflight.py`; `MENGER_AGENT_UNSANDBOXED=1` to opt out, warned and recorded in `session.json`); menger's `test-containment.sh`. Guards a wrong or stale configuration, not someone who controls the user's shell | ✅ |
+| Sandbox identity is recorded | menger-scene-agent#58 | image digests in `session.json`, a changed digest warned (`adapters/sandbox.py`) | ✅ |
 | Children get no credentials | review 2026-10-14 (msa#27) | `adapters/child_env.py`, `tests/test_child_env.py` | ✅ |

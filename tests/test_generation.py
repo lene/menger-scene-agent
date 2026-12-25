@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from adapters.model import ModelError
 from core.generation import generate, revise
 from core.types import EXPECTED_MANIFEST_SCHEMA_VERSION, GenerationError
@@ -79,6 +81,15 @@ def test_generate_system_prompt_treats_complaints_as_change_requests():
     system_prompt = adapter.last_request.system_prompt
     assert "is a CHANGE REQUEST, not a question" in system_prompt
     assert "that's not glass, it looks like matte plastic" in system_prompt
+
+
+def test_generate_system_prompt_names_no_shadows_setting():
+    # menger#196: shadows are always on, RenderSettings has no `shadows` field to set.
+    adapter = FakeModelAdapter(result=SCENE_TEXT)
+
+    generate("prompt", VALID_MANIFEST, VALID_CORPUS, adapter)
+
+    assert not re.search(r"\bshadows\s*=", adapter.last_request.system_prompt)
 
 
 def test_generate_system_prompt_names_impossible_effects_and_the_nearest_option():
@@ -177,13 +188,13 @@ def test_revise_prompt_omits_the_extent_fact_for_a_scene_with_no_positioned_obje
     assert "Current scene extent" not in adapter.last_request.user_prompt
 
 
-def test_system_prompt_carries_the_manifest_s_fixed_fov_framing_convention():
+def test_system_prompt_carries_the_manifest_s_fov_framing_convention():
     # The FOV/framing formula itself lives in the manifest's own `conventions` (DslSemantics,
     # F20/T1#3) -- already flows into every generate()/revise() system prompt via the
     # manifest JSON dump, so this pins that it's actually there for the model to use.
     manifest_with_conventions = {
         **VALID_MANIFEST,
-        "conventions": ["Camera: the horizontal field of view is fixed at 45 degrees."],
+        "conventions": ["Camera: `fov` is the horizontal field of view in degrees; left out, it is 45 degrees."],
     }
     adapter = FakeModelAdapter(result="object Prior:\n  val scene = Scene()\n")
 
@@ -336,6 +347,17 @@ def test_generate_fails_fast_on_missing_manifest_schema_version_field():
     assert result.kind == "stale_manifest"
 
 
+def test_generate_refuses_the_previous_manifest_version_2_2_0():
+    adapter = FakeModelAdapter(result="unused")
+
+    result = generate("prompt", {"schemaVersion": "2.2.0"}, VALID_CORPUS, adapter)
+
+    assert isinstance(result, GenerationError)
+    assert result.kind == "stale_manifest"
+    assert "2.2.0" in result.message
+    assert adapter.requests == []
+
+
 def test_revise_fails_fast_on_stale_manifest_schema_version():
     adapter = FakeModelAdapter(result=SCENE_TEXT)
     stale_manifest = {"schemaVersion": "0.1.0"}
@@ -414,7 +436,7 @@ def test_revise_prompt_drops_a_pattern_that_imitated_the_replaced_material():
 
 
 def test_revise_prompt_keeps_the_doc_comment_and_name_true_to_the_scene():
-    # Session 3, Task 3: a level-4.75 SurfaceUnfolding sponge was still `MengerLevel2`,
+    # Session 3, Task 3: a level-4.75 sponge was still `MengerLevel2`,
     # registered as "menger-level-2", with a level-2 doc comment.
     prior = "object MengerLevel2:\n  val scene = Scene()\n"
     adapter = FakeModelAdapter(result=prior)
@@ -442,10 +464,16 @@ def test_system_prompt_teaches_the_not_done_marker_the_turn_parses():
     revise("tweak it", "object Prior:\n  val scene = Scene()\n", VALID_MANIFEST, VALID_CORPUS, adapter)
 
     system_prompt = adapter.last_request.system_prompt
-    # (Extrusion along w is expressible since menger#65's wScale, so the example is 5D.)
-    example = "// NOT DONE: a 5D penteract -- nearest: a Tesseract"
+    # (Extrusion along the newest axis is the object's `scale` and Hypercube covers 4D to 8D,
+    # so the example is a 9D hypercube.)
+    example = "// NOT DONE: a 9D hypercube -- nearest: an 8D Hypercube"
     assert example in system_prompt
-    assert _NOT_DONE.findall(example) == [" a 5D penteract -- nearest: a Tesseract"]
+    assert _NOT_DONE.findall(example) == [" a 9D hypercube -- nearest: an 8D Hypercube"]
+    assert "Tesseract(scale = Some(Scale[4](1f, 1f, 1f, e)))" in system_prompt
+    assert "Hypercube(5, scale = Some(Scale[5](1f, 1f, 1f, 1f, e)))" in system_prompt
+    assert "stretching a `scale` factor past 1 is not an extrusion" in system_prompt
+    assert "wScale" not in system_prompt
+    assert "so it is a partial" in system_prompt and "not UNSUPPORTED" in system_prompt
 
 
 def test_system_prompt_carries_the_session_3_rules():
@@ -457,7 +485,7 @@ def test_system_prompt_carries_the_session_3_rules():
 
     system_prompt = adapter.last_request.system_prompt
     for phrase in (
-        "penteract",
+        "9D hypercube",
         "never deliver less than the request names or plainly implies",
         "Caustics has no intensity",
         "never re-time",
@@ -477,3 +505,15 @@ def test_system_prompt_uses_local_colouring_and_transparent_shadows():
     assert "xyz_rgb_local (11)" in system_prompt
     assert "render = Some(RenderSettings(transparentShadows = true))" in system_prompt
     assert "positive octant" not in system_prompt
+
+
+def test_system_prompt_points_pre_rotation_colouring_at_object_coordinates():
+    # msa#57: the 4.3 request ("original x,y,z before the 4D rotation") was answered UNSUPPORTED
+    # by the rules and accepted with xyz_rgb_local and a false claim; menger#192's
+    # `Colouring.objectCoordinates` is the one that does it.
+    adapter = FakeModelAdapter(result="object S:\n  val scene = Scene()\n")
+    revise("tweak it", "object Prior:\n  val scene = Scene()\n", VALID_MANIFEST, VALID_CORPUS, adapter)
+
+    system_prompt = adapter.last_request.system_prompt
+    assert "Colouring.objectCoordinates" in system_prompt
+    assert "is UNSUPPORTED (nearest: xyz_rgb_local" not in system_prompt

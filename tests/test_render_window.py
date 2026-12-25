@@ -16,6 +16,7 @@ from typing import Any, List, Optional
 
 import pytest
 
+from adapters.process_contract import RESULT_SCHEMA_VERSION
 from adapters.render_window import (
     LAUNCH_EVENTS,
     RELOAD_EVENTS,
@@ -30,6 +31,7 @@ from adapters.render_window import (
     log_size,
     refresh_render_window,
     render_window_scene_path,
+    scene_sha256,
     sync_render_window_scene,
     wait_for_window_event,
 )
@@ -276,7 +278,7 @@ def test_lock_held_by_another_process_returns_typed_refused_rejection(monkeypatc
         "messages": ["render lock already held"],
         "findings": [],
         "scene": None,
-        "schemaVersion": "1.1.0",
+        "schemaVersion": RESULT_SCHEMA_VERSION,
     }
     fake = FakePopen(returncode=2, stdout=json.dumps(payload), still_running=False)
     _patch_popen(monkeypatch, fake)
@@ -289,7 +291,7 @@ def test_lock_held_by_another_process_returns_typed_refused_rejection(monkeypatc
 
 
 def test_refused_with_no_previous_process_terminates_nothing(monkeypatch):
-    payload = {"tag": "refused", "messages": ["render lock already held"], "schemaVersion": "1.1.0"}
+    payload = {"tag": "refused", "messages": ["render lock already held"], "schemaVersion": RESULT_SCHEMA_VERSION}
     fake = FakePopen(returncode=2, stdout=json.dumps(payload), still_running=False)
     _patch_popen(monkeypatch, fake)
 
@@ -319,7 +321,7 @@ def test_malformed_json_on_fast_exit_returns_typed_malformed_output_error(monkey
 def test_unexpected_tag_on_fast_exit_returns_typed_malformed_output_error(monkeypatch):
     # A fast exit reporting "ok" (or any tag other than "refused") is itself unexpected --
     # story 8's launcher never exits fast except to report `refused`.
-    payload = {"tag": "ok", "messages": [], "schemaVersion": "1.0.0"}
+    payload = {"tag": "ok", "messages": [], "schemaVersion": RESULT_SCHEMA_VERSION}
     fake = FakePopen(returncode=0, stdout=json.dumps(payload), still_running=False)
     _patch_popen(monkeypatch, fake)
 
@@ -353,7 +355,7 @@ def test_valid_json_but_not_an_object_returns_typed_malformed_output_error(monke
 
 
 def test_missing_tag_field_returns_typed_malformed_output_error(monkeypatch):
-    payload = {"messages": ["something"], "schemaVersion": "1.0.0"}
+    payload = {"messages": ["something"], "schemaVersion": RESULT_SCHEMA_VERSION}
     fake = FakePopen(returncode=1, stdout=json.dumps(payload), still_running=False)
     _patch_popen(monkeypatch, fake)
 
@@ -614,8 +616,10 @@ def _events(scene_file, *events, version=1):
     if not log.exists():
         log.write_text("")
     with open(events_path(scene_file), "a") as f:
-        for kind, detail in events:
-            f.write(json.dumps({"v": version, "kind": kind, "detail": detail, "time": "t"}) + "\n")
+        for kind, detail, *extra in events:
+            fields = extra[0] if extra else {}
+            line = {"v": version, "kind": kind, "detail": detail, "time": "t", **fields}
+            f.write(json.dumps(line) + "\n")
 
 
 def test_events_of_another_version_or_garbage_are_ignored(tmp_path):
@@ -760,8 +764,7 @@ def test_the_window_state_names_the_4d_values_the_window_shows(tmp_path):
     from adapters.render_window import describe_window_state
 
     def snapshot(t, rot_yw):
-        projection = {"eyeW": 3, "screenW": 1.5, "rotXW": 0, "rotYW": rot_yw, "rotZW": 0,
-                      "wScale": 1}
+        projection = {"eyeW": 3, "screenW": 1.5, "rotXW": 0, "rotYW": rot_yw, "rotZW": 0}
         return {"t": t, "objects": [
             {"dslType": "TesseractSponge", "projection": projection},
             {"dslType": "Sphere", "projection": None},
@@ -773,13 +776,49 @@ def test_the_window_state_names_the_4d_values_the_window_shows(tmp_path):
     # t = 3.5: rotYW 40 + 40 * 0.1 / 3.4 = 41.18 in the file, plus the window's 1.2.
     assert ("4D values the window shows (the file's at t = 3.5 s, interpolated between the "
             "validator's samples, plus the window's rotation): "
-            "TesseractSponge: rotXW -61.5, rotYW 42.38, rotZW 0, eyeW 3, wScale 1") in text
+            "TesseractSponge: rotXW -61.5, rotYW 42.38, rotZW 0, eyeW 3") in text
     assert "Sphere" not in text
     assert "4D values" not in describe_window_state(_WINDOW_STATE)
     on_sample = describe_window_state(dict(_WINDOW_STATE, t=3.4),
                                       [snapshot(0, 0), snapshot(3.4, 40)])
     assert "(the file's at t = 3.4 s, plus the window's rotation): " in on_sample
     assert "rotYW 41.2," in on_sample
+
+
+def test_the_window_shows_a_scaled_objects_scale_in_place_of_wscale():
+    from adapters.render_window import describe_window_state
+
+    def snapshot(t, w):
+        projection = {"eyeW": 3, "screenW": 1.5, "rotXW": 0, "rotYW": 0, "rotZW": 0}
+        scale = [1, 1, 1, w] if w != 1 else None
+        return {"t": t, "objects": [
+            {"dslType": "Tesseract", "projection": projection, "scale": scale}]}
+
+    text = describe_window_state(_WINDOW_STATE, [snapshot(0, 0.5), snapshot(7, 1)])
+
+    # t = 3.5: halfway between 0.5 and 1 (an absent scale is all ones).
+    assert "Tesseract: rotXW -61.5, rotYW 1.2, rotZW 0, eyeW 3, scale x 1, y 1, z 1, w 0.75" in text
+    assert "wScale" not in text
+    unscaled = describe_window_state(_WINDOW_STATE, [snapshot(0, 1), snapshot(7, 1)])
+    assert "scale" not in unscaled and "Tesseract: rotXW" in unscaled
+
+
+def test_the_window_shows_a_scaled_object_without_a_projection_with_the_manifests_axes():
+    from adapters.render_window import describe_window_state
+
+    def snapshot(t, e):
+        return {"t": t, "objects": [
+            {"dslType": "Hypercube", "projection": None, "scale": [1, 1, 1, 1, e]},
+            {"dslType": "Sphere", "projection": None}]}
+
+    manifest = {"conventions": ["The axes are a b c d e f."]}
+    snapshots = [snapshot(0, 0.0), snapshot(7, 1.0)]
+
+    text = describe_window_state(_WINDOW_STATE, snapshots, manifest)
+
+    assert "Hypercube: scale a 1, b 1, c 1, d 1, e 0.5" in text
+    assert "Sphere" not in text
+    assert "scale x 1, y 1, z 1, w 1, v 0.5" in describe_window_state(_WINDOW_STATE, snapshots)
 
 
 def test_a_window_state_of_another_major_is_not_read(tmp_path):
@@ -854,3 +893,121 @@ def test_sighup_and_sigterm_unwind_through_the_repls_cleanup():
     finally:
         for sig, handler in previous.items():
             _signal.signal(sig, handler)
+
+
+def test_a_fast_exit_with_two_documents_or_a_repeated_key_is_malformed_not_refused():
+    from adapters.render_window import _parse_fast_exit
+
+    refused = '{"tag": "refused", "messages": ["no"], "findings": [], "schemaVersion": "2.0.0"}'
+    for stdout in (refused + "\n" + refused, refused.replace('"messages"', '"tag": "ok", "messages"')):
+        outcome = _parse_fast_exit(stdout, "", 2)
+        assert isinstance(outcome, RenderWindowError)
+        assert outcome.kind == "malformed_output"
+
+
+# --- msa#64: a cold first frame is "still rendering", not "unconfirmed" -------------------------
+# menger writes `up` when its file watcher starts (firstFrameFollows: it will say `first_frame`),
+# `first_frame` when the first frame is drawn, and `reloaded` / `reload_failed` with the hash of
+# the scene source they are about.
+
+_UP = ("up", "", {"firstFrameFollows": True})
+
+
+def test_wait_says_rendering_while_the_window_is_up_but_has_drawn_no_frame(tmp_path):
+    scene_file = tmp_path / "001.scala"
+    _events(scene_file, _UP)
+    offset = log_size(scene_file)  # the reload is synced after `up`
+
+    event = _wait(scene_file, FakePopen(still_running=True), offset, RELOAD_EVENTS, timeout=2.0)
+
+    assert event == WindowEvent("rendering")
+
+
+def test_wait_does_not_say_rendering_once_the_first_frame_is_drawn(tmp_path):
+    scene_file = tmp_path / "001.scala"
+    _events(scene_file, _UP, ("first_frame", ""))
+
+    event = _wait(scene_file, FakePopen(still_running=True), 0, RELOAD_EVENTS, timeout=2.0)
+
+    assert event is None
+
+
+def test_wait_does_not_take_a_slow_frame_for_a_first_frame_in_progress(tmp_path):
+    scene_file = tmp_path / "001.scala"
+    _events(scene_file, _UP, ("first_frame", ""), ("frame_slow", "frame 9/60 took 3.4 s"))
+
+    event = _wait(scene_file, FakePopen(still_running=True), 0, RELOAD_EVENTS, timeout=2.0)
+
+    assert event is None
+
+
+def test_wait_does_not_say_rendering_for_a_window_that_will_never_send_first_frame(tmp_path):
+    scene_file = tmp_path / "001.scala"
+    _events(scene_file, ("up", ""))  # menger before msa#64
+
+    event = _wait(scene_file, FakePopen(still_running=True), 0, RELOAD_EVENTS, timeout=2.0)
+
+    assert event is None
+
+
+def test_wait_with_no_event_at_all_still_times_out_to_none(tmp_path):
+    scene_file = tmp_path / "001.scala"
+    _events(scene_file, ("frame_slow", "frame 1/1 took 3.0 s"))
+
+    event = _wait(scene_file, FakePopen(still_running=True), 0, RELOAD_EVENTS, timeout=2.0)
+
+    assert event is None
+
+
+def test_a_wanted_event_beats_the_rendering_sign(tmp_path):
+    scene_file = tmp_path / "001.scala"
+    _events(scene_file, _UP, ("reload_failed", "compile error", {"sceneSha256": "h1"}))
+
+    event = _wait(scene_file, FakePopen(still_running=True), 0, RELOAD_EVENTS, timeout=2.0)
+
+    assert event == WindowEvent("reload_failed", "compile error", scene_sha256="h1")
+
+
+def _wait_for_scene(scene_file, sha):
+    clock = _Clock()
+    return wait_for_window_event(
+        scene_file, FakePopen(still_running=True), 0, RELOAD_EVENTS, 2.0,
+        poll_interval=0.5, sleep=clock.sleep, monotonic=clock.monotonic, scene_sha256=sha,
+    )
+
+
+def test_wait_takes_only_the_answer_about_the_scene_it_was_asked_for(tmp_path):
+    scene_file = tmp_path / "001.scala"
+    _events(
+        scene_file,
+        ("reloaded", "1 object(s)", {"sceneSha256": "older"}),
+        ("reloaded", "2 object(s)", {"sceneSha256": "latest"}),
+    )
+
+    event = _wait_for_scene(scene_file, "latest")
+
+    assert event == WindowEvent("reloaded", "2 object(s)", scene_sha256="latest")
+
+
+def test_wait_ignores_an_answer_about_an_older_scene(tmp_path):
+    scene_file = tmp_path / "001.scala"
+    _events(scene_file, ("reloaded", "1 object(s)", {"sceneSha256": "older"}))
+
+    assert _wait_for_scene(scene_file, "latest") is None
+
+
+def test_wait_believes_an_answer_without_a_hash_as_before(tmp_path):
+    scene_file = tmp_path / "001.scala"
+    _events(scene_file, ("reloaded", "1 object(s)"))  # menger before msa#64
+
+    assert _wait_for_scene(scene_file, "latest") == WindowEvent("reloaded", "1 object(s)")
+
+
+def test_scene_sha256_is_the_hash_of_the_bytes_the_window_reads(tmp_path):
+    scene = tmp_path / "current.scala"
+    scene.write_bytes(b"abc")
+
+    assert scene_sha256(scene) == (
+        "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    )
+    assert scene_sha256(tmp_path / "missing.scala") == ""

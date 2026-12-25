@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "menger-scene-agent"
-version = "0.1.0"
+version = "0.2.0"
 description = "AI scene agent for the Menger renderer: plain-language prompt -> validated Menger DSL scene text."
 requires-python = ">=3.10"
 dependencies = [
@@ -44,6 +44,9 @@ all-providers = [
 # and let it resolve `from core...` / `from adapters...` imports via this.
 pythonpath = ["."]
 testpaths = ["tests"]
+markers = [
+    "real_preflight: runs the real startup preflight, not the attested sandbox conftest.py fakes",
+]
 
 [tool.ruff]
 target-version = "py310"

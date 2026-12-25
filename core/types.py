@@ -38,7 +38,33 @@ from gauntlet.types import Finding
 # `menger.spec`; menger#84), adds an optional field `unit` (degrees or radians; menger#95),
 # lists `Projection4DSpec` as a scene-composition type and renames `Caustics.alpha` to
 # `radiusReduction`.
-EXPECTED_MANIFEST_SCHEMA_VERSION = "2.0.0"
+# 2.1.0 adds the n-dimensional `ProjectionSpec` (dimension 4..8, planes, eye, screen, stages;
+# menger#162) next to `Projection4DSpec`.
+# 2.2.0 adds the `Hypercube` object (the n-cube of 4 to 8 dimensions; menger#163) and the
+# `Sun` light (menger#158).
+# 3.0.0: `Projection4DSpec.wScale` removed, per-axis `scale` on the 4D objects and `Hypercube`,
+# the `HypercubeSponge` object (menger#164, #166). The result contract (validator result 2.0.0:
+# snapshots lose `projection.wScale`, gain an object `scale` and `maxCentreCoordinates`) is read
+# from `reference/process-result.json`, not from here. The agent ignores `maxCentreCoordinates`
+# and, since G11 (msa#67), teaches `Hypercube`, `HypercubeSponge`, `Cylinder`, `PlaneRotation` and
+# the extrusion `scale` in core/generation_rules.md (tests/test_vocabulary.py keeps those names, the
+# level caps and the axes in step with the manifest).
+# 3.1.0 adds `Sun.measuredFromEnvMap` and the `Sun.fromEnvMap` convention (physical image-based
+# lighting of optix-jni 0.5.3); 3.2.0 adds `RenderSettings.ambient` and the `Ambient` choice
+# (menger#175). Both additive; the agent reads them from the manifest like any other field.
+# 4.0.0 (menger#202, AD-38) retires the surface-subdivision sponges: `SpongeType.VolumeFilling`
+# is `Mesh`, `SpongeType.SurfaceUnfolding` and `TesseractSpongeType` are gone, and so is the
+# `spongeType` argument of `TesseractSponge` and `HypercubeSponge`; the renderer's object types
+# lose "volume" (`sponge`, `tesseract-sponge`, `n-sponge`). Breaking, hence the new major.
+# 4.1.0 adds `Caustics.intensity` (menger#66) and the per-vertex `Colouring` of the nD objects
+# (menger#192); validator result 2.1.0 reports a failing colouring as a `colouring` finding.
+# Both additive: the agent reads them like any other field and teaches no colouring yet.
+# The validator's result 3.0.0 (menger#66: a snapshot's `caustics` and `render` are objects with
+# named fields, no longer the DSL case classes' text) did not change the manifest; the result
+# contract is read from `reference/process-result.json`, not from here.
+# 4.2.0 adds each material preset's `color` ([r, g, b, a]); the agent names a metal preset only
+# when the colour matches (msa#66), so a 4.1 manifest, which lacks it, is refused.
+EXPECTED_MANIFEST_SCHEMA_VERSION = "4.2.0"
 EXPECTED_CORPUS_SCHEMA_VERSION = "1.0.0"
 
 ErrorKind = Literal[
@@ -205,6 +231,7 @@ StageName = Literal[
     "repairing (compile errors)",
     "repairing (lint findings)",
     "repairing (asked again)",
+    "repairing (unusable reply)",
     "reading back",
 ]
 

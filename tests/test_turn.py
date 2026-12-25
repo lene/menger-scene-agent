@@ -1356,12 +1356,13 @@ def test_removed_properties_ignores_definitions():
     assert removed_properties(before, after) == []
 
 
-def test_accepted_turn_warns_about_glass_on_a_level_2_tesseract_sponge(tmp_path, monkeypatch):
+def test_accepted_turn_composes_glass_on_a_level_2_tesseract_sponge(tmp_path, monkeypatch):
     # Usability review 2026-09, session 2 (#4c/F55, msa#13): the request names glass, so the
-    # turn composes it -- and the user still hears that it will look chaotic.
+    # turn composes it. The caveat that it would look chaotic went with the sponge's internal
+    # walls (menger#202).
     scene = (
         "object GlassSponge:\n  val scene = Scene(objects = List(\n"
-        "    TesseractSponge(spongeType = VolumeRemoving, level = 2f,\n"
+        "    TesseractSponge(level = 2f,\n"
         "      material = Some(Material.Glass))\n"
         "  ))\n"
     )
@@ -1379,7 +1380,7 @@ def test_accepted_turn_warns_about_glass_on_a_level_2_tesseract_sponge(tmp_path,
     )
 
     assert result.tag == "accepted"
-    assert any("chaotic" in w for w in result.warnings)
+    assert not any("chaotic" in w for w in result.warnings)
 
 
 # --- Usability review 2026-09, session 2 (F47, msa#16): bounded, visible self-repair -----
@@ -1611,6 +1612,25 @@ def test_open_items_lists_everything_still_open_for_a_scene():
     assert not_done == ["a glowing orb -- nearest: an emissive sphere"]
 
 
+def test_open_items_uses_the_snapshots_alpha_for_the_occlusion_warning():
+    # Issue #65: `/open` passed no snapshots, so it still called a translucent sphere opaque.
+    scene = (
+        "val a = 0.1f + 0.05f\n"
+        "Sphere(pos = (0f, 0f, 0f), size = 2f,\n"
+        "  material = Some(Material.Matte.copy(color = Color(1f, 0.45f, 0.05f, a))))\n"
+        "Icositetrachoron(pos = (0f, 0f, 0f), size = 0.5f)\n"
+    )
+    snapshot = {"t": 0, "objects": [
+        {"dslType": "Sphere", "pos": [0, 0, 0], "size": 2, "color": None,
+         "material": {"color": [1, 0.45, 0.05, 0.15]}},
+        {"dslType": "Icositetrachoron", "pos": [0, 0, 0], "size": 0.5, "color": None,
+         "material": None},
+    ]}
+
+    assert len(open_items(scene, VALID_MANIFEST)[0]) == 1
+    assert open_items(scene, VALID_MANIFEST, [snapshot])[0] == []
+
+
 # --- usability review 2026-10, session 4 (F90, F89): evaluated-value changes and checks -------
 
 _SNAPSHOT_FIXTURES = Path(__file__).parent / "fixtures" / "snapshots"
@@ -1654,10 +1674,59 @@ def test_value_changes_come_from_the_validator_snapshots(tmp_path, monkeypatch):
 
     assert result.tag == "accepted"
     assert result.changes == [
+        "TesseractSponge level: animated from 0.5 to 2 -> animated from 1 to 2",
         "duration: 10 s -> 20 s",
-        "tesseract-sponge-surface level: animated from 0.5 to 2 -> animated from 1 to 2",
     ]
     assert store.current_snapshots() == _fixture("task2-002")["snapshots"]
+
+
+def _validator_with_inline_snapshots(monkeypatch, *snapshot_lists: list) -> None:
+    calls = []
+
+    def fake(*a, **kw):
+        calls.append(1)
+        snapshots = snapshot_lists[min(len(calls) - 1, len(snapshot_lists) - 1)]
+        return ValidationResult(tag="ok", messages=[], findings=[], snapshots=snapshots,
+                                camera_path=[])
+
+    monkeypatch.setattr(turn_module, "validate_scene", fake)
+    monkeypatch.setattr(turn_module, "semantic_readback", lambda *a, **kw: "a scene")
+
+
+def _hypercube_at(t: float, scale) -> dict:
+    return {"t": t, "camera": {"position": [0, 0, 5], "lookAt": [0, 0, 0]}, "lights": [],
+            "planes": [], "objects": [{"objectType": "n-cube", "dslType": "Hypercube",
+                                       "pos": [0, 0, 0], "size": 1, "projection": None,
+                                       "scale": scale}]}
+
+
+def test_keeping_the_view_repairs_a_scene_that_dropped_the_scale_the_window_shows(
+    tmp_path, monkeypatch
+):
+    # menger result 2.0.0: the window shows the object's `scale` (a Hypercube has no
+    # Projection4DSpec). "Keep them like that" must give it back at the window's t.
+    store = _make_store(tmp_path)
+    prior = "object A:\n  val scene = Scene()\n"
+    store.write_snapshots(store.accept(prior, "first"), [_hypercube_at(0, [1, 1, 1, 1, 0.5])])
+    dropped = [_hypercube_at(0, None), _hypercube_at(4, None)]
+    kept = [_hypercube_at(0, [1, 1, 1, 1, 0.5]), _hypercube_at(4, [1, 1, 1, 1, 0.5])]
+    _validator_with_inline_snapshots(monkeypatch, dropped, kept)
+    adapter = _SequenceAdapter([
+        "object A:\n  val scene = Scene() // kept, scale dropped\n",
+        "object A:\n  val scene = Scene() // kept, scale back\n",
+    ])
+    shown = [("Hypercube", {"scale": [1.0, 1.0, 1.0, 1.0, 0.5]})]
+
+    result = run_turn(
+        "ok, keep them like that", prior, _REAL_MANIFEST, VALID_CORPUS, adapter, store,
+        _SCRIPT_PATH, repair_rounds=2, window_shown=(2.0, shown),
+    )
+
+    assert result.tag == "accepted"
+    assert len(adapter.requests) == 2
+    assert "the window showed scale x 1, y 1, z 1, w 1, v 0.5 at t = 2 s" in (
+        adapter.requests[1].user_prompt)
+    assert "the scene now gives x 1, y 1, z 1, w 1, v 1 there" in adapter.requests[1].user_prompt
 
 
 def test_a_scene_check_finding_gets_a_repair_round(tmp_path, monkeypatch):
@@ -1910,6 +1979,39 @@ def test_a_second_question_after_an_answer_gets_one_round_that_composes(tmp_path
     assert "the user has already answered" in adapter.requests[1].user_prompt
 
 
+def test_an_unusable_reply_gets_one_retry_that_names_the_problem(tmp_path, monkeypatch):
+    # msa#57, DeepSeek 2026-12-11: five turns died on a broken fence or an `object` past line 60.
+    _ok_validator(monkeypatch)
+    adapter = _SequencedModelAdapter(
+        ["```scala\npackage examples.dsl\n", CLEAN_SCENE_TEXT, CLEAN_SCENE_TEXT]
+    )
+    stages: List[str] = []
+    result = run_turn("a sphere", None, VALID_MANIFEST, VALID_CORPUS, adapter,
+                      _make_store(tmp_path), _SCRIPT_PATH, on_stage=stages.append)
+    assert result.tag == "accepted"
+    retry = adapter.requests[1].user_prompt
+    assert "a sphere" in retry and "malformed code fencing" in retry
+    assert stages[:2] == ["generating", "repairing (unusable reply)"]
+
+
+def test_a_second_unusable_reply_fails_the_turn(tmp_path, monkeypatch):
+    _refuse_validate_scene(monkeypatch)
+    adapter = _SequencedModelAdapter(["```scala\nbroken", "```scala\nbroken again"])
+    result = run_turn("a sphere", None, VALID_MANIFEST, VALID_CORPUS, adapter,
+                      _make_store(tmp_path), _SCRIPT_PATH)
+    assert result.tag == "generation_failed"
+    assert len(adapter.requests) == 2
+
+
+def test_a_failed_model_call_is_not_retried(tmp_path, monkeypatch):
+    _refuse_validate_scene(monkeypatch)
+    adapter = _SequencedModelAdapter([ModelError(kind="call_failed", message="down")])
+    result = run_turn("a sphere", None, VALID_MANIFEST, VALID_CORPUS, adapter,
+                      _make_store(tmp_path), _SCRIPT_PATH)
+    assert result.tag == "generation_failed"
+    assert len(adapter.requests) == 1
+
+
 def test_a_question_on_a_fresh_request_is_returned_as_is(tmp_path, monkeypatch):
     _ok_validator(monkeypatch)
     adapter = _SequencedModelAdapter(["NEEDS_CLARIFICATION: which axis?"])
@@ -1931,3 +2033,73 @@ def test_an_unrepairable_budget_finding_asks_for_a_level(tmp_path, monkeypatch):
     assert "260112384" in result.messages[0]
     assert "keeps the level you asked for" in result.messages[-1]
     assert "returned the same scene" not in result.messages[-1]
+
+
+# --- What a failed repair leaves behind (sprint 38 close review) ---------------------------------
+
+_BROKEN = ValidationResult(tag="compile_errors", messages=["Not found: Sfere"], findings=[])
+
+
+def _turn_with_repairs(tmp_path, monkeypatch, outcomes, replies):
+    """A second turn whose validator gives `outcomes` in order and whose model gives `replies`."""
+    store = _make_store(tmp_path)
+    prior = "object A:\n  val scene = Scene()\n"
+    store.write_snapshots(store.accept(prior, "first"), _fixture("t4-015")["snapshots"])
+    left = iter(outcomes)
+    monkeypatch.setattr(turn_module, "validate_scene", lambda *a, **kw: next(left))
+    monkeypatch.setattr(turn_module, "semantic_readback", lambda *a, **kw: "a green sponge")
+    adapter = _SequencedModelAdapter(results=replies)
+    return store, run_turn("make the sponge green", prior, _REAL_MANIFEST, VALID_CORPUS, adapter,
+                           store, _SCRIPT_PATH, repair_rounds=2)
+
+
+@pytest.mark.parametrize("error, tag", [
+    (ModelError(kind="call_failed", message="rate limited"), "compile_errors"),
+    (ModelError(kind="timeout", message="no answer in 300 s"), "generation_timeout"),
+])
+def test_a_failed_repair_call_is_reported_with_the_error_it_was_to_fix(
+    tmp_path, monkeypatch, error, tag
+):
+    _, result = _turn_with_repairs(tmp_path, monkeypatch, [_BROKEN], [CLEAN_SCENE_TEXT, error])
+
+    assert result.tag == tag
+    assert any("Not found: Sfere" in m for m in result.messages)
+    assert any(error.message in m for m in result.messages)
+
+
+@pytest.mark.parametrize("reply, tag", [
+    ("UNSUPPORTED: no such object; the nearest is a Sphere", "unsupported"),
+    ("NEEDS_CLARIFICATION: which sphere?", "needs_clarification"),
+])
+def test_the_model_s_own_answer_to_a_repair_request_reaches_the_user(
+    tmp_path, monkeypatch, reply, tag
+):
+    _, result = _turn_with_repairs(tmp_path, monkeypatch, [_BROKEN], [CLEAN_SCENE_TEXT, reply])
+
+    assert result.tag == tag
+    assert any("sphere" in m.lower() for m in result.messages)
+
+
+def _green_with_a_finding():
+    """A valid scene with a scene-check finding: green under a kept procedural."""
+    return ValidationResult(tag="ok", messages=[], findings=[],
+                            snapshots=_fixture("t4-016")["snapshots"], camera_path=[])
+
+
+@pytest.mark.parametrize("second_repair", [
+    "object A:\n  val scene = Scene() // still broken\n",
+    ModelError(kind="call_failed", message="rate limited"),
+])
+def test_a_valid_scene_survives_a_repair_that_breaks_it(tmp_path, monkeypatch, second_repair):
+    valid = "object A:\n  val scene = Scene() // green\n"
+    broken = "object A:\n  val scene = Scene() // broken\n"
+
+    store, result = _turn_with_repairs(
+        tmp_path, monkeypatch, [_green_with_a_finding(), _BROKEN, _BROKEN],
+        [valid, broken, second_repair],
+    )
+
+    assert result.tag == "accepted"
+    assert store.current_scene() == valid
+    assert any("proceduralType 11" in w for w in result.warnings)
+    assert not any("automatic repair changed" in w for w in result.warnings)

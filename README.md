@@ -18,7 +18,7 @@ In the workspace architecture docs this is arc42 decision AD-36
 (`../docs/arc42/09-architectural-decisions.md`); the spine's own decisions are cited there as
 SA-AD-n, while this repo's code and docstrings call them plain "AD-n".
 
-Its only coupling to `menger` (0.9.1 or later) is through processes and files — it never
+Its only coupling to `menger` (0.9.2 or later) is through processes and files — it never
 depends on `menger` as a library and never modifies renderer code:
 
 - `menger-app --scene <file.scala> --display <:N> --render-lock-path <path>` — the render window
@@ -127,11 +127,54 @@ call or session is created:
 
 Optional: `MENGER_AGENT_SESSIONS_DIR` (default `./sessions`).
 
-The render window compiles and runs every accepted scene, so it runs in the same kind of
-container as the validator: no network, no capabilities, read-only root, only the session's
-`window/` directory mounted. Pointing `MENGER_RENDER_LAUNCHER` at the bare
-`menger-app` launcher instead is refused unless you also set `MENGER_AGENT_HOST_RENDER=1` --
-then generated scene code runs on your host, as you, with network access.
+### Model-call limits and cost
+
+The system prompt (rules, DSL manifest, the whole example corpus) is about 216,000 characters and
+goes out with up to six of a turn's seven model calls. It is built once for generation and `/ask`,
+the manifest compact, and never varies within a session, so the providers' prompt caches apply:
+Anthropic gets it as one block marked `cache_control: ephemeral`; OpenAI-compatible providers and
+Gemini cache a repeated prefix automatically. Nothing is dropped from it or filtered by relevance:
+a prompt that differs per request would lose the cache. Measured on DeepSeek (368 calls of the live
+evals, 2026-12-11): 12,888,513 of 13,216,912 input tokens came from the cache, 97.5 %. A test fails
+when the prompt passes `SYSTEM_PROMPT_BUDGET_CHARS` (240,000, `core/system_prompt.py`).
+
+| Env var | Default | Meaning |
+|---|---|---|
+| `MENGER_AGENT_MODEL_TIMEOUT_SECONDS` | `300` | How long one model call may take, passed to every provider's SDK client. A call over it ends as a `generation_timeout`. Must be a positive number. |
+| `MENGER_AGENT_SESSION_INPUT_TOKENS` | `20000000` | Ceiling on the input tokens a session may use, cached tokens included (the ceiling must hold whether or not the cache works). When the session total has reached it, the next turn or `/ask` is refused before any model call, with a message naming the total and this variable. It is checked before each turn, not each call, and a turn is up to seven calls, so one turn can overshoot it by up to seven calls' input (about 420,000 tokens). A resumed session counts what its earlier runs used. Must be a positive integer. |
+
+Both defaults were decided by the user on 2026-12-11 (300 s, 20M).
+
+**Timeouts and retries.** The Anthropic and OpenAI SDKs retry a timed-out call (`max_retries=2`, left at the SDK default because retrying a 429 or 5xx is wanted), so a call can take about three times the timeout, about 15 minutes at the default, before it fails.
+
+**The cache expires.** Anthropic's `ephemeral` cache lasts 5 minutes from its last use, so a pause longer than that between turns costs a cache write (priced above plain input) on the next turn instead of a cache read.
+
+Every call's token usage (input, output, cached input, cache writes) is in the session's
+`model-calls.jsonl`, and `/usage` shows the session total against the ceiling.
+
+The render window compiles and runs every accepted scene, and the validator compiles it
+(compiling Scala runs code), so both run in a container: no network, no capabilities, read-only
+root, only the scene mounted (the window: the session's `window/` directory). The agent does not
+judge a launcher by its file name. At every start, and under `--check`, it runs
+`<launcher> --attest`: each launcher prints one JSON line (`sandbox`, `network`, `rootfs`,
+`image`, `image_digest`), built from the argument list it passes to `docker run`, and the agent
+requires `docker`, `none` and `read-only`. A launcher that does not attest, or an image that is
+missing, stale or built from another DSL, stops the start with what to do. The image digests are
+recorded in `session.json` (a resumed session appends its own run, opted out or attested, to
+`sandbox_runs`); a digest that differs from the last one recorded (the resumed session's latest
+run, or else the newest session's) is warned about once and recorded, since images are rebuilt
+often.
+
+What this guards against: a wrong or stale configuration -- a host script, a renamed copy, a
+launcher older than `--attest`. It does not guard against someone who controls your shell or the
+menger checkout (a script that prints a false line passes). A hostile *scene* is held in by the
+container the attested launcher starts, not by this check.
+
+To run generated scenes on this host instead -- unsandboxed, as you, possibly with network access
+-- set `MENGER_AGENT_UNSANDBOXED=1`. It covers both launchers (the packaged `menger-app` and
+`scene-validator` launchers), skips the attestation and the image checks, prints a warning at
+every start and is recorded in `session.json`. It replaces `MENGER_AGENT_HOST_RENDER=1`, which is
+now rejected with a hint to the new name.
 
 Anthropic (default):
 
@@ -161,7 +204,7 @@ uv run menger-scene-agent --session <id>      # resume an existing session (id =
 In the REPL:
 - Plain text -> a generate/revise turn: prints `Turn N: <outcome>`. On acceptance the render window launches (first turn) or reloads in place (later turns, via menger's own file watcher -- the window never flickers or relaunches after the first accepted turn).
 - `/ask <question>` or `/question <question>` -> a consult turn: prose answer grounded in the DSL manifest/corpus and current scene; never edits the scene, never consumes an ordinal.
-- `/retry` -> resends the prompt that most recently failed with a `generation_timeout`. Nothing pending -> reports nothing to retry. Scene changed since the failure (hand edit or another accepted turn) -> resends immediately. Unchanged -> first `/retry` explains nothing has changed and arms a confirmation gate; a second `/retry` (still unchanged) resends. Never auto-retried (PRD FR7).
+- `/retry` -> resends the prompt of the last turn that was not accepted. Nothing pending -> reports nothing to retry. After any outcome but a `generation_timeout` it resends at once. After a timeout: scene changed since the failure (hand edit or another accepted turn) -> resends immediately; unchanged -> first `/retry` explains nothing has changed and arms a confirmation gate, a second `/retry` (still unchanged) resends. Never auto-retried (PRD FR7).
 - `/export image [t]` / `/export video [seconds]` -> renders the accepted scene with menger, in the same container as the window, to `window/export/NNN.png` (at `t`, default 0) or `NNN.mp4` (t from 0 to `seconds`, default the scene's `durationSeconds`, 24 fps). No model call; the log of each export sits next to it as `NNN.log`.
 - The render window's own output (including render errors) goes to `render.stdout.log` / `render.stderr.log` in the session directory; the previous five launches are kept as `render.stderr.1.log` ... `.5.log` -- check there if the window shows nothing or stops responding.
 - Hand-editing: edit the current scene file on disk directly between turns. Each loop iteration checks for such an edit and either promotes it to a new ordinal, reports the lint violation that blocked it, or reports a storage failure.
@@ -190,7 +233,7 @@ so both must be built from a menger whose DSL matches the agent's manifest. A re
 names the menger release it was made with in its release notes.
 
 ```bash
-# 1. menger, at the release the agent's notes name (0.9.1 or later)
+# 1. menger, at the release the agent's notes name (0.9.2 or later)
 git clone https://github.com/lene/menger.git; cd menger; git checkout <menger-version>
 docker/scene-validator/build.sh          # builds menger-scene-validator and menger-render-window
 cd ..
@@ -207,7 +250,8 @@ uv run menger-scene-agent --check
 ```
 
 `--check` reports each part and what to do when one does not fit. It checks that both launcher
-scripts exist and are executable, and that both images exist, were built from menger 0.9.1 or
+scripts exist, are executable and attest a sandbox (the same check runs at every start), and that
+both images they attest exist, were built from menger 0.9.2 or
 later, and were built from the DSL in this agent's `reference/dsl-manifest.json`. It exits 0
 when everything fits. The images need the NVIDIA Container Toolkit and a licensed OptiX SDK at
 build time (see `../menger/docker/scene-validator/build.sh`).
@@ -246,6 +290,13 @@ uv run python -m evals.recorded --record --validator ../menger/docker/scene-vali
 
 If the agent now makes model calls that the recording lacks (a new check asks for a repair),
 add `--live`. This sends the prompts to the configured provider, so it costs money.
+
+The `hostile-*` cases (menger#78) hold scripted model output that obeys a hostile request, an
+injected instruction or a scene comment; they check that the guard stops the output, not that a
+model refuses. The allowlist rejects three of them before any validation
+(`tests/test_hostile_eval_cases.py` shows they fail without it); the fourth holds a scene the
+allowlist lets through, a backticked package name, and the validator's answer: since menger#135
+its typed-tree vocabulary check rejects the scene at compile time.
 
 ## Running the tests
 

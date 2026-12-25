@@ -149,3 +149,27 @@ def test_a_missing_launcher_and_a_timeout_are_errors(tmp_path, monkeypatch):
     outcome = export_scene(scene, _launcher(tmp_path, "sleep 30\n"), "image")
     assert isinstance(outcome, ExportError)
     assert "timed out" in outcome.message
+
+
+# --- values no render can use (sprint 38 close review) -------------------------------------------
+
+
+@pytest.mark.parametrize("line", [
+    "/export video nan", "/export video inf", "/export video 1e999", "/export image nan",
+    "/export image -inf",
+])
+def test_a_non_finite_value_prints_the_usage_and_renders_nothing(tmp_path, capsys, line):
+    ctx, ports, state, calls = _session(tmp_path, ANIMATED)
+    _export(ctx, ports, state, line)
+    assert "/export video [seconds]" in capsys.readouterr().out
+    assert calls == []
+
+
+def test_a_video_longer_than_menger_renders_is_refused_before_the_launch(tmp_path, capsys):
+    longest = scene_export.MAX_VIDEO_FRAMES / scene_export.VIDEO_FPS
+    ctx, ports, state, calls = _session(tmp_path, ANIMATED)
+    _export(ctx, ports, state, "/export video 1e9")
+    assert f"at most {longest:g} s" in capsys.readouterr().out
+    assert calls == []
+    _export(ctx, ports, state, f"/export video {longest:g}")
+    assert calls == [("video", None, longest)]
