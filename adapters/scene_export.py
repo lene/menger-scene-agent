@@ -19,6 +19,8 @@ from adapters.render_window import _TERMINATE_GRACE_SECONDS, _terminate, _window
 
 # menger's `--video` frame rate (WithVideoExport.videoFps).
 VIDEO_FPS = 24
+# The most frames menger renders in one run (ResourceLimits.renderMaxFrames).
+MAX_VIDEO_FRAMES = 36_000
 IMAGE_TIMEOUT_SECONDS = 600.0
 VIDEO_TIMEOUT_SECONDS = 3600.0
 _MESSAGE_LINES = 5

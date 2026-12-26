@@ -12,16 +12,16 @@ in prose, using the agent's domain knowledge, without ever touching the scene fi
 already built the recognition and dispatch (`cli.py`'s `_is_consult_input()`) but only
 printed a stub -- this module is the real Q&A logic the stub named. Mirrors
 `core/readback.py`'s exact shape (same typed-result-never-raises `_complete()` pattern), and
-`core/generation.py`'s manifest/corpus-grounded system-prompt style (`_build_system_prompt`)
+`core/generation.py`'s manifest/corpus-grounded system-prompt style (`core.system_prompt`)
 -- domain knowledge grounded the same way `generate()`/`revise()` already ground composition.
 """
 
 from __future__ import annotations
 
-import json
 from typing import Optional
 
 from core.ports import ModelAdapter, ModelError, ModelRequest
+from core.system_prompt import build_system_prompt
 from core.types import ConsultError, ConsultResult
 
 _RULES = (
@@ -46,23 +46,6 @@ _RULES = (
     "answer itself.\n"
     "- Keep the answer focused -- a few sentences, not an essay.\n"
 )
-
-
-def _build_system_prompt(manifest: dict, corpus: dict) -> str:
-    # Mirrors `core/generation.py`'s `_build_system_prompt` exactly (Code Map): the same
-    # manifest/corpus-grounded system prompt style `generate()`/`revise()` already use,
-    # applied to Q&A instead of composition.
-    manifest_json = json.dumps(manifest, indent=2)
-    scenes = corpus.get("scenes", [])
-    examples = "\n\n".join(
-        f"# {scene.get('path', scene.get('name', 'example'))}\n{scene.get('source', '')}"
-        for scene in scenes
-    )
-    return (
-        f"{_RULES}\n"
-        f"## DSL capability manifest\n```json\n{manifest_json}\n```\n\n"
-        f"## Example scene corpus\n{examples}\n"
-    )
 
 
 def _model_error_to_consult_error(error: ModelError) -> ConsultError:
@@ -126,7 +109,7 @@ def answer_consult(
     tags rather than a markdown code fence -- the same choice `core/readback.py:85` makes
     and for the same reason: a triple-backtick sequence *inside* the scene text would
     otherwise prematurely close a fence, splicing the remainder out of the quoted block."""
-    system_prompt = _build_system_prompt(manifest, corpus)
+    system_prompt = build_system_prompt(_RULES, manifest, corpus)
     if prior_scene is not None:
         user_prompt = (
             "Here is the current scene file's source text, verbatim, between <scene> "

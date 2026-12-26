@@ -38,6 +38,25 @@ def test_a_result_without_a_schema_version_points_at_the_image():
     assert "rebuild it" in outcome.message
 
 
+def test_a_2_x_result_is_refused_by_the_agent_reading_3_x():
+    # menger's result 3.0.0 made the snapshot's `caustics` and `render` objects instead of text
+    # (2.0.0 had dropped `projection.wScale`): an older result has the old shape, so it is
+    # refused, through the validator's parser too.
+    assert RESULT_SCHEMA_VERSION.split(".")[0] == "3"
+    assert "reads 3.x" in (result_problem("ok", "2.1.0", 0) or "")
+    outcome = _parse_stdout(_result("ok", schemaVersion="2.1.0"), "", EXIT_CODES["ok"])
+    assert isinstance(outcome, ValidationError)
+    assert outcome.kind == "malformed_output"
+    assert "2.1.0" in outcome.message
+
+
+def test_a_major_mismatch_says_how_to_fix_it():
+    message = result_problem("ok", "2.1.0", 0) or ""
+
+    assert "result schema 2.1.0, but this agent reads 3.x" in message
+    assert "rebuild the validator image: menger/docker/scene-validator/build.sh" in message
+
+
 def test_a_newer_major_is_refused_and_a_newer_minor_accepted():
     major = int(RESULT_SCHEMA_VERSION.split(".")[0])
     assert result_problem("ok", f"{major + 1}.0.0", 0) is not None

@@ -1,4 +1,5 @@
-"""Change reports and checks from the validator's evaluated scene (result schema 1.1.0).
+"""Change reports and checks from the validator's evaluated scene (result schema 1.1.0; since
+3.0.0 its `caustics` and `render` are objects with named fields).
 
 Usability review 2026-10, session 4: the agent knew a scene only by parsing its text
 (`core/scene_facts.py`), which cannot resolve local vals, constants, `if`/`else` camera legs or
@@ -38,7 +39,25 @@ def _fmt(value: object) -> str:
 # Emission is left out: a glowing Glass is still Glass (it is shown separately).
 _MATERIAL_KEYS = ("ior", "roughness", "metallic", "specular", "filmThickness", "dispersion")
 _PRESET_TOLERANCE = 1e-4
-_DEFAULT_RENDER_SETTINGS = (True, "Auto", False, 2, 0.1, None, 1, "Off")
+# Every metal preset shares Gold's non-colour values, so for a metal the colour decides the
+# name (msa#66): a preset with `metallic` at or above this is metallic, and a material only has
+# its name when each RGB component is within the colour tolerance of the preset's. A dielectric
+# (a tinted Glass is still Glass) ignores the colour.
+_METALLIC_PRESET = 0.5
+_PRESET_COLOUR_TOLERANCE = 0.02
+_RGB = slice(0, 3)
+# `RenderSettings`' fields (the keys of a snapshot's `render` object, result schema 3.0.0) with
+# the label each gets in a report and its DSL default. A field the snapshot lacks is the default.
+_RENDER_SETTINGS = (
+    ("transparentShadows", "transparent shadows", "Auto"),
+    ("antialiasing", "antialiasing", False),
+    ("aaMaxDepth", "AA depth", 2),
+    ("aaThreshold", "AA threshold", 0.1),
+    ("maxRayDepth", "max ray depth", None),
+    ("accumulation", "accumulation", 1),
+    ("denoise", "denoise", "Off"),
+    ("ambient", "ambient", None),
+)
 # The presets come from the manifest's structured `proceduralPresets` (review 2026-10-14,
 # menger#81). They were parsed out of the `proceduralType` description with a regex, so
 # rewording that sentence silently broke the F89 repair.
@@ -52,23 +71,77 @@ def colour_replacing_procedurals(manifest: dict) -> set[int]:
     return {p["id"] for p in manifest.get("proceduralPresets", []) if p.get("effect") == "replaces"}
 
 
+DEFAULT_AXES = tuple("xyzwvuts")
+_AXES_SENTENCE = re.compile(r"The axes are ((?:[a-z] )+[a-z])\b")
+
+
+def axis_letters(manifest: dict) -> tuple[str, ...]:
+    """The axis letters in order (x y z w v u t s), from the manifest's nD view convention;
+    the default order if that sentence is not there."""
+    for text in manifest.get("conventions", []):
+        found = _AXES_SENTENCE.search(text) if isinstance(text, str) else None
+        if found:
+            return tuple(found.group(1).split())
+    return DEFAULT_AXES
+
+
+# A missing `scale` is all ones (the identity): every comparison below pads it with ones.
+_SCALE_IDENTITY_TOLERANCE = 1e-9
+# What a shown scale may differ from the scene's, per axis (a factor, not degrees).
+_SHOWN_SCALE_TOLERANCE = 0.01
+
+
+def is_scaled(scale: Optional[Sequence[float]]) -> bool:
+    return any(abs(float(f) - 1.0) > _SCALE_IDENTITY_TOLERANCE for f in scale or ())
+
+
+def _padded(scale: Optional[Sequence[float]], length: int) -> list[float]:
+    """`scale` as floats, with ones for a missing scale or missing trailing axes."""
+    given = [float(f) for f in scale or ()]
+    return given + [1.0] * (length - len(given))
+
+
+def scale_text(scale: Sequence[float], axes: Sequence[str] = DEFAULT_AXES) -> str:
+    """"x 1, y 1, z 1, w 0.5": a factor per axis. The axis letters are padded with the default
+    order, then numbers, so no factor is dropped."""
+    letters = [*axes, *DEFAULT_AXES[len(axes):]]
+    return ", ".join(
+        f"{letters[i] if i < len(letters) else i + 1} {_num(float(f))}"
+        for i, f in enumerate(scale)
+    )
+
+
+def _is_close(a: object, b: object, tolerance: float) -> bool:
+    return abs(float(a) - float(b)) <= tolerance  # type: ignore[arg-type]
+
+
+def _is_preset(preset: dict, material: dict, colour: Sequence[float]) -> bool:
+    """The preset's non-colour values are the material's; a metal's colour must match too."""
+    return all(
+        _is_close(preset.get(k, 0), material.get(k, 0), _PRESET_TOLERANCE) for k in _MATERIAL_KEYS
+    ) and _metal_colour_matches(preset, colour)
+
+
+def _metal_colour_matches(preset: dict, colour: Sequence[float]) -> bool:
+    if float(preset.get("metallic", 0)) < _METALLIC_PRESET:
+        return True
+    preset_colour = preset.get("color") or []
+    return len(preset_colour) >= len(colour[_RGB]) and all(
+        _is_close(p, c, _PRESET_COLOUR_TOLERANCE)
+        for p, c in zip(preset_colour[_RGB], colour[_RGB])
+    )
+
+
 def material_name(material: Optional[dict], manifest: dict) -> str:
-    """The preset whose non-colour values the material has (a tinted Glass is still Glass),
-    else "custom"; plus its colour, alpha and emission."""
+    """The preset whose non-colour values the material has (a tinted Glass is still Glass) and,
+    for a metal, whose colour it has too, else "custom"; plus its colour, alpha and emission."""
     if material is None:
         return "none"
+    colour = material.get("color") or [1, 1, 1, 1]
     preset = next(
-        (
-            m["name"]
-            for m in manifest.get("materials", [])
-            if all(
-                abs(float(m.get(k, 0)) - float(material.get(k, 0))) <= _PRESET_TOLERANCE
-                for k in _MATERIAL_KEYS
-            )
-        ),
+        (m["name"] for m in manifest.get("materials", []) if _is_preset(m, material, colour)),
         "custom material",
     )
-    colour = material.get("color") or [1, 1, 1, 1]
     text = f"{preset}, colour {_fmt(colour[:3])}, alpha {_num(colour[3])}"
     if float(material.get("emission", 0)) > 0:
         text += f", emission {_num(material['emission'])}"
@@ -94,37 +167,58 @@ def _summary(values: list[object]) -> str:
     return f"animated from {_fmt(first)} to {_fmt(last)}"
 
 
+def _same(a: object, b: object) -> bool:
+    """Equal values; floats within the precision a 32-bit float keeps."""
+    if isinstance(a, float) or isinstance(b, float):
+        return (isinstance(a, (int, float)) and isinstance(b, (int, float))
+                and not isinstance(a, bool) and not isinstance(b, bool)
+                and math.isclose(a, b, rel_tol=1e-6))
+    return a == b
+
+
+def _ambient(value: object) -> str:
+    """`{kind, samples, radius}` -> "constant", "occlusion, 8 samples, radius 2.5"; a null radius
+    is unlimited."""
+    if not isinstance(value, dict):
+        return _fmt(value)
+    if value.get("kind") != "occlusion":
+        return str(value.get("kind"))
+    radius = value.get("radius")
+    return (f"occlusion, {_fmt(value.get('samples'))} samples, "
+            + ("unlimited radius" if radius is None else f"radius {_fmt(radius)}"))
+
+
 def _render_settings(value: object) -> Optional[str]:
-    """RenderSettings(shadows, transparentShadows, antialiasing, aaMaxDepth,
-    aaThreshold, maxRayDepth, accumulation, denoise) -> non-default fields only."""
-    if not isinstance(value, str):
+    """A snapshot's `render` object -> its non-default fields only, None when all are default
+    (or the scene sets no render settings)."""
+    if not isinstance(value, dict):
         return None
-    match = re.fullmatch(r"RenderSettings\((.*)\)", value)
-    if not match:
-        return value
-    values = [field.strip() for field in match.group(1).split(",")]
-    if len(values) != len(_DEFAULT_RENDER_SETTINGS):
-        return value
-    names = (
-        "shadows",
-        "transparent shadows",
-        "antialiasing",
-        "AA depth",
-        "AA threshold",
-        "max ray depth",
-        "accumulation",
-        "denoise",
-    )
     differences = [
-        f"{name} {_fmt(actual)}"
-        for name, actual, default in zip(names, values, _DEFAULT_RENDER_SETTINGS)
-        if actual.lower() != str(default).lower()
+        f"{label} {_ambient(actual) if key == 'ambient' else _fmt(actual)}"
+        for key, label, default in _RENDER_SETTINGS
+        if not _same(actual := value.get(key, default), default)
     ]
     return ", ".join(differences) or None
 
 
+def _caustics(value: object) -> Optional[str]:
+    """A snapshot's `caustics` object -> one line with every field (the model changes any of
+    them: the intensity makes caustics "stronger"); None when the scene sets no caustics."""
+    if not isinstance(value, dict):
+        return None
+    radius = value.get("initialRadius")
+    return (
+        f"{'on' if value.get('enabled') else 'off'}, "
+        f"{_fmt(value.get('photonsPerIteration'))} photons x "
+        f"{_fmt(value.get('iterations'))} iterations, "
+        + ("automatic initial radius" if radius is None else f"initial radius {_fmt(radius)}")
+        + f", radius reduction {_fmt(value.get('radiusReduction'))}"
+        f", intensity {_fmt(value.get('intensity'))}"
+    )
+
+
 def _kind(o: dict) -> str:
-    """The DSL name the scene wrote (`Sponge`); the renderer's (`sponge-volume`) for snapshots
+    """The DSL name the scene wrote (`Sponge`); the renderer's (`sponge`) for snapshots
     from a validator image older than result schema 1.2.0 (review 2026-10-14, menger#92)."""
     return str(o.get("dslType") or o["objectType"])
 
@@ -142,12 +236,29 @@ def _labels(objects: list[dict]) -> list[str]:
     return labels
 
 
-def _object_fields(o: dict, manifest: dict) -> dict[str, object]:
+def _scale_lengths(*scenes: Sequence[dict]) -> dict[str, int]:
+    """Per object label, the number of `scale` factors where the object is scaled in any
+    snapshot of any scene: those objects get a scale value everywhere (ones where it is
+    missing), so a scale added or dropped between turns is a change, not an absence."""
+    lengths: dict[str, int] = {}
+    for snapshots in scenes:
+        for snap in snapshots:
+            objects = snap.get("objects") or []
+            for label, o in zip(_labels(objects), objects):
+                if is_scaled(o.get("scale")):
+                    lengths[label] = max(lengths.get(label, 0), len(o["scale"]))
+    return lengths
+
+
+def _object_fields(
+    o: dict, manifest: dict, axes: Sequence[str], scale_length: int
+) -> dict[str, object]:
     names = procedural_names(manifest)
     proc = int(o.get("proceduralType", 0))
     fields: dict[str, object] = {
-        # The renderer's name carries the subtype (sponge-volume, sponge-surface): shown so a
-        # subtype change is reported, now that the label is the DSL name.
+        # The renderer's name carries the subtype of a DSL type with more than one (a `Sponge`
+        # is `sponge` for `Mesh`, `sponge-recursive-ias` for `RecursiveIAS`): shown so a subtype change
+        # is reported, now that the label is the DSL name.
         "subtype": o.get("objectType") if o.get("dslType") else None,
         "position": o.get("pos"),
         "size": o.get("size"),
@@ -163,19 +274,28 @@ def _object_fields(o: dict, manifest: dict) -> dict[str, object]:
     }
     if proc:
         fields["procedural scale"] = o.get("proceduralScale")
+    if scale_length:
+        fields["scale"] = scale_text(_padded(o.get("scale"), scale_length), axes)
     projection = o.get("projection")
     if projection:
-        for key in ("eyeW", "screenW", "rotXW", "rotYW", "rotZW", "wScale"):
+        for key in ("eyeW", "screenW", "rotXW", "rotYW", "rotZW"):
             fields[f"4D {key}"] = projection.get(key)
     return {k: v for k, v in fields.items() if v is not None}
 
 
-def summarise(snapshots: list[dict], manifest: dict) -> dict[tuple[str, str], str]:
+def summarise(
+    snapshots: list[dict], manifest: dict, scale_lengths: Optional[dict[str, int]] = None
+) -> dict[tuple[str, str], str]:
     """Every value of a scene, keyed (subject, field) -- subject "scene", "camera", an object
     label ("Sponge", "Icositetrachoron #2"), a plane ("plane #2") or a light ("Directional light") -- summarised over
-    its checked times. Objects are matched by type and order between scenes."""
+    its checked times. Objects are matched by type and order between scenes. `scale_lengths`
+    (`_scale_lengths` over both scenes of a comparison) makes a scale of one scene show as all
+    ones in the other."""
     if not snapshots:
         return {}
+    axes = axis_letters(manifest)
+    if scale_lengths is None:
+        scale_lengths = _scale_lengths(snapshots)
     result: dict[tuple[str, str], list[object]] = {}
 
     def put(subject: str, name: str, value: object) -> None:
@@ -186,13 +306,15 @@ def summarise(snapshots: list[dict], manifest: dict) -> dict[tuple[str, str], st
         put("camera", "position", camera.get("position"))
         put("camera", "looks at", camera.get("lookAt"))
         put("scene", "background", snap.get("background"))
-        put("scene", "caustics", snap.get("caustics"))
+        put("scene", "caustics", _caustics(snap.get("caustics")))
         render_settings = _render_settings(snap.get("render"))
         if render_settings is not None:
             put("scene", "render settings", render_settings)
         objects = snap.get("objects") or []
         for label, o in zip(_labels(objects), objects):
-            for name, value in _object_fields(o, manifest).items():
+            for name, value in _object_fields(
+                o, manifest, axes, scale_lengths.get(label, 0)
+            ).items():
                 put(label, name, value)
         # Planes (result schema 1.2.0, menger#92): a plane change used to be missing from the
         # change list, and the readback guessed.
@@ -222,10 +344,17 @@ def _key_text(key: tuple[str, str]) -> str:
     return name if subject == "scene" else f"{subject} {name}"
 
 
+def _summaries(
+    before: list[dict], after: list[dict], manifest: dict
+) -> tuple[dict[tuple[str, str], str], dict[tuple[str, str], str]]:
+    lengths = _scale_lengths(before, after)
+    return summarise(before, manifest, lengths), summarise(after, manifest, lengths)
+
+
 def snapshot_changes(before: list[dict], after: list[dict], manifest: dict) -> list[str]:
     """What changed between two turns' evaluated scenes, with values: "<what>: old -> new",
     "added <object> (...)", "removed <object>". Empty means no evaluated value changed."""
-    old, new = summarise(before, manifest), summarise(after, manifest)
+    old, new = _summaries(before, after, manifest)
     old_subjects = {s for s, _ in old}
     new_subjects = {s for s, _ in new}
     added, gone = new_subjects - old_subjects, old_subjects - new_subjects
@@ -258,6 +387,8 @@ def _change_kind(key: tuple[str, str]) -> Optional[str]:
         return "material"
     if name.startswith("4D "):
         return "projection"
+    if name == "scale":
+        return "scale"
     return None
 
 
@@ -269,7 +400,7 @@ def unrequested_changes(
     moved into a local val) is no change, so it is not reported."""
     from core.scene_facts import _asked_for  # same package; the keyword lists live there
 
-    old, new = summarise(before, manifest), summarise(after, manifest)
+    old, new = _summaries(before, after, manifest)
     warnings = []
     for key in sorted(set(old) & set(new)):
         kind = _change_kind(key)
@@ -389,7 +520,7 @@ def same_material_edge_findings(after: list[dict], prompt: str) -> list[str]:
     ]
 
 
-PROJECTION_KEYS = ("rotXW", "rotYW", "rotZW", "eyeW", "wScale")
+PROJECTION_KEYS = ("rotXW", "rotYW", "rotZW", "eyeW")
 _ROTATION_KEYS = PROJECTION_KEYS[:3]
 
 
@@ -397,8 +528,28 @@ def _snapshot_t(snapshot: dict) -> float:
     return float(snapshot.get("t") or 0.0)
 
 
+def _carries_view(o: dict) -> bool:
+    """A 4D/nD view (`projection`), or a scale that a window shows and a kept scene must keep."""
+    return isinstance(o.get("projection"), dict) or is_scaled(o.get("scale"))
+
+
+def _scale_between(a: Optional[Sequence[float]], b: Optional[Sequence[float]], share: float) -> dict:
+    """The interpolated `scale` of an object between two snapshots, as `{"scale": [...]}`, or
+    `{}` when it is all ones in both. A different number of factors is a different object: the
+    newer scale, not interpolated."""
+    if not (is_scaled(a) or is_scaled(b)):
+        return {}
+    if a and b and len(a) != len(b):
+        return {"scale": [float(f) for f in b]}
+    length = len(a or b or ())
+    start, end = _padded(a, length), _padded(b, length)
+    return {"scale": [x + (y - x) * share for x, y in zip(start, end)]}
+
+
 def projections_at(snapshots: Sequence[dict], t: float) -> tuple[list[tuple[str, dict]], bool]:
-    """Per projected object, its DSL name and its 4D values at `t`, and whether they are
+    """Per object that has a view or a scale, its DSL name and its 4D values at `t`
+    (`PROJECTION_KEYS`, only for an object with a projection) plus its per-axis `scale` under
+    "scale" (only when it is not all ones), and whether they are
     interpolated: the validator samples an animation 25 times, so the values come from the two
     snapshots around t (session 6 read the sample at t = 2 for a window paused at 2.16, 9.6
     degrees off; msa#49). Outside the sampled range, the end snapshot. `[]` without snapshots."""
@@ -409,9 +560,7 @@ def projections_at(snapshots: Sequence[dict], t: float) -> tuple[list[tuple[str,
     b = ([s for s in ordered if _snapshot_t(s) >= t] or ordered[-1:])[0]
     span = _snapshot_t(b) - _snapshot_t(a)
     share = (t - _snapshot_t(a)) / span if span > 0 else 0.0
-    first, second = (
-        [o for o in s.get("objects", []) if isinstance(o.get("projection"), dict)] for s in (a, b)
-    )
+    first, second = (s.get("objects") or [] for s in (a, b))
     if len(second) != len(first):
         second, share = first, 0.0
 
@@ -419,10 +568,18 @@ def projections_at(snapshots: Sequence[dict], t: float) -> tuple[list[tuple[str,
         start = float(pa.get(key) or 0)
         return start + (float(pb.get(key) or 0) - start) * share
 
+    def values(oa: dict, ob: dict) -> dict:
+        pa, pb = oa.get("projection"), ob.get("projection")
+        view = (
+            {k: at_t(pa or {}, pb or {}, k) for k in PROJECTION_KEYS}
+            if isinstance(pa, dict) or isinstance(pb, dict) else {}
+        )
+        return {**view, **_scale_between(oa.get("scale"), ob.get("scale"), share)}
+
     return [
-        (str(oa.get("dslType") or oa.get("objectType")),
-         {k: at_t(oa["projection"], ob["projection"], k) for k in PROJECTION_KEYS})
+        (str(oa.get("dslType") or oa.get("objectType")), values(oa, ob))
         for oa, ob in zip(first, second)
+        if _carries_view(oa) or _carries_view(ob)
     ], share != 0.0
 
 
@@ -440,28 +597,56 @@ def asks_to_keep_view(prompt: str) -> bool:
     return bool(_KEEP_VIEW_WORDS.search(prompt)) and not _NEW_ROTATION_WORDS.search(prompt)
 
 
-def kept_view_findings(t: float, shown: list[tuple[str, dict]], after: list[dict]) -> list[str]:
+def _kept_scale_finding(
+    name: str, t: float, want: Optional[Sequence[float]], got: Optional[Sequence[float]],
+    axes: Sequence[str],
+) -> list[str]:
+    length = max(len(want or ()), len(got or ()))
+    shown, actual = _padded(want, length), _padded(got, length)
+    if all(abs(x - y) <= _SHOWN_SCALE_TOLERANCE for x, y in zip(shown, actual)):
+        return []
+    return [
+        f"{name}: the window showed scale {scale_text(shown, axes)} at t = {_num(t)} s, but the "
+        f"scene now gives {scale_text(actual, axes)} there; set `scale` to what the window showed "
+        "(to the animated expression if it is animated, keeping its rate): an unset scale is "
+        "all ones"
+    ]
+
+
+def kept_view_findings(
+    t: float, shown: list[tuple[str, dict]], after: list[dict],
+    axes: Sequence[str] = DEFAULT_AXES,
+) -> list[str]:
     """After "keep them like that", the scene must give at the window's t what the window
     showed there. Session 6 follow-up (msa#49): the shown values became the animation's start
     (a 40 degree jump at the paused t), and then an unset rotYW, whose default is 10, dropped
-    the window's +15."""
-    actual, _ = projections_at(after, t)
-    if not shown or len(actual) != len(shown):
+    the window's +15. A shown `scale` is kept per axis, a missing one counting as all ones."""
+    if not shown:
         return []
+    remaining = list(projections_at(after, t)[0])
 
     def shift(key: str, want: float, got: float) -> float:
         diff = want - got
         return (diff + 180.0) % 360.0 - 180.0 if key in _ROTATION_KEYS else diff
 
-    return [
-        f"{name}: the window showed {key} {_num(want)} at t = {_num(t)} s, but the scene now gives "
-        f"{_num(got[key])} there; add {_num(round(shift(key, want, got[key]), 2))} to {name}'s "
-        f"{key} (to the animated expression if it is animated, keeping its rate), and write an "
-        "unset rotation explicitly: its default is not 0"
-        for (name, values), (_, got) in zip(shown, actual)
-        for key, want in values.items()
-        if abs(shift(key, want, got[key])) > _SHOWN_TOLERANCE
-    ]
+    findings = []
+    for name, values in shown:
+        # Matched by name in order; an object the scene no longer gives a view or a scale
+        # has no values at all (a dropped scale is all ones).
+        at = next((i for i, (other, _) in enumerate(remaining) if other == name), None)
+        got = remaining.pop(at)[1] if at is not None else {}
+        findings += [
+            f"{name}: the window showed {key} {_num(want)} at t = {_num(t)} s, but the scene now "
+            f"gives {_num(got[key])} there; add {_num(round(shift(key, want, got[key]), 2))} to "
+            f"{name}'s {key} (to the animated expression if it is animated, keeping its rate), "
+            "and write an unset rotation explicitly: its default is not 0"
+            for key, want in values.items()
+            if key in PROJECTION_KEYS and key in got
+            and abs(shift(key, want, got[key])) > _SHOWN_TOLERANCE
+        ]
+        if "scale" in values or "scale" in got:
+            findings += _kept_scale_finding(name, t, values.get("scale"), got.get("scale"), axes)
+    return findings
 
 
 _FLIGHT_WORDS = re.compile(r"\b(fly|flies|flight|flying|through|travel|tunnel|follow)\b", re.I)

@@ -257,3 +257,21 @@ def test_construction_rejects_a_non_finite_or_non_positive_timeout(bad_timeout):
         OpenAICompatibleModelAdapter(
             provider="deepseek", api_key="test-key-not-a-real-credential", timeout=bad_timeout
         )
+
+
+@pytest.mark.parametrize("provider, sent, not_sent", [
+    ("openai", "max_completion_tokens", "max_tokens"),  # gpt-5 refuses max_tokens
+    ("deepseek", "max_tokens", "max_completion_tokens"),
+    ("kimi", "max_tokens", "max_completion_tokens"),
+])
+def test_the_output_limit_goes_under_the_name_the_provider_takes(provider, sent, not_sent):
+    calls = []
+
+    def create(**kwargs):
+        calls.append(kwargs)
+        return _chat_response("text")
+
+    _adapter_with_fake_client(provider, create).complete(ModelRequest("system", "user"))
+
+    assert calls[0][sent] > 0
+    assert not_sent not in calls[0]

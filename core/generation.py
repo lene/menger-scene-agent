@@ -9,12 +9,12 @@ observe for free: the returned text, verbatim from the adapter.
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from typing import Optional
 
 from core.ports import ModelAdapter, ModelError, ModelRequest, extract_scene_text
 from core.scene_facts import extract_scene_facts
+from core.system_prompt import build_system_prompt
 from core.types import (
     EXPECTED_CORPUS_SCHEMA_VERSION,
     EXPECTED_MANIFEST_SCHEMA_VERSION,
@@ -83,20 +83,6 @@ def validate_artifacts(manifest: dict, corpus: dict) -> Optional[GenerationError
             message="Corpus artifact's 'scenes' field must be a list",
         )
     return None
-
-
-def _build_system_prompt(manifest: dict, corpus: dict) -> str:
-    manifest_json = json.dumps(manifest, indent=2)
-    scenes = corpus.get("scenes", [])
-    examples = "\n\n".join(
-        f"# {scene.get('path', scene.get('name', 'example'))}\n{scene.get('source', '')}"
-        for scene in scenes
-    )
-    return (
-        f"{_RULES}\n"
-        f"## DSL capability manifest\n```json\n{manifest_json}\n```\n\n"
-        f"## Example scene corpus\n{examples}\n"
-    )
 
 
 def _extent_fact(prior_scene: str) -> str:
@@ -176,7 +162,7 @@ def generate(prompt: str, manifest: dict, corpus: dict, adapter: ModelAdapter) -
     if invalid is not None:
         return invalid
 
-    system_prompt = _build_system_prompt(manifest, corpus)
+    system_prompt = build_system_prompt(_RULES, manifest, corpus)
     user_prompt = f"Request: {prompt}\n\nCompose a new scene satisfying this request."
     return _complete(system_prompt, user_prompt, adapter)
 
@@ -195,7 +181,7 @@ def revise(
     if invalid is not None:
         return invalid
 
-    system_prompt = _build_system_prompt(manifest, corpus)
+    system_prompt = build_system_prompt(_RULES, manifest, corpus)
     user_prompt = (
         "Here is the current scene file, verbatim:\n\n"
         f"```scala\n{prior_scene}\n```\n"

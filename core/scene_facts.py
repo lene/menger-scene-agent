@@ -23,7 +23,7 @@ from __future__ import annotations
 import ast
 import math
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Optional, Sequence
 
 from core.vocabulary import (
@@ -55,6 +55,10 @@ DEFAULT_SIZE = 1.0
 # something behind it" judgment (F23); not the renderer's physically-based transmission.
 _TRANSPARENT_MATERIAL_PRESETS = TRANSPARENT_MATERIALS
 _TRANSPARENT_MATERIAL_OPACITY_HINT = 0.3
+# From this alpha on an object counts as opaque for the occlusion check (F23).
+_OPAQUE_FROM_ALPHA = 0.9
+# Text and snapshot agree on a position or size within this (the snapshot rounds to floats).
+_MATCH_TOLERANCE = 1e-3
 # Fractals with holes through them: an object inside one stays visible through the holes, so
 # they never occlude (F78: the orb inside a tesseract sponge was visible).
 _HOLED_TYPES = HOLED_TYPES
@@ -170,12 +174,18 @@ class ObjectFact:
     # The value of the `spongeType` argument (`RecursiveIAS`), which selects the manifest's
     # per-subtype level bounds (F59); `None` when absent or not an identifier.
     subtype: Optional[str] = None
+    # A `Cylinder` is placed by the centres of its end caps (`p0`, `p1`), not by `pos`: both
+    # when they are constants, else `None`. Its `pos` stays the default (0, 0, 0).
+    ends: Optional[tuple[Vec3, Vec3]] = None
+    # The call names `p0` or `p1`: the cylinder is placed by its end caps, so `ends` being
+    # `None` means they are not constants, not that it is placed by `pos`.
+    placed_by_ends: bool = False
 
     @property
     def is_opaque(self) -> bool:
         """Conservative: an indeterminate opacity is treated as opaque, since F23 exists to
         warn about occlusion, and a false "might be hidden" is far cheaper than a missed one."""
-        return self.opacity is None or self.opacity >= 0.9
+        return self.opacity is None or self.opacity >= _OPAQUE_FROM_ALPHA
 
 
 @dataclass
@@ -370,14 +380,30 @@ def _extract_objects(text: str) -> list[ObjectFact]:
                 opacity = alpha if alpha is not None else 1.0
             rotation = parse_vec3(args["rotation"]) if "rotation" in args else None
             level = _level_upper_bound(args["level"], local_vals) if "level" in args else None
+            is_cylinder = type_name == "Cylinder"
+            ends = _cylinder_ends(args, local_vals) if is_cylinder else None
+            placed_by_ends = is_cylinder and ("p0" in args or "p1" in args)
             objects.append(ObjectFact(
                 type_name, offset, pos, size, color, rotation, material, opacity, level,
                 pos_text=_normalized(args.get("pos")),
                 projection_text=_normalized(args.get("projection")),
                 subtype=subtype_of(args.get("spongeType")),
                 rotation_text=_normalized(args.get("rotation")),
+                ends=ends,
+                placed_by_ends=placed_by_ends,
             ))
     return objects
+
+
+def _cylinder_ends(args: dict[str, str], env: dict[str, str]) -> Optional[tuple[Vec3, Vec3]]:
+    """The end-cap centres `p0` and `p1` of a cylinder, each `Some(Vec3(...))` over constants
+    and local `val`s; `None` when either is absent or not constant."""
+    ends = [
+        _constant_vec3(re.sub(r"^Some\((.*)\)$", r"\1", args[key].strip(), flags=re.DOTALL), env)
+        if key in args else None
+        for key in ("p0", "p1")
+    ]
+    return (ends[0], ends[1]) if ends[0] is not None and ends[1] is not None else None
 
 
 def _extract_lights(text: str) -> list[LightFact]:
@@ -442,6 +468,9 @@ _ASKED_FOR = {
                *_WINDOW_PHRASES),
     "projection": ("rotate", "rotation", "turn", "spin", "tilt", "4d", "projection",
                    *_WINDOW_PHRASES),
+    # The per-axis `scale` of a 4D/nD object (menger#164): an extrusion along the newest axis.
+    "scale": ("scale", "extrude", "extrusion", "grow", "flatten", "stretch", "fold", "unfold",
+              "collapse"),
 }
 
 
@@ -605,6 +634,55 @@ def _types_shown_together(snapshots: Sequence[dict]) -> Optional[set[tuple[str, 
     return pairs
 
 
+def _snapshot_alpha(snapshot_object: dict) -> float:
+    """The alpha the renderer uses for a validator snapshot's object (menger's
+    MaterialExtractor): its material's, else its own colour's, else opaque. A colour next to a
+    material tints the RGB only, so it never decides."""
+    material = snapshot_object.get("material")
+    rgba = material.get("color") if material else snapshot_object.get("color")
+    return float(rgba[3]) if rgba and len(rgba) >= 4 else 1.0
+
+
+def _matches_snapshot(fact: ObjectFact, snapshot_object: dict) -> bool:
+    """A literal position or size of the text must be the snapshot's: the guard against pairing
+    two objects of one type in the wrong order (`val`s listed in another order than defined)."""
+    pos, size = snapshot_object.get("pos"), snapshot_object.get("size")
+    if fact.pos is not None and (pos is None or _distance(fact.pos, tuple(pos)) > _MATCH_TOLERANCE):
+        return False
+    return fact.size is None or size is None or abs(fact.size - float(size)) <= _MATCH_TOLERANCE
+
+
+def _snapshot_opacities(
+    facts: SceneFacts, snapshots: Sequence[dict]
+) -> dict[int, float]:
+    """`ObjectFact.offset` -> the highest alpha the snapshots give that object over time.
+    Objects are paired with a snapshot's by type and order, as `snapshot_facts.summarise` does,
+    and only where that pairing is checkable: per type the text and every snapshot hold the
+    same count, and every literal position and size agrees. A type failing that (an `if` or a
+    loop changing the count, a reordered `val`) is left to the text parse."""
+    opacities: dict[int, float] = {}
+    for type_name in {o.type_name for o in facts.objects}:
+        in_text = [o for o in facts.objects if o.type_name == type_name]
+        per_snapshot = [
+            [o for o in snapshot.get("objects") or [] if o.get("dslType") == type_name]
+            for snapshot in snapshots
+        ]
+        if not per_snapshot or any(len(group) != len(in_text) for group in per_snapshot):
+            continue
+        if not all(_matches_snapshot(f, o) for group in per_snapshot for f, o in zip(in_text, group)):
+            continue
+        for i, fact in enumerate(in_text):
+            opacities[fact.offset] = max(_snapshot_alpha(group[i]) for group in per_snapshot)
+    return opacities
+
+
+def _with_snapshot_opacity(facts: SceneFacts, snapshots: Sequence[dict]) -> list[ObjectFact]:
+    """The scene's objects, each with the snapshot's alpha where one is known (issue #65: a
+    `val` alpha, or none the text shows, was read as opaque)."""
+    opacities = _snapshot_opacities(facts, snapshots)
+    return [replace(o, opacity=opacities.get(o.offset, o.opacity)) for o in facts.objects]
+
+
 def occlusion_warnings(facts: SceneFacts, snapshots: Sequence[dict] = ()) -> list[str]:
     """F23: an object whose entire bounding sphere fits inside another, opaque object's
     bounding sphere is never visible from any angle -- a size-aware extension of the
@@ -617,12 +695,14 @@ def occlusion_warnings(facts: SceneFacts, snapshots: Sequence[dict] = ()) -> lis
     one, e.g. Glass, doesn't hide anything. Coarse and conservative like the rest of this
     module's heuristics: a compact, indeterminate-opacity occluder is treated as opaque
     (`ObjectFact.is_opaque`), so this can under-warn on a thin/elongated occluder more
-    readily than it over-warns on a compact one. Given an animation's snapshots, only for two
-    types some t shows together: 8a's phases (a cube, then a tesseract) are one `if` apart in
+    readily than it over-warns on a compact one. Given the validator's snapshots, an object's alpha
+    is theirs when the objects can be paired (`_snapshot_opacities`), and only two
+    types some t shows together count: 8a's phases (a cube, then a tesseract) are one `if` apart in
     the text and never on screen at once (session 6)."""
     warnings: list[str] = []
     together = _types_shown_together(snapshots)
-    for occluder in facts.objects:
+    objects = _with_snapshot_opacity(facts, snapshots)
+    for occluder in objects:
         if occluder.pos is None or occluder.size is None or not occluder.is_opaque:
             continue
         # Level 0 has no holes yet: a level-0 sponge is a solid cube (F23's own case, msa#5).
@@ -631,7 +711,7 @@ def occlusion_warnings(facts: SceneFacts, snapshots: Sequence[dict] = ()) -> lis
         way_out = (f" (a level-0 {occluder.type_name} is solid: its holes start at level 1, "
                    "or give it a transparent material)"
                    if occluder.type_name in _HOLED_TYPES else "")
-        for obj in facts.objects:
+        for obj in objects:
             if obj is occluder or obj.pos is None or obj.size is None:
                 continue
             if together is not None and (obj.type_name, occluder.type_name) not in together:
@@ -643,9 +723,6 @@ def occlusion_warnings(facts: SceneFacts, snapshots: Sequence[dict] = ()) -> lis
                 )
     # Several same-type objects at one spot (a glow's nested shells) give the same text once.
     return list(dict.fromkeys(warnings))
-
-
-_CHAOTIC_TRANSPARENT_SPONGE_LEVEL = 2.0
 
 
 def manifest_subtype_warn_levels(manifest: dict) -> dict[tuple[str, str], dict[str, Optional[float]]]:
@@ -680,9 +757,9 @@ def caveat_warnings(
     subtype_warn_levels: Optional[dict[tuple[str, str], dict[str, Optional[float]]]] = None,
 ) -> list[str]:
     """Caveats the user should hear about even when the request asked for exactly this:
-    a level that reaches the renderer's slowness threshold (F36: animated past it silently) and
-    a transparent material on a tesseract sponge from level 2 up, which renders as chaotic
-    refraction (F55, #4c; the manifest's conventions say so, the model doesn't always)."""
+    a level that reaches the renderer's slowness threshold (F36: animated past it silently).
+    The glass-on-a-TesseractSponge caveat (F55) is gone with the sponge's internal walls
+    (menger#202, AD-38)."""
     warnings: list[str] = []
     for obj in facts.objects:
         if obj.level is None:
@@ -695,12 +772,6 @@ def caveat_warnings(
             warnings.append(
                 f"the {obj.type_name} reaches level {obj.level:g}; rendering gets slow from "
                 f"level {warn_at:g}"
-            )
-        if (obj.type_name == "TesseractSponge" and obj.material in _TRANSPARENT_MATERIAL_PRESETS
-                and obj.level >= _CHAOTIC_TRANSPARENT_SPONGE_LEVEL):
-            warnings.append(
-                f"{obj.material} on a TesseractSponge at level {obj.level:g} renders as chaotic, "
-                f"fragmented refraction; an opaque or metal material, or level 1, shows the shape"
             )
     return warnings
 

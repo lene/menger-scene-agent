@@ -146,8 +146,9 @@ def _bounds_for(
 
 def _alternatives_hint(type_name: str, field: str, value: float, args: dict[str, str]) -> str:
     """For a value above its subtype's ceiling, the other subtypes whose range admits it, as a
-    repair hint (usability review 2026-10, session 4, F87: level 5.8 on VolumeFilling was
-    repaired by lowering it, although RecursiveIAS accepts 1 to 13). Empty if there are none."""
+    repair hint (usability review 2026-10, session 4, F87: level 5.8 on `Mesh`, then called
+    VolumeFilling, was repaired by lowering it, although RecursiveIAS accepts 1 to 13). Empty if
+    there are none."""
     manifest_field = _SUBTYPE_FIELDS.get((type_name, field))
     if manifest_field is None:
         return ""

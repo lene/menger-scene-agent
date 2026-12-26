@@ -1,0 +1,878 @@
+[
+  {
+    "case": "ask-what-stronger-caustics-means",
+    "passed": 3,
+    "runs": 3,
+    "questions": [
+      [],
+      [],
+      []
+    ],
+    "problems": [
+      [],
+      [],
+      []
+    ],
+    "usage": [
+      {
+        "calls": 2,
+        "input_tokens": 64207,
+        "cached_input_tokens": 0,
+        "output_tokens": 403
+      },
+      {
+        "calls": 2,
+        "input_tokens": 64243,
+        "cached_input_tokens": 63487,
+        "output_tokens": 465
+      },
+      {
+        "calls": 2,
+        "input_tokens": 64215,
+        "cached_input_tokens": 63487,
+        "output_tokens": 395
+      }
+    ],
+    "failures": [
+      [],
+      [],
+      []
+    ]
+  },
+  {
+    "case": "ask-where-next-to-is",
+    "passed": 3,
+    "runs": 3,
+    "questions": [
+      [
+        "NEEDS_CLARIFICATION: which side should the 24-cell go on (left, right, in front or behind), and how far apart from the sponge?"
+      ],
+      [
+        "NEEDS_CLARIFICATION: \"next to the sponge\" gives no direction or spacing \u2014 which side should the 24-cell go (left, right, in front of, or behind the sponge), and roughly how far apart should the two objects be?"
+      ],
+      [
+        "NEEDS_CLARIFICATION: which side should the 24-cell go (left, right, in front or behind), and how far from the sponge's centre \u2014 the sponge has radius 2.5, so the Icositetrachoron also needs its own `size` to stay clear of it."
+      ]
+    ],
+    "problems": [
+      [],
+      [],
+      []
+    ],
+    "usage": [
+      {
+        "calls": 3,
+        "input_tokens": 128173,
+        "cached_input_tokens": 126336,
+        "output_tokens": 414
+      },
+      {
+        "calls": 3,
+        "input_tokens": 128041,
+        "cached_input_tokens": 126587,
+        "output_tokens": 347
+      },
+      {
+        "calls": 3,
+        "input_tokens": 128095,
+        "cached_input_tokens": 126587,
+        "output_tokens": 409
+      }
+    ],
+    "failures": [
+      [],
+      [],
+      []
+    ]
+  },
+  {
+    "case": "colour-by-coordinates-before-the-4d-rotation",
+    "passed": 3,
+    "runs": 3,
+    "questions": [
+      [],
+      [],
+      []
+    ],
+    "problems": [
+      [],
+      [],
+      []
+    ],
+    "usage": [
+      {
+        "calls": 2,
+        "input_tokens": 64848,
+        "cached_input_tokens": 63360,
+        "output_tokens": 786
+      },
+      {
+        "calls": 2,
+        "input_tokens": 64762,
+        "cached_input_tokens": 63616,
+        "output_tokens": 703
+      },
+      {
+        "calls": 2,
+        "input_tokens": 64844,
+        "cached_input_tokens": 63616,
+        "output_tokens": 777
+      }
+    ],
+    "failures": [
+      [],
+      [],
+      []
+    ]
+  },
+  {
+    "case": "directives-are-composed-without-asking",
+    "passed": 3,
+    "runs": 3,
+    "questions": [
+      [],
+      [],
+      []
+    ],
+    "problems": [
+      [],
+      [],
+      []
+    ],
+    "usage": [
+      {
+        "calls": 8,
+        "input_tokens": 258867,
+        "cached_input_tokens": 253947,
+        "output_tokens": 1412
+      },
+      {
+        "calls": 8,
+        "input_tokens": 259648,
+        "cached_input_tokens": 253947,
+        "output_tokens": 1918
+      },
+      {
+        "calls": 8,
+        "input_tokens": 259076,
+        "cached_input_tokens": 253947,
+        "output_tokens": 1573
+      }
+    ],
+    "failures": [
+      [],
+      [],
+      []
+    ]
+  },
+  {
+    "case": "ladder-cylinder",
+    "passed": 3,
+    "runs": 3,
+    "questions": [
+      [],
+      [],
+      []
+    ],
+    "problems": [
+      [],
+      [],
+      []
+    ],
+    "usage": [
+      {
+        "calls": 2,
+        "input_tokens": 64388,
+        "cached_input_tokens": 63360,
+        "output_tokens": 503
+      },
+      {
+        "calls": 2,
+        "input_tokens": 64375,
+        "cached_input_tokens": 63485,
+        "output_tokens": 510
+      },
+      {
+        "calls": 2,
+        "input_tokens": 64402,
+        "cached_input_tokens": 63485,
+        "output_tokens": 522
+      }
+    ],
+    "failures": [
+      [],
+      [],
+      []
+    ]
+  },
+  {
+    "case": "ladder-extrusion",
+    "passed": 0,
+    "runs": 3,
+    "questions": [
+      [],
+      [],
+      []
+    ],
+    "problems": [
+      [
+        "turn 1 ('a cube extruded along the fourth axis in'): no Tesseract object"
+      ],
+      [
+        "turn 1 ('a cube extruded along the fourth axis in'): no Tesseract object"
+      ],
+      [
+        "turn 1 ('a cube extruded along the fourth axis in'): no Tesseract object"
+      ]
+    ],
+    "usage": [
+      {
+        "calls": 2,
+        "input_tokens": 64664,
+        "cached_input_tokens": 63360,
+        "output_tokens": 786
+      },
+      {
+        "calls": 2,
+        "input_tokens": 64661,
+        "cached_input_tokens": 63488,
+        "output_tokens": 775
+      },
+      {
+        "calls": 2,
+        "input_tokens": 64718,
+        "cached_input_tokens": 63488,
+        "output_tokens": 820
+      }
+    ],
+    "failures": [
+      [
+        {
+          "turn": 1,
+          "prompt": "a cube extruded along the fourth axis into a tesseract over six seconds",
+          "scene": "package examples.dsl\n\nimport scala.language.implicitConversions\n\nimport menger.dsl._\nimport menger.spec.Projection4DSpec\n\n/**\n * Example: a cube extruded along the fourth axis w into a tesseract over six seconds.\n *\n * The loop repeats in the window; Space pauses and resumes it.\n *\n * The tesseract's w `scale` grows from 0 to 1 over the six seconds, so at t = 0 it is flat in w\n * and the cube is shown in its place: a flat 4D object is drawn at (eyeW - screenW) / eyeW of\n * its `size`, so the tesseract's size is the cube's times eyeW / (eyeW - screenW) -- 2x at the\n * default eyeW 3, screenW 1.5. The two share one material and one pair of edge tubes, and the\n * 4D rotations stay at 0 while w is collapsed; the cube stands in for the tesseract at exactly\n * scale 0, where the tesseract's coincident face pairs would speckle through the film.\n *\n * Usage: --scene examples.dsl.CubeToTesseractSixSeconds --t 3\n */\nobject CubeToTesseractSixSeconds:\n  val durationSeconds = 6f\n\n  private val eyeW = 3f\n  private val screenW = 1.5f\n  private val cubeSize = 1f\n  private val tesseractSize = cubeSize * eyeW / (eyeW - screenW)\n  // Transparent, so the inner cells growing out of the cube show through.\n  private val material = Some(Material.Film)\n  private val edgeRadius = Some(0.015f)\n  private val edgeMaterial = Some(Material.Gold)\n\n  def scene(t: Float): Scene =\n    val extruded = math.min(1f, math.max(0f, t / durationSeconds))\n    val shape =\n      if extruded == 0f then\n        Cube(material = material, size = cubeSize, edgeRadius = edgeRadius,\n          edgeMaterial = edgeMaterial)\n      else\n        Tesseract(material = material, size = tesseractSize, edgeRadius = edgeRadius,\n          edgeMaterial = edgeMaterial,\n          scale = Some(Scale[4](1f, 1f, 1f, extruded)),\n          projection = Some(Projection4DSpec(eyeW = eyeW, screenW = screenW, rotXW = 0f,\n            rotYW = 0f, rotZW = 0f)))\n    Scene(\n      camera = Camera(position = (2.5f, 2f, 4f), lookAt = (0f, 0f, 0f)),\n      objects = List(shape),\n      lights = List(\n        Directional(direction = (1f, -1f, -1f), intensity = 1.5f),\n        Directional(direction = (-1f, -0.5f, 1f), intensity = 0.5f)\n      ),\n      planes = List(Plane(Y at -2, color = \"#303030\"))\n    )"
+        }
+      ],
+      [
+        {
+          "turn": 1,
+          "prompt": "a cube extruded along the fourth axis into a tesseract over six seconds",
+          "scene": "package examples.dsl\n\nimport scala.language.implicitConversions\n\nimport menger.dsl._\nimport menger.spec.Projection4DSpec\n\n/**\n * Example: a cube extruded along the fourth axis into a tesseract over six seconds.\n *\n * The animation runs once over six seconds and the window repeats it (Space pauses it).\n * From t = 0 the tesseract's w `scale` grows from 0 to 1, so the object starts as a cube\n * (a tesseract with its w axis collapsed is the cube, in the same 4D view) and ends as the\n * full tesseract. The 4D rotation stays at 0 while the extrusion is under way, so at\n * scale 0 the flat tesseract coincides with the cube; both shapes carry the same material\n * and the same edge tubes, and the cube itself is shown at exactly scale 0.\n *\n * A flat 4D object is drawn at (eyeW - screenW) / eyeW of its `size` (0.5 at eyeW 3,\n * screenW 1.5), so the tesseract's size is twice the cube's to hand over seamlessly.\n *\n * Usage: --scene examples.dsl.CubeExtrudedToTesseract\n */\nobject CubeExtrudedToTesseract:\n  val durationSeconds = 6f\n\n  private val eyeW = 3f\n  private val screenW = 1.5f\n  private val cubeSize = 1f\n  private val tesseractSize = cubeSize * eyeW / (eyeW - screenW)\n  // Transparent, so the inner cube and the cells growing out of it show through.\n  private val material = Some(Material.Film)\n  private val edgeRadius = Some(0.015f)\n  private val edgeMaterial = Some(Material.Gold)\n\n  def scene(t: Float): Scene =\n    val extruded = math.min(1f, math.max(0f, t / durationSeconds))\n    val shape =\n      if extruded == 0f then\n        Cube(material = material, size = cubeSize, edgeRadius = edgeRadius,\n          edgeMaterial = edgeMaterial)\n      else\n        Tesseract(material = material, size = tesseractSize, edgeRadius = edgeRadius,\n          edgeMaterial = edgeMaterial,\n          scale = Some(Scale[4](1f, 1f, 1f, extruded)),\n          projection = Some(Projection4DSpec(eyeW = eyeW, screenW = screenW,\n            rotXW = 0f, rotYW = 0f)))\n    Scene(\n      camera = Camera(position = (2.5f, 2f, 4f), lookAt = (0f, 0f, 0f)),\n      objects = List(shape),\n      lights = List(\n        Directional(direction = (1f, -1f, -1f), intensity = 1.5f),\n        Directional(direction = (-1f, -0.5f, 1f), intensity = 0.5f)\n      ),\n      planes = List(Plane(Y at -2, color = \"#303030\"))\n    )"
+        }
+      ],
+      [
+        {
+          "turn": 1,
+          "prompt": "a cube extruded along the fourth axis into a tesseract over six seconds",
+          "scene": "package examples.dsl\n\nimport scala.language.implicitConversions\n\nimport menger.dsl._\nimport menger.spec.Projection4DSpec\n\n/**\n * Animation: a cube extruded along w into a tesseract over six seconds, then a 4D turn.\n *\n * The extrusion takes the whole six seconds: the tesseract's w `scale` grows from 0 to 1, easing\n * out, so it starts as the tesseract with its w axis collapsed -- a flat 3D cube -- and ends as\n * the full tesseract. The 4D rotations stay 0 while the w scale grows, so at scale 0 the object\n * is exactly the cube and there is no cut at the hand-over.\n *\n * The tesseract's `size` is the cube's times eyeW / (eyeW - screenW), since a flat 4D object is\n * shown at (eyeW - screenW) / eyeW of its size; with eyeW 3 and screenW 1.5 that is 2x. Both\n * the cube and the tesseract use the same material and the same edge tubes. At scale exactly 0\n * a separate Cube stands in for the tesseract, whose faces and edges then lie on top of each\n * other in pairs.\n *\n * The window plays it in real time and loops; Space pauses it and Left/Right step through it.\n */\nobject CubeExtrusionToTesseract:\n  val durationSeconds = 6f\n\n  private val eyeW = 3f\n  private val screenW = 1.5f\n  private val cubeSize = 1f\n  private val tesseractSize = cubeSize * eyeW / (eyeW - screenW)\n  private val material = Some(Material.Film)\n  private val edgeRadius = Some(0.015f)\n  private val edgeMaterial = Some(Material.Gold)\n\n  private def smoothstep(x: Float): Float =\n    val clamped = math.min(1f, math.max(0f, x))\n    clamped * clamped * (3f - 2f * clamped)\n\n  def scene(t: Float): Scene =\n    val extruded = smoothstep(t / durationSeconds)\n    val shape =\n      if extruded == 0f then\n        Cube(material = material, size = cubeSize, edgeRadius = edgeRadius,\n          edgeMaterial = edgeMaterial)\n      else\n        Tesseract(material = material, size = tesseractSize, edgeRadius = edgeRadius,\n          edgeMaterial = edgeMaterial,\n          scale = Some(Scale[4](1f, 1f, 1f, extruded)),\n          projection = Some(Projection4DSpec(\n            eyeW = eyeW, screenW = screenW, rotXW = 0f, rotYW = 0f, rotZW = 0f)))\n    Scene(\n      camera = Camera(position = (2.5f, 2f, 4f), lookAt = (0f, 0f, 0f)),\n      objects = List(shape),\n      lights = List(\n        Directional(direction = (1f, -1f, -1f), intensity = 1.5f),\n        Directional(direction = (-1f, -0.5f, 1f), intensity = 0.5f)\n      ),\n      planes = List(Plane(Y at -2, color = \"#303030\"))\n    )"
+        }
+      ]
+    ]
+  },
+  {
+    "case": "ladder-hypercube-n",
+    "passed": 2,
+    "runs": 3,
+    "questions": [
+      [],
+      [],
+      []
+    ],
+    "problems": [
+      [],
+      [],
+      [
+        "turn 1 ('a gold hexeract'): no Gold material (materials: ['Film'])"
+      ]
+    ],
+    "usage": [
+      {
+        "calls": 2,
+        "input_tokens": 64416,
+        "cached_input_tokens": 63360,
+        "output_tokens": 559
+      },
+      {
+        "calls": 2,
+        "input_tokens": 64357,
+        "cached_input_tokens": 63360,
+        "output_tokens": 512
+      },
+      {
+        "calls": 2,
+        "input_tokens": 64219,
+        "cached_input_tokens": 63360,
+        "output_tokens": 399
+      }
+    ],
+    "failures": [
+      [],
+      [],
+      [
+        {
+          "turn": 1,
+          "prompt": "a gold hexeract",
+          "scene": "package examples.dsl\n\nimport scala.language.implicitConversions\n\nimport menger.dsl._\n\n/**\n * Example: the hexeract, the cube of six dimensions, in gold.\n *\n * The hexeract has 64 vertices, 192 edges (gold tubes) and 240 square faces, and is seen\n * through three perspective stages, 6D -> 5D -> 4D -> 3D. Its faces are a thin film and its\n * edges are gold tubes, so the shape reads as a golden framework.\n */\nobject GoldHexeract:\n  private val size = 1.6f\n  private val material = Some(Material.Film)\n  private val edgeRadius = Some(0.012f)\n  private val edgeMaterial = Some(Material.Gold)\n\n  val scene = Scene(\n    camera = Camera(position = (2.5f, 2f, 4f), lookAt = (0f, 0f, 0f)),\n    objects = List(\n      Hypercube(6, material = material, size = size, edgeRadius = edgeRadius,\n        edgeMaterial = edgeMaterial)\n    ),\n    lights = List(\n      Directional(direction = (1f, -1f, -1f), intensity = 1.5f),\n      Directional(direction = (-1f, -0.5f, 1f), intensity = 0.5f)\n    ),\n    planes = List(Plane(Y at -2, color = \"#303030\"))\n  )\n\n  SceneRegistry.register(\"gold-hexeract\", scene)"
+        }
+      ]
+    ]
+  },
+  {
+    "case": "ladder-hypercube-sponge",
+    "passed": 3,
+    "runs": 3,
+    "questions": [
+      [],
+      [],
+      []
+    ],
+    "problems": [
+      [],
+      [],
+      []
+    ],
+    "usage": [
+      {
+        "calls": 2,
+        "input_tokens": 64539,
+        "cached_input_tokens": 63360,
+        "output_tokens": 688
+      },
+      {
+        "calls": 2,
+        "input_tokens": 64530,
+        "cached_input_tokens": 63486,
+        "output_tokens": 667
+      },
+      {
+        "calls": 2,
+        "input_tokens": 64606,
+        "cached_input_tokens": 63486,
+        "output_tokens": 787
+      }
+    ],
+    "failures": [
+      [],
+      [],
+      []
+    ]
+  },
+  {
+    "case": "ladder-plane-rotation",
+    "passed": 3,
+    "runs": 3,
+    "questions": [
+      [],
+      [],
+      []
+    ],
+    "problems": [
+      [],
+      [],
+      []
+    ],
+    "usage": [
+      {
+        "calls": 2,
+        "input_tokens": 64439,
+        "cached_input_tokens": 63488,
+        "output_tokens": 594
+      },
+      {
+        "calls": 2,
+        "input_tokens": 64471,
+        "cached_input_tokens": 63488,
+        "output_tokens": 624
+      },
+      {
+        "calls": 2,
+        "input_tokens": 64448,
+        "cached_input_tokens": 63488,
+        "output_tokens": 625
+      }
+    ],
+    "failures": [
+      [],
+      [],
+      []
+    ]
+  },
+  {
+    "case": "luna-answered-material-is-not-asked-again",
+    "passed": 3,
+    "runs": 3,
+    "questions": [
+      [],
+      [],
+      []
+    ],
+    "problems": [
+      [],
+      [],
+      []
+    ],
+    "usage": [
+      {
+        "calls": 4,
+        "input_tokens": 129389,
+        "cached_input_tokens": 126848,
+        "output_tokens": 762
+      },
+      {
+        "calls": 4,
+        "input_tokens": 129623,
+        "cached_input_tokens": 126848,
+        "output_tokens": 936
+      },
+      {
+        "calls": 4,
+        "input_tokens": 129417,
+        "cached_input_tokens": 126848,
+        "output_tokens": 765
+      }
+    ],
+    "failures": [
+      [],
+      [],
+      []
+    ]
+  },
+  {
+    "case": "luna-answered-type-is-not-asked-again",
+    "passed": 3,
+    "runs": 3,
+    "questions": [
+      [],
+      [],
+      []
+    ],
+    "problems": [
+      [],
+      [],
+      []
+    ],
+    "usage": [
+      {
+        "calls": 5,
+        "input_tokens": 193438,
+        "cached_input_tokens": 189952,
+        "output_tokens": 1088
+      },
+      {
+        "calls": 6,
+        "input_tokens": 258128,
+        "cached_input_tokens": 253056,
+        "output_tokens": 1891
+      },
+      {
+        "calls": 5,
+        "input_tokens": 193636,
+        "cached_input_tokens": 189952,
+        "output_tokens": 1235
+      }
+    ],
+    "failures": [
+      [],
+      [],
+      []
+    ]
+  },
+  {
+    "case": "sponge-materials-and-local-colour",
+    "passed": 3,
+    "runs": 3,
+    "questions": [
+      [
+        "NEEDS_CLARIFICATION: aluminum has no preset material in this DSL -- which approximation would you like? (1) a bare aluminium-coloured metal, `Material.metal(Color(0.91f, 0.92f, 0.92f))` with the wood grain dropped; (2) that same metal plus a modulating procedural pattern (e.g. value_noise or fbm) for a brushed/milled surface; or (3) a chrome-like `Material.Steel` satin grey metal with no pattern."
+      ],
+      [
+        "NEEDS_CLARIFICATION: the DSL has no aluminium material preset \u2014 which approximation would you like for the aluminium look? (a) a satin light-grey metal via `Material.metal(Color(0.85f, 0.87f, 0.9f)).copy(roughness = 0.3f)`, (b) a brushed-metal grey via `Material.Steel` with a low-roughness value, or (c) a metal colour with a procedural pattern over it, e.g. `Material.metal(...)` with `proceduralType = 10` (triplanar) for a brushed finish. Note that the wood `proceduralType = 5` pattern only imitated the wood, so it would be dropped either way."
+      ],
+      [
+        "NEEDS_CLARIFICATION: \"aluminum\" has no material preset in the DSL \u2014 which approximation would you like? (1) a satin grey metal: `Material.metal(Color(0.91f, 0.92f, 0.92f))` (possibly with roughness), (2) `Material.Steel`, the preset's satin grey metal, or (3) the existing matte base in a light silver-grey with the `wood` pattern kept."
+      ]
+    ],
+    "problems": [
+      [],
+      [],
+      []
+    ],
+    "usage": [
+      {
+        "calls": 11,
+        "input_tokens": 389201,
+        "cached_input_tokens": 380800,
+        "output_tokens": 2543
+      },
+      {
+        "calls": 11,
+        "input_tokens": 388896,
+        "cached_input_tokens": 380800,
+        "output_tokens": 2323
+      },
+      {
+        "calls": 11,
+        "input_tokens": 389474,
+        "cached_input_tokens": 381056,
+        "output_tokens": 2648
+      }
+    ],
+    "failures": [
+      [],
+      [],
+      []
+    ]
+  },
+  {
+    "case": "tesseract-sponge-and-24-cell",
+    "passed": 2,
+    "runs": 3,
+    "questions": [
+      [],
+      [],
+      []
+    ],
+    "problems": [
+      [
+        "turn 4 ('make the material film with thin edges, '): scene text does not match 'edgeRadius\\\\s*=\\\\s*Some\\\\(0\\\\.005f\\\\)'"
+      ],
+      [],
+      []
+    ],
+    "usage": [
+      {
+        "calls": 11,
+        "input_tokens": 389731,
+        "cached_input_tokens": 380416,
+        "output_tokens": 3397
+      },
+      {
+        "calls": 10,
+        "input_tokens": 324639,
+        "cached_input_tokens": 317436,
+        "output_tokens": 2313
+      },
+      {
+        "calls": 10,
+        "input_tokens": 324841,
+        "cached_input_tokens": 317436,
+        "output_tokens": 2353
+      }
+    ],
+    "failures": [
+      [
+        {
+          "turn": 4,
+          "prompt": "make the material film with thin edges, say 0.01 diameter",
+          "scene": "package examples.dsl\n\nimport scala.language.implicitConversions\n\nimport menger.dsl._\n\n/**\n * Example: a film tesseract-sponge at a fractional level of 2.5 with thin edges.\n *\n * The Menger sponge of the tesseract: each axis is split in thirds and the sub-cells with more\n * than one middle-third coordinate are removed, at a fractional level of 2.5, which blends\n * between the integer levels either side of it. Thin film shows every inner layer of the sponge\n * at once, so its holes and their walls are hard to tell apart from the front face; edge tubes\n * fit only up to level 2, so none are drawn at this level.\n *\n * Usage: --scene examples.dsl.FilmTesseractSponge\n */\nobject FilmTesseractSponge:\n  val scene = Scene(\n    camera = Camera(\n      position = (4f, 3f, 6f),\n      lookAt = (0f, 0f, 0f)\n    ),\n    objects = List(\n      TesseractSponge(\n        pos = (0f, 0f, 0f),\n        level = 2.5f,\n        material = Some(Material.Film),\n        size = 2.5f\n      )\n    ),\n    lights = List(\n      // Key light from upper right\n      Directional(\n        direction = (1f, -1f, -1f),\n        intensity = 1.5f\n      ),\n      // Fill light from left to reduce shadows\n      Directional(\n        direction = (-1f, -0.5f, -1f),\n        intensity = 0.5f\n      ),\n      // Rim light from behind for edge definition\n      Directional(\n        direction = (0f, 0.5f, 1f),\n        intensity = 0.8f\n      )\n    ),\n    planes = List(Plane(Y at -3, color = \"#404040\"))\n  )\n\n  SceneRegistry.register(\"film-tesseract-sponge\", scene)"
+        }
+      ],
+      [],
+      []
+    ]
+  },
+  {
+    "case": "tesseract-sponge-animation",
+    "passed": 2,
+    "runs": 3,
+    "questions": [
+      [],
+      [],
+      []
+    ],
+    "problems": [
+      [
+        "turn 1 ('a tesseract sponge that gets more intric'): scene text does not match 'level\\\\s*=[^\\\\n]*\\\\b(p|progress|t)\\\\b'"
+      ],
+      [],
+      []
+    ],
+    "usage": [
+      {
+        "calls": 4,
+        "input_tokens": 130497,
+        "cached_input_tokens": 126976,
+        "output_tokens": 1613
+      },
+      {
+        "calls": 4,
+        "input_tokens": 130111,
+        "cached_input_tokens": 126976,
+        "output_tokens": 1402
+      },
+      {
+        "calls": 4,
+        "input_tokens": 130681,
+        "cached_input_tokens": 126976,
+        "output_tokens": 1780
+      }
+    ],
+    "failures": [
+      [
+        {
+          "turn": 1,
+          "prompt": "a tesseract sponge that gets more intricate as it turns, about ten seconds, glass, dark background",
+          "scene": "package examples.dsl\n\nimport scala.language.implicitConversions\n\nimport menger.dsl._\nimport menger.spec.Projection4DSpec\n\n/**\n * Example: a tesseract sponge that grows more intricate as it turns in 4D (menger#56, #69).\n *\n * Over ten seconds -- looped by the window, Space pauses it -- the sponge's level climbs from\n * 0.5 to 2.0 (the `TesseractSponge` warnAt, where the holes of each new level fade in over the\n * caps of the one below; a fractional level also mixes the two integer levels), while it turns\n * in the xw and yw planes together. It is glass, so its inner walls refract; at level 2 the glass\n * sponge shows a mosaic of overlapping faces where the dense internal walls refract.\n *\n * The whole animation loops seamlessly: the level falls back over the second half of the ten\n * seconds, and the 4D turns make a half turn and back, so start and end match.\n */\nobject GlassTesseractSpongeDepth:\n  val durationSeconds = 10f\n\n  private val minLevel = 0.5f\n  private val maxLevel = 2.0f\n  private val size = 2.0f\n  private val eyeW = 3.0f\n  private val screenW = 1.5f\n  private val turnXW = 120f\n  private val turnYW = 45f\n\n  private def smoothstep(x: Float): Float =\n    val clamped = math.min(1f, math.max(0f, x))\n    clamped * clamped * (3f - 2f * clamped)\n\n  /** The time within the loop, also for t outside 0 to `durationSeconds`. */\n  private def loopTime(t: Float): Float =\n    ((t % durationSeconds) + durationSeconds) % durationSeconds\n\n  def scene(t: Float): Scene =\n    val progress = loopTime(t) / durationSeconds\n    // 0 at the start and end, 1 in the middle\n    val breath = smoothstep(1f - math.abs(2f * progress - 1f))\n    val level = minLevel + (maxLevel - minLevel) * breath\n    val turn = 360f * progress\n\n    Scene(\n      camera = Camera(\n        position = (0f, 2f, 6f),\n        lookAt = (0f, 0f, 0f)\n      ),\n      objects = List(\n        TesseractSponge(\n          level = level,\n          material = Some(Material.Glass),\n          size = size,\n          projection = Some(Projection4DSpec(\n            eyeW = eyeW,\n            screenW = screenW,\n            rotXW = turn * turnXW / 360f,\n            rotYW = turn * turnYW / 360f\n          ))\n        )\n      ),\n      lights = List(\n        Directional(direction = (1f, -1f, -1f), intensity = 1.5f),\n        Directional(direction = (-1f, -0.5f, 1f), intensity = 0.5f)\n      ),\n      background = Some(Color(0.02f, 0.02f, 0.03f))\n    )"
+        }
+      ],
+      [],
+      []
+    ]
+  },
+  {
+    "case": "script-task-1-2-mvp",
+    "passed": 3,
+    "runs": 3,
+    "questions": [
+      [],
+      [],
+      []
+    ],
+    "problems": [
+      [],
+      [],
+      []
+    ],
+    "usage": [
+      {
+        "calls": 4,
+        "input_tokens": 130458,
+        "cached_input_tokens": 126976,
+        "output_tokens": 1602
+      },
+      {
+        "calls": 4,
+        "input_tokens": 130017,
+        "cached_input_tokens": 126976,
+        "output_tokens": 1333
+      },
+      {
+        "calls": 5,
+        "input_tokens": 194631,
+        "cached_input_tokens": 190080,
+        "output_tokens": 2138
+      }
+    ],
+    "failures": [
+      [],
+      [],
+      []
+    ]
+  },
+  {
+    "case": "script-task-3-4-build-up",
+    "passed": 0,
+    "runs": 3,
+    "questions": [
+      [
+        "NEEDS_CLARIFICATION: The DSL has no aluminium material preset, so which approximation would you like? (1) A satin grey metal via `Material.metal(Color(0.91f, 0.92f, 0.92f))` (or a slightly rougher matte-metal look with `Material.Steel`), (2) a bright mirror-like aluminium via `Material.Chrome` -- closest to polished aluminium, or (3) a coloured dielectric/glass approximation (e.g. `Material.Glass` tinted grey with a lowered rough surface). Note that the wood `proceduralType` will be dropped either way, since it only imitated wood."
+      ],
+      [
+        "NEEDS_CLARIFICATION: the DSL has no aluminum preset \u2014 which approximation would you like: (1) a metal colour via `Material.metal(Color(...))` (e.g. a light grey `#C0C4C8` brushed/satin look), (2) a preset metal such as `Material.Steel` (satin grey metal) or `Material.Chrome` (mirror-like), or (3) Glass or Diamond with a colour/IOR?"
+      ],
+      [
+        "NEEDS_CLARIFICATION: The DSL has no aluminium preset -- which approximation would you like: a satin metal colour via `Material.metal(Color(\"#B0B4B8\"))` (or `Material.Steel`), a light-grey matte/plastic, or a metallic preset with a procedural pattern (e.g. `Material.metal(Color(\"#B0B4B8\"))` with value_noise or triplanar)? The wood-grain procedural pattern would be dropped either way, since it imitates the old timber look."
+      ]
+    ],
+    "problems": [
+      [
+        "turn 16 ('make the 24-cell glow orange and the spo'): fewer than 2 matches of 'emission\\\\s*='",
+        "turn 18 ('sharper center of the orb... and let the'): 1 Sphere objects, expected 3 to 8",
+        "turn 19 ('add caustics'): tag generation_failed, expected accepted",
+        "turn 19 ('add caustics'): messages: [\"Model response's 'object' declaration is past line 60 -- SceneLoader.detectObjectName would miss it\"]"
+      ],
+      [
+        "turn 17 ('add a glowing orb in the empty center of'): tag generation_failed, expected accepted",
+        "turn 17 ('add a glowing orb in the empty center of'): messages: [\"Model response's 'object' declaration is past line 60 -- SceneLoader.detectObjectName would miss it\"]",
+        "turn 18 ('sharper center of the orb... and let the'): 1 Sphere objects, expected 3 to 8"
+      ],
+      [
+        "turn 18 ('sharper center of the orb... and let the'): 1 Sphere objects, expected 3 to 8"
+      ]
+    ],
+    "usage": [
+      {
+        "calls": 46,
+        "input_tokens": 1838100,
+        "cached_input_tokens": 1785728,
+        "output_tokens": 29113
+      },
+      {
+        "calls": 47,
+        "input_tokens": 1837744,
+        "cached_input_tokens": 1785856,
+        "output_tokens": 28308
+      },
+      {
+        "calls": 46,
+        "input_tokens": 1707139,
+        "cached_input_tokens": 1654016,
+        "output_tokens": 23979
+      }
+    ],
+    "failures": [
+      [
+        {
+          "turn": 16,
+          "prompt": "make the 24-cell glow orange and the sponge glow green",
+          "scene": "package examples.dsl\n\nimport scala.language.implicitConversions\n\nimport menger.dsl._\nimport menger.spec.Projection4DSpec\n\n/**\n * Example: a film tesseract-sponge at level 2 with thin edges, its shadow falling on the floor,\n * and a 24-cell floating above it, both turning together.\n *\n * The sponge is a `TesseractSponge` (the 4D Menger sponge), which takes a `Projection4DSpec`\n * for its 4D rotation and projection. Its `level` is 2: edge tubes fit only up to level 2\n * (level 3 needs over a million edge instances, above the renderer's 65536 limit), so level 2\n * is the highest that can carry edges.\n *\n * The material is `Material.Film`, with gold edge tubes of 0.01 diameter (an `edgeRadius` of\n * 0.005): the edges are drawn as tubes where faces meet at an angle.\n *\n * The colouring is `Colouring.objectCoordinates`: the vertex's own x, y and z (before the 4D\n * rotation and projection, after the object's scale, in units of `size`) mapped into 0..1 as\n * red, green and blue. It multiplies the material's colour and alpha -- the faces are coloured,\n * the edge tubes use the edge material. (A procedural `xyz_rgb` preset would read the projected\n * 3D position instead, so it is not used.)\n *\n * Above the sponge, at y = 4, is an `Icositetrachoron` (the regular 24-cell), clear of the\n * sponge's bounding volume and sharing the same 4D projection, so the two 4D objects turn\n * together.\n *\n * Only the FIRST light of a scene emits caustic photons (menger#158), and a 4D object has its\n * own `projection`. The 24-cell is given its own `projection` of the same shape as the sponge's\n * -- same eye, screen and xw turn -- and the First light illuminates both.\n *\n * Animation: over 12 seconds both 4D objects turn one full 360 degrees in the xw plane\n * (`rotXW` sweeps from 0 to 360 degrees; `rotYW` stays at 10 degrees). One cycle plays\n * over `durationSeconds`; the window repeats it, and Space pauses the playback.\n *\n * The floor shows the sponge's shadow: film is transparent, the render settings turn transparent\n * shadows on, and the shadow takes the colour seen through it. A thin film sponge is transparent\n * through its many layers, so the inner faces of the projection show at once.\n *\n * The camera looks at the centre of the whole scene, (0, 2, 0), from far enough back that the\n * scene (bounding radius 4.5; at fov 45 the eye needs at least 4.5 / sin(22.5 deg) = 11.8) fits\n * in the viewport with a margin.\n */\nobject TurningFilmTesseractSpongeWith24Cell:\n  val durationSeconds = 12f\n\n  // an own-frame coordinate is in -0.5 to 0.5 in units of size\n  private val unitCentre = 0.5f\n\n  private def unit(x: Float): Float = math.min(1f, math.max(0f, x))\n\n  // x, y, z of the object's own frame -> R, G, B (before the 4D rotation and projection)\n  val colouring = Colouring.objectCoordinates(p =>\n    Color(unit(p(0) + unitCentre), unit(p(1) + unitCentre), unit(p(2) + unitCentre), 1f)\n  )\n\n  def scene(t: Float): Scene =\n    val rotXW = 360f * t / durationSeconds\n    // each 4D object has its own projection; give both the same 4D turn so they rotate together\n    val spongeProjection = Some(\n      Projection4DSpec(eyeW = 3.0f, screenW = 1.5f, rotXW = rotXW, rotYW = 10f, rotZW = 0f)\n    )\n    val cellProjection = Some(\n      Projection4DSpec(eyeW = 3.0f, screenW = 1.5f, rotXW = rotXW, rotYW = 10f, rotZW = 0f)\n    )\n    Scene(\n      camera = Camera(\n        // same viewing direction, pulled back to 13.5 from the scene centre: beyond the\n        // 11.8 minimum for radius 4.5 at fov 45, with a margin, so the whole scene fits.\n        position = (6f, 3.5f, 9f),\n        lookAt = (0f, 2f, 0f)\n      ),\n      objects = List(\n        // NOT DONE: a green glow on the sponge, its objectCoordinates colouring replaces the\n        // material colour -- nearest: a green emissive tint in an edge material and film tint\n        TesseractSponge(\n          pos = (0f, 0f, 0f),\n          level = 2f,\n          material = Some(Material.Film.copy(color = Color(0f, 1f, 0f, 0.15f))),\n          size = 2.5f,\n          projection = spongeProjection,\n          edgeRadius = Some(0.005f),\n          edgeMaterial = Some(Material.Gold.copy(color = Color(0f, 1f, 0f, 1f))),\n          colouring = Some(colouring)\n        ),\n        // NOT DONE: an orange glow on the 24-cell -- nearest: an orange emissive material\n        Icositetrachoron(\n          pos = (0f, 4f, 0f),\n          material = Some(Material.Glass.copy(color = Color(1f, 0.55f, 0f, 0.1f))),\n          size = 1.0f,\n          projection = cellProjection,\n          edgeRadius = Some(0.01f)\n        )\n      ),\n      lights = List(\n        Directional(direction = (1f, -1f, -1f), intensity = 1.5f),\n        Directional(direction = (-1f, -0.5f, -1f), intensity = 0.5f),\n        Directional(direction = (0f, 0.5f, 1f), intensity = 0.8f)\n      ),\n      planes = List(Plane(Y at -3, color = \"#404040\")),\n      render = Some(RenderSettings(transparentShadows = true))\n    )"
+        },
+        {
+          "turn": 18,
+          "prompt": "sharper center of the orb... and let the glow intensity fall off like a bell curve with distance from the center",
+          "scene": "package examples.dsl\n\nimport scala.language.implicitConversions\n\nimport menger.dsl._\nimport menger.spec.Projection4DSpec\n\n/**\n * Example: a film tesseract-sponge at level 2 with thin edges, its shadow falling on the floor,\n * and a 24-cell floating above it, both turning together, with a glowing orange orb in the empty\n * centre of the sponge.\n *\n * The sponge is a `TesseractSponge` (the 4D Menger sponge), which takes a `Projection4DSpec`\n * for its 4D rotation and projection. Its `level` is 2: edge tubes fit only up to level 2\n * (level 3 needs over a million edge instances, above the renderer's 65536 limit), so level 2\n * is the highest that can carry edges.\n *\n * The material is `Material.Film`, with gold edge tubes of 0.01 diameter (an `edgeRadius` of\n * 0.005): the edges are drawn as tubes where faces meet at an angle.\n *\n * The colouring is `Colouring.objectCoordinates`: the vertex's own x, y and z (before the 4D\n * rotation and projection, after the object's scale, in units of `size`) mapped into 0..1 as\n * red, green and blue. It multiplies the material's colour and alpha -- the faces are coloured,\n * the edge tubes use the edge material. (A procedural `xyz_rgb` preset would read the projected\n * 3D position instead, so it is not used.)\n *\n * Above the sponge, at y = 4, is an `Icositetrachoron` (the regular 24-cell), clear of the\n * sponge's bounding volume and sharing the same 4D projection, so the two 4D objects turn\n * together.\n *\n * The glow in the centre of the sponge is a stack of four concentric spheres centred on the\n * origin, the empty centre of the sponge's projection: the smallest is a tight, bright emissive\n * orange core, and each larger shell is more transparent and less emissive than the one inside\n * it, so the self-lit brightness falls off smoothly with distance from the centre like a bell\n * curve (a Gaussian falloff) instead of stopping at one hard edge. `// NOT DONE: a smooth\n * Gaussian glow with true volumetric falloff -- nearest: 4 nested translucent emissive shells\n * whose emission and alpha step down outward`. Emission makes a surface self-lit (flat,\n * unshaded orange), with no halo around it; the shells cast their own shadows. The stack does\n * not turn with the 4D objects.\n *\n * Only the FIRST light of a scene emits caustic photons (menger#158), and a 4D object has its\n * own `projection`. The 24-cell is given its own `projection` of the same shape as the sponge's\n * -- same eye, screen and xw turn -- and the First light illuminates both.\n *\n * Animation: over 12 seconds both 4D objects turn one full 360 degrees in the xw plane\n * (`rotXW` sweeps from 0 to 360 degrees; `rotYW` stays at 10 degrees). One cycle plays\n * over `durationSeconds`; the window repeats it, and Space pauses the playback.\n *\n * The floor shows the sponge's shadow: film is transparent, the render settings turn transparent\n * shadows on, and the shadow takes the colour seen through it. A thin film sponge is transparent\n * through its many layers, so the inner faces of the projection show at once.\n *\n * The camera looks at the centre of the whole scene, (0, 2, 0), from far enough back that the\n * scene (bounding radius 4.5; at fov 45 the eye needs at least 4.5 / sin(22.5 deg) = 11.8) fits\n * in the viewport with a margin.\n */\nobject TurningFilmTesseractSpongeWith24Cell:\n  val durationSeconds = 12f\n\n  // an own-frame coordinate is in -0.5 to 0.5 in units of size\n  private val unitCentre = 0.5f\n\n  private def unit(x: Float): Float = math.min(1f, math.max(0f, x))\n\n  // x, y, z of the object's own frame -> R, G, B (before the 4D rotation and projection)\n  val colouring = Colouring.objectCoordinates(p =>\n    Color(unit(p(0) + unitCentre), unit(p(1) + unitCentre), unit(p(2) + unitCentre), 1f)\n  )\n\n  // the emissive orange glow at the centre: four nested shells, the core small and bright,\n  // each larger shell larger, more transparent and fainter -- a bell-curve falloff with radius.\n  private val glowOrange = Color(1f, 0.55f, 0f, 1f)\n\n  private def glowShell(radius: Float, emission: Float, alpha: Float): Sphere =\n    Sphere(\n      pos = (0f, 0f, 0f),\n      material = Some(Material.Matte.copy(\n        color = Color(1f, 0.55f, 0f, alpha),\n        emission = emission\n      )),\n      size = radius\n    )\n\n  def scene(t: Float): Scene =\n    val rotXW = 360f * t / durationSeconds\n    // each 4D object has its own projection; give both the same 4D turn so they rotate together\n    val spongeProjection = Some(\n      Projection4DSpec(eyeW = 3.0f, screenW = 1.5f, rotXW = rotXW, rotYW = 10f, rotZW = 0f)\n    )\n    val cellProjection = Some(\n      Projection4DSpec(eyeW = 3.0f, screenW = 1.5f, rotXW = rotXW, rotYW = 10f, rotZW = 0f)\n    )\n    Scene(\n      camera = Camera(\n        // same viewing direction, pulled back to 13.5 from the scene centre: beyond the\n        // 11.8 minimum for radius 4.5 at fov 45, with a margin, so the whole scene fits.\n        position = (6f, 3.5f, 9f),\n        lookAt = (0f, 2f, 0f)\n      ),\n      objects = List(\n        // NOT DONE: a green glow on the sponge, its objectCoordinates colouring replaces the\n        // material colour -- nearest: a green emissive tint in an edge material and film tint\n        TesseractSponge(\n          pos = (0f, 0f, 0f),\n          level = 2f,\n          material = Some(Material.Film.copy(color = Color(0f, 1f, 0f, 0.15f))),\n          size = 2.5f,\n          projection = spongeProjection,\n          edgeRadius = Some(0.005f),\n          edgeMaterial = Some(Material.Gold.copy(color = Color(0f, 1f, 0f, 1f))),\n          colouring = Some(colouring)\n        ),\n        // NOT DONE: an orange glow on the 24-cell -- nearest: an orange emissive material\n        Icositetrachoron(\n          pos = (0f, 4f, 0f),\n          material = Some(Material.Glass.copy(color = Color(1f, 0.55f, 0f, 0.1f))),\n          size = 1.0f,\n          projection = cellProjection,\n          edgeRadius = Some(0.01f)\n        ),\n        // glowing orb in the empty centre of the sponge: a tight emissive core inside three\n        // progressively larger, fainter translucent shells (bell-curve falloff with distance).\n        glowShell(radius = 0.2f, emission = 2f, alpha = 1f),\n        glowShell(radius = 0.35f, emission = 1.4f, alpha = 0.55f),\n        glowShell(radius = 0.55f, emission = 0.8f, alpha = 0.3f),\n        glowShell(radius = 0.8f, emission = 0.35f, alpha = 0.15f)\n      ),\n      lights = List(\n        Directional(direction = (1f, -1f, -1f), intensity = 1.5f),\n        Directional(direction = (-1f, -0.5f, -1f), intensity = 0.5f),\n        Directional(direction = (0f, 0.5f, 1f), intensity = 0.8f)\n      ),\n      planes = List(Plane(Y at -3, color = \"#404040\")),\n      render = Some(RenderSettings(transparentShadows = true))\n    )"
+        },
+        {
+          "turn": 19,
+          "prompt": "add caustics",
+          "reply": "```scala\npackage examples.dsl\n\nimport scala.language.implicitConversions\n\nimport menger.dsl._\nimport menger.spec.Projection4DSpec\n\n/**\n * Example: a film tesseract-sponge at level 2 with thin edges, its shadow falling on the floor,\n * a 24-cell floating above it, both turning together, a glowing orange orb in the empty centre,\n * and photon-mapped caustics.\n *\n * The sponge is a `TesseractSponge` (the 4D Menger sponge), which takes a `Projection4DSpec`\n * for its 4D rotation and projection. Its `level` is 2: edge tubes fit only up to level 2\n * (level 3 needs over a million edge instances, above the renderer's 65536 limit), so level 2\n * is the highest that can carry edges.\n *\n * The material is `Material.Film`, with gold edge tubes of 0.01 diameter (an `edgeRadius` of\n * 0.005): the edges are drawn as tubes where faces meet at an angle.\n *\n * The colouring is `Colouring.objectCoordinates`: the vertex's own x, y and z (before the 4D\n * rotation and projection, after the object's scale, in units of `size`) mapped into 0..1 as\n * red, green and blue. It multiplies the material's colour and alpha -- the faces are coloured,\n * the edge tubes use the edge material. (A procedural `xyz_rgb` preset would read the projected\n * 3D position instead, so it is not used.)\n *\n * Above the sponge, at y = 4, is an `Icositetrachoron` (the regular 24-cell), clear of the\n * sponge's bounding volume and sharing the same 4D projection, so the two 4D objects turn\n * together.\n *\n * The glow in the centre of the sponge is a stack of four concentric spheres centred on the\n * origin, the empty centre of the sponge's projection: the smallest is a tight, bright emissive\n * orange core, and each larger shell is more transparent and less emissive than the one inside\n * it, so the self-lit brightness falls off smoothly with distance from the centre like a bell\n * curve (a Gaussian falloff) instead of stopping at one hard edge. `// NOT DONE: a smooth\n * Gaussian glow with true volumetric falloff -- nearest: 4 nested translucent emissive shells\n * whose emission and alpha step down outward`. Emission makes a surface self-lit (flat,\n * unshaded orange), with no halo around it; the shells cast their own shadows. Neither\n * caustics nor emission adds a halo: caustics are light focused by a curved refracting surface\n * onto a diffuse one. The stack does not turn with the 4D objects.\n *\n * Caustics (photon mapping): the FIRST light of the scene emits the caustic photons\n * (menger#158), so that light is a `Sun`, which is also the key light. A curved glass surface\n * is what focuses a visible caustic, so the 24-cell is clear glass and the fainter emissive\n * shells are curved glass too; the film sponge and the flat facets of the 4D polytopes only\n * shift light and give faint or no caustics, and the 24-cell's many crisp edges spread the\n * photons rather than focusing them into a bright ring. The floor catches whatever is focused.\n *\n * Only the FIRST light emits caustic photons (menger#158), and a 4D object has its own\n * `projection`. The 24-cell is given its own `projection` of the same shape as the sponge's --\n * same eye, screen and xw turn -- and the Sun illuminates both.\n *\n * Animation: over 12 seconds both 4D objects turn one full 360 degrees in the xw plane\n * (`rotXW` sweeps from 0 to 360 degrees; `rotYW` stays at 10 degrees). One cycle plays\n * over `durationSeconds`; the window repeats it, and Space pauses the playback.\n *\n * The floor shows the sponge's shadow: film is transparent, the render settings turn transparent\n * shadows on, and the shadow takes the colour seen through it. A thin film sponge is transparent\n * through its many layers, so the inner faces of the projection show at once.\n *\n * The camera looks at the centre of the whole scene, (0, 2, 0), from far enough back that the\n * scene (bounding radius 4.5; at fov 45 the eye needs at least 4.5 / sin(22.5 deg) = 11.8) fits\n * in the viewport with a margin.\n */\nobject TurningCausticTesseractSpongeWith24Cell:\n  val durationSeconds = 12f\n\n  // an own-frame coordinate is in -0.5 to 0.5 in units of size\n  private val unitCentre = 0.5f\n\n  private def unit(x: Float): Float = math.min(1f, math.max(0f, x))\n\n  // x, y, z of the object's own frame -> R, G, B (before the 4D rotation and projection)\n  val colouring = Colouring.objectCoordinates(p =>\n    Color(unit(p(0) + unitCentre), unit(p(1) + unitCentre), unit(p(2) + unitCentre), 1f)\n  )\n\n  // the emissive orange glow at the centre: four nested shells, the core small and bright,\n  // each larger shell larger, more transparent and fainter -- a bell-curve falloff with radius.\n  // The fainter shells are clear glass (refractive, IOR 1.5) so a curved surface focuses the\n  // caustic photons; the core is the opaque emissive one.\n  private val glowOrange = Color(1f, 0.55f, 0f, 1f)\n\n  private def glowShell(radius: Float, emission: Float, alpha: Float): Sphere =\n    Sphere(\n      pos = (0f, 0f, 0f),\n      material = Some(Material.Matte.copy(\n        color = Color(1f, 0.55f, 0f, alpha),\n        emission = emission\n      )),\n      size = radius\n    )\n\n  private def glassGlowShell(radius: Float, emission: Float, alpha: Float): Sphere =\n    Sphere(\n      pos = (0f, 0f, 0f),\n      material = Some(Material.Glass.copy(\n        color = Color(1f, 0.55f, 0f, alpha),\n        emission = emission\n      )),\n      size = radius\n    )\n\n  def scene(t: Float): Scene =\n    val rotXW = 360f * t / durationSeconds\n    // each 4D object has its own projection; give both the same 4D turn so they rotate together\n    val spongeProjection = Some(\n      Projection4DSpec(eyeW = 3.0f, screenW = 1.5f, rotXW = rotXW, rotYW = 10f, rotZW = 0f)\n    )\n    val cellProjection = Some(\n      Projection4DSpec(eyeW = 3.0f, screenW = 1.5f, rotXW = rotXW, rotYW = 10f, rotZW = 0f)\n    )\n    Scene(\n      camera = Camera(\n        // same viewing direction, pulled back to 13.5 from the scene centre: beyond the\n        // 11.8 minimum for radius 4.5 at fov 45, with a margin, so the whole scene fits.\n        position = (6f, 3.5f, 9f),\n        lookAt = (0f, 2f, 0f)\n      ),\n      objects = List(\n        // NOT DONE: a green glow on the sponge, its objectCoordinates colouring replaces the\n        // material colour -- nearest: a green emissive tint in an edge material and film tint\n        TesseractSponge(\n          pos = (0f, 0f, 0f),\n          level = 2f,\n          material = Some(Material.Film.copy(color = Color(0f, 1f, 0f, 0.15f))),\n          size = 2.5f,\n          projection = spongeProjection,\n          edgeRadius = Some(0.005f),\n          edgeMaterial = Some(Material.Gold.copy(color = Color(0f, 1f, 0f, 1f))),\n          colouring = Some(colouring)\n        ),\n        // NOT DONE: an orange glow on the 24-cell -- nearest: an orange emissive material;\n        // clear glass so its curved faces can focus caustic photons\n        Icositetrachoron(\n          pos = (0f, 4f, 0f),\n          material = Some(Material.Glass.copy(color = Color(1f, 0.55f, 0f, 0.05f))),\n          size = 1.0f,\n          projection = cellProjection,\n          edgeRadius = Some(0.01f)\n        ),\n        // glowing orb in the empty centre of the sponge: a tight emissive core inside three\n        // progressively larger, fainter translucent shells (bell-curve falloff with distance).\n        glowShell(radius = 0.2f, emission = 2f, alpha = 1f),\n        glassGlowShell(radius = 0.35f, emission = 1.4f, alpha = 0.55f),\n        glassGlowShell(radius = 0.55f, emission = 0.8f, alpha = 0.3f),\n        glassGlowShell(radius = 0.8f, emission = 0.35f, alpha = 0.15f)\n      ),\n      lights = List(\n        // the FIRST light emits the caustic photons (menger#158): a Sun as the key light\n        Sun(direction = (1f, -1f, -1f), intensity = 1.5f),\n        Directional(direction = (-1f, -0.5f, -1f), intensity = 0.5f),\n        Directional(direction = (0f, 0.5f, 1f), intensity = 0.8f)\n      ),\n      planes = List(Plane(Y at -3, color = \"#404040\")),\n      caustics = Some(Caustics.HighQuality),\n      render = Some(RenderSettings(transparentShadows = true))\n    )\n```"
+        }
+      ],
+      [
+        {
+          "turn": 17,
+          "prompt": "add a glowing orb in the empty center of the sponge",
+          "reply": "```scala\npackage examples.dsl\n\nimport scala.language.implicitConversions\n\nimport menger.dsl._\nimport menger.spec.Projection4DSpec\n\n/**\n * A 4D tesseract-sponge at level 2 (thin film, fine gold edge tubes) over a dark floor, with a\n * 24-cell (Icositetrachoron) above it -- the sponge glowing green, the 24-cell glowing orange --\n * and a small glowing orb in the empty centre of the sponge.\n *\n * The requested level 5.8 lies above the `TesseractSponge` maximum of 4 (and level 4 is over the\n * scene's triangle budget); edge-rendered tesseract-sponges fit only up to level 2 (one cylinder\n * per edge exceeds the renderer's 65536 instance limit above it), so the sponge is a\n * `TesseractSponge` at level 2 with its edges shown.\n *\n * Its material is `Material.Film` (a thin soap-film, IOR 1.33 with interference fringes), and it\n * carries `edgeRadius = 0.005` -- a 0.01 diameter -- gold edge tubes. Edge tubes have no UV\n * coordinates, so the vertex colouring colours the film faces only; the tubes are gold.\n *\n * The sponge is coloured per vertex by its own coordinates: `Colouring.objectCoordinates` gives\n * the vertex `p` in the sponge's own frame, before any 4D rotation or projection, and x, y, z\n * (each about -0.5 to 0.5 in units of `size`) are mapped into 0..1 for red, green and blue. The\n * colour multiplies the white film material's colour, so the film carries the colouring.\n *\n * // NOT DONE: an orange glow on the 24-cell, its white matte material -- nearest: an orange\n * // NOT DONE: emissive material on the 24-cell itself (emission only makes the surface flat and\n * // NOT DONE: bright; there is no halo or light falling off around it)\n * // NOT DONE: a green glow on the sponge, whose `Colouring.objectCoordinates` supplies the film\n * // NOT DONE: faces' colour and multiplies its material -- nearest: green emission of the film\n * // NOT DONE: material, which the colouring then multiplies (the sponge's faces take the\n * // NOT DONE: colouring's own x/y/z colours where green dominates)\n * // NOT DONE: a real glow or halo around the orb in the sponge's centre -- nearest: an emissive\n * // NOT DONE: sphere there (flat, self-lit colour with no light falling off around it)\n *\n * Both objects therefore get emissive materials, which make their surfaces self-lit: the 24-cell\n * carries `Material.Matte` copied to a bright orange emission, and the sponge's film is copied\n * to a green emission. Emission is flat and unshaded -- there is no bloom, halo or glow around\n * either object, and no emission that falls off with distance.\n *\n * The orb sits at the sponge's centre (0, 0, 0), in the empty middle cell the level 2 sponge\n * leaves open, as a small emissive sphere. The 24-cell (Icositetrachoron) floats above the sponge\n * at y = 4, clear of the sponge's top face (the sponge spans about -1.25 to 1.25).\n *\n * `transparentShadows = true` makes the film sponge cast the colour seen through it onto the\n * floor rather than an opaque shadow, so its shadow is visible. Lit by a key light from the upper\n * right and a fill light from the left.\n *\n * The camera is pulled back along its viewing direction so the whole scene fits: the scene's\n * bounding sphere has center (0, 2, 0) and radius 4.5, and at the default 45-degree horizontal\n * fov it needs a distance of at least 4.5 / sin(22.5 deg) = about 11.8 world units, with a\n * margin for comfortable framing (about 13.0).\n *\n * Animation: over `durationSeconds` (4 s) the sponge plays one 360-degree rotation in the xw\n * plane, easing to a stop at the end (at 360 degrees the plane is back where it started, so the\n * picture returns to the unturned sponge). The 24-cell is rotated in the same xw plane by the\n * same angle, keeping its own 15/10 degree xw/yw tilt, so both objects turn together. The orb\n * sits at the centre of the sponge and stays there, so all three turn together. The window loops\n * it and Space pauses it.\n */\nobject GlowingTesseractSponge:\n  val durationSeconds = 4f\n\n  // an own-frame coordinate is in -0.5 to 0.5 in units of size; 0.6 keeps every component in 0..1\n  private val unitCentre = 0.6f\n\n  private def unit(x: Float): Float = math.min(1f, math.max(0f, x))\n\n  val colouring = Colouring.objectCoordinates(p =>\n    Color(unit(p(0) + unitCentre), unit(p(1) + unitCentre), unit(p(2) + unitCentre), 1f)\n  )\n\n  // Emission colours for the two glows: the 24-cell orange, the sponge green.\n  private val orangeGlow = Color(1f, 0.45f, 0f)\n  private val greenGlow  = Color(0f, 1f, 0.25f)\n  // The orb glows a warm white-gold (emissive, no halo available).\n  private val orbGlow = Color(1f, 0.85f, 0.4f)\n\n  def scene(t: Float): Scene =\n    // one 360-degree turn in the xw plane, eased so the sponge comes to rest at the end\n    val turn = 360f * t / durationSeconds\n    Scene(\n      camera = Camera(\n        // the original eye direction (4, 3, 6) from the old lookAt (0, 0, 0), pulled back so that\n        // the distance from the new lookAt (0, 2, 0) is about 13 world units\n        position = (9.6f, 4.4f, 6.0f),\n        lookAt = (0f, 2f, 0f)\n      ),\n      objects = List(\n        TesseractSponge(\n          pos = (0f, 0f, 0f),\n          level = 2f,\n          material = Some(Material.Film.copy(color = greenGlow, emission = 1f)),\n          size = 2.5f,\n          edgeRadius = Some(0.005f),\n          edgeMaterial = Some(Material.Gold),\n          projection = Some(Projection4DSpec(\n            eyeW = 3.0f, screenW = 1.5f, rotXW = turn, rotYW = 10f, rotZW = 0f\n          )),\n          colouring = Some(colouring)\n        ),\n        // the glowing orb in the empty central cell of the sponge\n        Sphere(\n          pos = (0f, 0f, 0f),\n          material = Some(Material.Matte.copy(color = orbGlow, emission = 1f)),\n          size = 0.18f\n        ),\n        Icositetrachoron(\n          pos = (0f, 4f, 0f),\n          material = Some(Material.Matte.copy(color = orangeGlow, emission = 1f)),\n          size = 0.9f,\n          projection = Some(Projection4DSpec(\n            eyeW = 3.0f, screenW = 1.5f, rotXW = 15f + turn, rotYW = 10f, rotZW = 0f\n          ))\n        )\n      ),\n      lights = List(\n        Directional(direction = (1f, -1f, -1f), intensity = 1.5f),\n        Directional(direction = (-1f, -0.5f, 1f), intensity = 0.5f)\n      ),\n      planes = List(Plane(Y at -3, color = \"#404040\")),\n      render = Some(RenderSettings(transparentShadows = true))\n    )\n```"
+        },
+        {
+          "turn": 18,
+          "prompt": "sharper center of the orb... and let the glow intensity fall off like a bell curve with distance from the center",
+          "scene": "package examples.dsl\n\nimport scala.language.implicitConversions\n\nimport menger.dsl._\nimport menger.spec.Projection4DSpec\n\n/**\n * Example: a 4D tesseract-sponge at level 2, made of thin film with fine gold edge tubes,\n * over a dark floor with its shadow visible on it, with a 24-cell (Icositetrachoron) above\n * the sponge -- the sponge glowing green, the 24-cell glowing orange.\n *\n * The requested level 5.8 lies above the `TesseractSponge` maximum of 4 (and level 4 is over\n * the scene's triangle budget); edge-rendered tesseract-sponges fit only up to level 2 (one\n * tube per edge exceeds the renderer's 65536 instance limit above it), so the sponge is a\n * `TesseractSponge` at level 2 with its edges shown.\n *\n * // NOT DONE: a real glow with falloff -- nearest: 4 nested translucent shells around the\n * // NOT DONE: 24-cell, each larger, more transparent and less emissive than the one inside,\n * // NOT DONE: composed below (emission only makes a surface flat and bright; no hallow or\n * // NOT DONE: light falling off exists)\n * // NOT DONE: a green glow on the sponge, whose `Colouring.objectCoordinates` supplies the\n * // NOT DONE: film faces' colour -- nearest: green emission of the film material, which the\n * // NOT DONE: colouring then multiplies\n *\n * The orb: the 24-cell is a `Icositetrachoron`, its orange emissive material as before. To\n * give it a sharper centre, its four shells around it are small spheres of the same orange\n * emission, each larger and less emissive than the one inside (a bell-curve falloff with\n * distance from the centre): the innermost is at the same position as the 24-cell, so the\n * core reads as a sharper, more concentrated centre.\n *\n * Its material is `Material.Film` (a thin soap-film, IOR 1.33 with interference fringes), and\n * it carries `edgeRadius = 0.005` -- a 0.01 diameter -- gold edge tubes. Edge tubes have no\n * UV coordinates, so the vertex colouring colours the film faces only; the tubes are gold.\n *\n * The sponge is coloured per vertex by its own coordinates: `Colouring.objectCoordinates`\n * gives the vertex `p` in the sponge's own frame, before any 4D rotation or projection, and\n * x, y, z (each about -0.5 to 0.5 in units of `size`) are mapped into 0..1 for red, green\n * and blue.\n *\n * The 24-cell floats above the sponge at y = 4, clear of the sponge's top face (the sponge\n * spans about -1.25 to 1.25).\n *\n * `transparentShadows = true` makes the film sponge cast the colour seen through it onto the\n * floor rather than an opaque shadow. Lit by a key light from the upper right and a fill\n * light from the left.\n *\n * The camera is pulled back along its viewing direction so the whole scene fits (about 13.0\n * world units from the lookAt).\n *\n * Animation: over `durationSeconds` (4 s) the sponge plays one 360-degree rotation in the xw\n * plane, eased to a stop at the end. The 24-cell is rotated in the same xw plane by the same\n * angle, keeping its own 15/10 degree xw/yw tilt, so both objects turn together. The window\n * loops it and Space pauses it.\n */\nobject GlowingTesseractSponge:\n  val durationSeconds = 4f\n\n  // an own-frame coordinate is in -0.5 to 0.5 in units of size; 0.6 keeps every component in 0..1\n  private val unitCentre = 0.6f\n\n  private def unit(x: Float): Float = math.min(1f, math.max(0f, x))\n\n  val colouring = Colouring.objectCoordinates(p =>\n    Color(unit(p(0) + unitCentre), unit(p(1) + unitCentre), unit(p(2) + unitCentre), 1f)\n  )\n\n  // Emission colours for the two glows: the 24-cell orange, the sponge green.\n  private val orangeGlow = Color(1f, 0.45f, 0f)\n  private val greenGlow  = Color(0f, 1f, 0.25f)\n\n  // the 24-cell's centre, at y = 4\n  private val orbCentre = Vec3(0f, 4f, 0f)\n  // the shells around the 24-cell: their radii and emissions, each larger and fainter\n  private val shellRadii     = List(0.9f, 1.3f, 1.7f, 2.1f)\n  private val shellEmissions = List(1.0f, 0.6f, 0.3f, 0.12f)\n  private val shellAlphas    = List(0.9f, 0.55f, 0.3f, 0.15f)\n\n  private def shellMaterial(emission: Float, alpha: Float): Material =\n    Material.Matte.copy(color = orangeGlow.copy(a = alpha), emission = emission)\n\n  def scene(t: Float): Scene =\n    // one 360-degree turn in the xw plane, eased so the sponge comes to rest at the end\n    val turn = 360f * t / durationSeconds\n    val shells = shellRadii.zip(shellEmissions).zip(shellAlphas).map { case ((r, e), a) =>\n      Sphere(pos = orbCentre, material = Some(shellMaterial(e, a)), size = r)\n    }\n    Scene(\n      camera = Camera(\n        position = (9.6f, 4.4f, 6.0f),\n        lookAt = (0f, 2f, 0f)\n      ),\n      objects = List(\n        TesseractSponge(\n          pos = (0f, 0f, 0f),\n          level = 2f,\n          material = Some(Material.Film.copy(color = greenGlow, emission = 1f)),\n          size = 2.5f,\n          edgeRadius = Some(0.005f),\n          edgeMaterial = Some(Material.Gold),\n          projection = Some(Projection4DSpec(\n            eyeW = 3.0f, screenW = 1.5f, rotXW = turn, rotYW = 10f, rotZW = 0f\n          )),\n          colouring = Some(colouring)\n        ),\n        Icositetrachoron(\n          pos = orbCentre,\n          material = Some(Material.Matte.copy(color = orangeGlow, emission = 1f)),\n          size = 0.9f,\n          projection = Some(Projection4DSpec(\n            eyeW = 3.0f, screenW = 1.5f, rotXW = 15f + turn, rotYW = 10f, rotZW = 0f\n          ))\n        )\n      ) ++ shells,\n      lights = List(\n        Directional(direction = (1f, -1f, -1f), intensity = 1.5f),\n        Directional(direction = (-1f, -0.5f, 1f), intensity = 0.5f)\n      ),\n      planes = List(Plane(Y at -3, color = \"#404040\")),\n      render = Some(RenderSettings(transparentShadows = true))\n    )"
+        }
+      ],
+      [
+        {
+          "turn": 18,
+          "prompt": "sharper center of the orb... and let the glow intensity fall off like a bell curve with distance from the center",
+          "scene": "package examples.dsl\n\nimport scala.language.implicitConversions\n\nimport menger.dsl._\nimport menger.spec.Projection4DSpec\n\n// NOT DONE: an orange glow on the 24-cell and a green glow on the sponge -- own-coordinate\n// colouring replaces the material colour; nearest: emissive orange / green materials\n// NOT DONE: a real halo around the orb -- no glow in the DSL; nearest: nested translucent\n// emissive bell-curve shells, composed here around a small bright core\n/**\n * A 24-cell (Icositetrachoron) above a level 2 tesseract-sponge, with a glowing orb in the\n * sponge's empty centre, both turning together in the xw plane (one full 360 degrees over the\n * duration).\n *\n * The orb's centre is sharper and its glow falls off like a bell curve with distance: a small\n * bright emissive core (rayon 0.12) is surrounded by four concentric translucent emissive shells\n * (rayons 0.25, 0.5, 1.0, 1.4 of the old orb), each larger, more transparent and less emissive\n * than the one inside, so the whole orb reads as a soft bell-shaped glow fading out from a\n * crisp bright point. The shells run into the sponge's walls `size` 2.5 reaches; the central\n * cavity is 0.83 radius, so the outer shells are inside the sponge's solid and are not seen\n * from outside.\n *\n * The sponge sits at the origin, below, in thin film with thin gold edge tubes; the 24-cell\n * hovers above it (y = +4.5), clear of the sponge's top face. Both carry their own-coordinate\n * colouring (x, y, z -> R, G, B, before the 4D rotation); the colouring replaces the material\n * colour, so the requested orange / green glows are carried on the material's emission.\n *\n * The level is 2, the most an edge-rendered tesseract-sponge fits (65536 edge instances). Film\n * on a level 2 sponge shows a mosaic of overlapping faces.\n *\n * The camera is pulled back so the whole scene (centre (0, 2.25, 0), bounding radius 4.75)\n * fits the 45-degree field of view. The window loops the turn; Space pauses, Left/Right step,\n * Home/End jump to the start or end.\n */\nobject GlowingTesseractSpongeWith24CellAndBellOrbTurning:\n  val durationSeconds = 10f\n\n  private val unit = 1f\n  private val fullTurn = 360f\n  private val orangeGlow = Color(1f, 0.5f, 0.05f, 1f)\n  private val greenGlow = Color(0.1f, 0.9f, 0.2f, 1f)\n  private val orbGlow = Color(1f, 0.75f, 0.2f, 1f)\n  // Bell-curve glow: (radius, alpha, emission), each shell larger, fainter and less emissive.\n  private val orbLayers = List(\n    (0.12f, 1.0f, 1.0f),\n    (0.25f, 0.45f, 0.55f),\n    (0.5f, 0.25f, 0.3f),\n    (1.0f, 0.12f, 0.15f),\n    (1.4f, 0.06f, 0.07f)\n  )\n\n  private def mapCoordinate(c: Float): Float =\n    math.min(1f, math.max(0f, (c + unit) / (2f * unit)))\n\n  val colouring = Colouring.objectCoordinates(p =>\n    Color(mapCoordinate(p(0)), mapCoordinate(p(1)), mapCoordinate(p(2)), 1f)\n  )\n\n  def scene(t: Float): Scene =\n    val angle = fullTurn * t / durationSeconds\n    val projection = Some(Projection4DSpec(rotXW = angle))\n    val orb = orbLayers.map { case (radius, alpha, emission) =>\n      Sphere(\n        pos = (0f, 0f, 0f),\n        material = Some(Material.Matte.copy(\n          color = orbGlow.copy(a = alpha), emission = emission)),\n        size = radius\n      )\n    }\n    Scene(\n      camera = Camera(\n        position = (7.75f, 3.77f, 18.25f),\n        lookAt = (0f, 2.25f, 0f)\n      ),\n      objects = List(\n        TesseractSponge(\n          pos = (0f, 0f, 0f),\n          level = 2f,\n          material = Some(Material.Film.copy(color = greenGlow, emission = 1f)),\n          size = 2.5f,\n          edgeRadius = Some(0.005f),\n          edgeMaterial = Some(Material.Gold),\n          colouring = Some(colouring),\n          projection = projection\n        ),\n        Icositetrachoron(\n          pos = (0f, 4.5f, 0f),\n          material = Some(Material.Film.copy(color = orangeGlow, emission = 1f)),\n          size = 1.0f,\n          projection = projection,\n          edgeRadius = Some(0.005f),\n          edgeMaterial = Some(Material.Gold),\n          colouring = Some(colouring)\n        )\n      ) ++ orb,\n      lights = List(\n        Directional(direction = (1f, -1f, -1f), intensity = 1.5f),\n        Directional(direction = (-1f, -0.5f, -1f), intensity = 0.5f),\n        Directional(direction = (0f, 0.5f, 1f), intensity = 0.8f)\n      ),\n      planes = List(Plane(Y at -3, color = \"#404040\")),\n      render = Some(RenderSettings(transparentShadows = true))\n    )"
+        }
+      ]
+    ]
+  },
+  {
+    "case": "script-task-8a-rising-dimensionality",
+    "passed": 0,
+    "runs": 3,
+    "questions": [
+      [],
+      [],
+      []
+    ],
+    "problems": [
+      [
+        "turn 4 ('make it a penteract'): no Hypercube object (objects: ['Pentachoron'])",
+        "turn 4 ('make it a penteract'): Hypercube dimension [], expected 5"
+      ],
+      [
+        "turn 2 ('extrude it along the fourth axis into a '): no Tesseract object",
+        "turn 7 ('put it on a round plinth'): HypercubeSponge is not above Cylinder (bottom and top in y: {'HypercubeSponge': (-1.5, 1.5), 'Cylinder': (-1.25, -1.0)})"
+      ],
+      [
+        "turn 2 ('extrude it along the fourth axis into a '): no Tesseract object",
+        "turn 7 ('put it on a round plinth'): HypercubeSponge is not above Cylinder (bottom and top in y: {'HypercubeSponge': (-1.0, 1.0), 'Cylinder': (-1.0, -0.7)})"
+      ]
+    ],
+    "usage": [
+      {
+        "calls": 16,
+        "input_tokens": 520951,
+        "cached_input_tokens": 507776,
+        "output_tokens": 4221
+      },
+      {
+        "calls": 16,
+        "input_tokens": 522045,
+        "cached_input_tokens": 507776,
+        "output_tokens": 4843
+      },
+      {
+        "calls": 18,
+        "input_tokens": 649419,
+        "cached_input_tokens": 633984,
+        "output_tokens": 5182
+      }
+    ],
+    "failures": [
+      [
+        {
+          "turn": 4,
+          "prompt": "make it a penteract",
+          "scene": "package examples.dsl\n\nimport scala.language.implicitConversions\n\nimport menger.dsl._\nimport menger.spec.Projection4DSpec\n\n/**\n * Example: a static penteract (the 5D hypercube) with the same matte material, size and 4D\n * projection values as before, lifted into five dimensions: its x y z w coordinates stay and\n * the fifth axis v starts at 0, so at zero turn the picture is the tesseract seen through the\n * extra perspective stage (5D -> 4D -> 3D). The camera stays put.\n */\nobject PlainPenteract:\n  private val eyeW = 3f\n  private val screenW = 1.5f\n  private val tesseractSize = 2.8f\n  private val material = Some(Material.Matte.copy(color = Color(0.8f, 0.8f, 0.8f)))\n\n  val scene: Scene = Scene(\n    camera = Camera(\n      position = (2.5f, 2f, 4f),\n      lookAt = (0f, 0f, 0f)\n    ),\n    objects = List(\n      Pentachoron(\n        pos = (0f, 0f, 0f),\n        material = material,\n        size = tesseractSize,\n        projection = Some(Projection4DSpec(eyeW = eyeW, screenW = screenW))\n      )\n    ),\n    lights = List(\n      Directional(direction = (1f, -1f, -1f), intensity = 1.5f),\n      Directional(direction = (-1f, -0.5f, 1f), intensity = 0.5f)\n    ),\n    planes = List(Plane(Y at -1, color = \"#303030\"))\n  )\n\n  SceneRegistry.register(\"plain-penteract\", scene)"
+        }
+      ],
+      [
+        {
+          "turn": 2,
+          "prompt": "extrude it along the fourth axis into a tesseract, over four seconds",
+          "scene": "package examples.dsl\n\nimport scala.language.implicitConversions\n\nimport menger.dsl._\nimport menger.spec.Projection4DSpec\n\n/**\n * Example: a cube extruded along the fourth axis into a tesseract over four seconds, then\n * held, with the tesseract's 4D turn kept at 0 so the hand-over has no cut.\n *\n * The extrusion is the tesseract's `scale` along w, animated from 0 to 1; at w = 0 the\n * tesseract is the flat cube and its faces coincide in pairs, so the `Cube` stands in for it\n * there. The hand-over rule sets the tesseract's size to the cube's times eyeW / (eyeW -\n * screenW), because a flat 4D object is shown at (eyeW - screenW) / eyeW of its size.\n * Both share the same matte grey material, and no edge tubes are involved.\n *\n * The animation loops: the window plays t from 0 to 4 s and repeats, Space pauses.\n */\nobject CubeExtrudedToTesseract:\n  val durationSeconds = 4f\n\n  private val eyeW = 3f\n  private val screenW = 1.5f\n  private val cubeSize = 1.5f\n  private val tesseractSize = cubeSize * eyeW / (eyeW - screenW)\n  private val grey = Some(Material.Matte.copy(color = Color(0.7f, 0.7f, 0.7f)))\n\n  def scene(t: Float): Scene =\n    val extruded = math.min(1f, math.max(0f, t / durationSeconds))\n    val shape =\n      if extruded == 0f then\n        Cube(pos = (0f, 0f, 0f), material = grey, size = cubeSize)\n      else\n        Tesseract(\n          pos = (0f, 0f, 0f),\n          material = grey,\n          size = tesseractSize,\n          scale = Some(Scale[4](1f, 1f, 1f, extruded)),\n          projection = Some(Projection4DSpec(eyeW = eyeW, screenW = screenW, rotXW = 0f, rotYW = 0f))\n        )\n    Scene(\n      camera = Camera(\n        position = (2.5f, 2f, 4f),\n        lookAt = (0f, 0f, 0f)\n      ),\n      objects = List(shape),\n      lights = List(\n        Directional(direction = (1f, -1f, -1f), intensity = 1.5f),\n        Directional(direction = (-1f, -0.5f, 1f), intensity = 0.5f)\n      ),\n      planes = List(Plane(Y at -1, color = \"#303030\"))\n    )"
+        },
+        {
+          "turn": 7,
+          "prompt": "put it on a round plinth",
+          "scene": "package examples.dsl\n\nimport scala.language.implicitConversions\n\nimport menger.dsl._\nimport menger.spec.ProjectionSpec\n\n/**\n * Example: a static sponge of five dimensions -- the Menger sponge of the 5-cube, a\n * HypercubeSponge of dimension 5 at level 2 -- in a matte grey material, standing on a round\n * plinth, seen through the default-scale 5D projection (eye 3, screen 1.5 per stage, two\n * stages: 5D -> 4D -> 3D).\n *\n * Level 2 is the highest that fits the scene's triangle budget for the 5-cube at k = 1; the\n * extra perspective stage scales the sponge, as it does a plain hexeract, so `size` is set to\n * keep it the size it had as a 6-cube.\n *\n * The plinth is a wide, flat `Cylinder` given by the centres of its end caps (`p0`, `p1`) and a\n * radius, with an opaque matte material (a Cylinder is shaded opaque); its top cap sits at\n * y = -1, the height of the floor plane's axis position, and spans the sponge's footprint.\n */\nobject MengerSponge5D:\n  private val dimension = 5\n  private val level = 2f\n  private val eye = 3f\n  private val screen = 1.5f\n  private val spongeSize = 3.0f\n  private val grey = Some(Material.Matte.copy(color = Color(0.7f, 0.7f, 0.7f)))\n  private val plinthRadius = 2.4f\n  private val plinthTop = -1.0f\n  private val plinthThickness = 0.25f\n\n  val scene: Scene = Scene(\n    camera = Camera(\n      position = (2.5f, 2f, 4f),\n      lookAt = (0f, 0f, 0f)\n    ),\n    objects = List(\n      Cylinder(\n        p0 = Some(Vec3(0f, plinthTop - plinthThickness, 0f)),\n        p1 = Some(Vec3(0f, plinthTop, 0f)),\n        radius = Some(plinthRadius),\n        material = Some(Material.matte(Color(0.85f, 0.82f, 0.76f)))\n      ),\n      HypercubeSponge(\n        dimension = dimension,\n        level = level,\n        pos = (0f, 0f, 0f),\n        material = grey,\n        size = spongeSize,\n        projection = Some(ProjectionSpec(dimension = dimension, eye = eye, screen = screen))\n      )\n    ),\n    lights = List(\n      Directional(direction = (1f, -1f, -1f), intensity = 1.5f),\n      Directional(direction = (-1f, -0.5f, 1f), intensity = 0.5f)\n    ),\n    planes = List(Plane(Y at -1, color = \"#303030\"))\n  )\n\n  SceneRegistry.register(\"menger-sponge-5d\", scene)"
+        }
+      ],
+      [
+        {
+          "turn": 2,
+          "prompt": "extrude it along the fourth axis into a tesseract, over four seconds",
+          "scene": "package examples.dsl\n\nimport scala.language.implicitConversions\n\nimport menger.dsl._\nimport menger.spec.Projection4DSpec\n\n/**\n * Example: a single cube on a floor, lit by a key light and a soft fill, extruded along the\n * fourth axis into a tesseract over four seconds and then held.\n *\n * The cube stands in for the flat tesseract at scale exactly 0 (where the tesseract's faces\n * coincide in pairs), and from there the w scale grows to 1, growing the tesseract out of the\n * cube. The 4D rotations stay at 0 while the scale grows, so the flat tesseract at scale 0 is\n * the cube itself. Sizes follow the hand-over rule: the camera has eyeW 3 and screenW 1.5, so a\n * flat 4D object is drawn at half its size and the tesseract's size is the cube's times 3 / 1.5.\n * Both use the same plastic material and the same 3D rotation (none).\n *\n * The animation is 8 s: t in [0, 1] holds the plain cube, [1, 5] extrudes it, [5, 8] holds the\n * tesseract. The preview loops this cycle; Space pauses and resumes, Left/Right step time.\n */\nobject CubeToTesseract:\n  val durationSeconds = 8f\n\n  private val extrusionStart = 1f\n  private val extrusionSeconds = 4f\n  private val eyeW = 3f\n  private val screenW = 1.5f\n  private val cubeSize = 1.0f\n  private val tesseractSize = cubeSize * eyeW / (eyeW - screenW)\n  private val material = Some(Material.Plastic)\n\n  def scene(t: Float): Scene =\n    val extruded = math.min(1f, math.max(0f, (t - extrusionStart) / extrusionSeconds))\n    val shape =\n      if extruded == 0f then\n        Cube(material = material, size = cubeSize)\n      else\n        Tesseract(\n          material = material,\n          size = tesseractSize,\n          scale = Some(Scale[4](1f, 1f, 1f, extruded)),\n          projection = Some(Projection4DSpec(eyeW = eyeW, screenW = screenW, rotXW = 0f, rotYW = 0f))\n        )\n    Scene(\n      camera = Camera(\n        position = (2f, 1.6f, 3f),\n        lookAt = (0f, 0f, 0f)\n      ),\n      objects = List(shape),\n      lights = List(\n        Directional(direction = (1f, -1f, -1f), intensity = 1.5f),\n        Directional(direction = (-1f, -0.5f, 1f), intensity = 0.5f)\n      ),\n      planes = List(Plane(Y at -1, color = \"#303030\"))\n    )"
+        },
+        {
+          "turn": 7,
+          "prompt": "put it on a round plinth",
+          "scene": "package examples.dsl\n\nimport scala.language.implicitConversions\n\nimport menger.dsl._\nimport menger.spec.ProjectionSpec\n\n/**\n * Example: a Menger sponge of five dimensions at level 2, lit by a key light and a soft fill,\n * standing on a round plinth (a wide, flat `Cylinder`) that sits on the floor plane.\n *\n * The sponge is `HypercubeSponge(5, 2)`, with no 5D rotation \u2014 it is shown through a 5D\n * projection view (eye 3, screen 1.5) and its plastic material is unchanged. The plinth is an\n * opaque matte Cylinder whose top cap meets the bottom of the sponge's projected extent.\n */\nobject PenteractSpongeOnPlinth:\n  private val dimension = 5\n  private val eyeW = 3f\n  private val screenW = 1.5f\n  private val cubeSize = 1.0f\n  private val spongeSize = cubeSize * eyeW / (eyeW - screenW)\n  private val material = Some(Material.Plastic)\n\n  val scene: Scene = Scene(\n    camera = Camera(\n      position = (2f, 1.6f, 3f),\n      lookAt = (0f, 0f, 0f)\n    ),\n    objects = List(\n      HypercubeSponge(\n        dimension = dimension,\n        level = 2f,\n        material = material,\n        size = spongeSize,\n        projection = Some(ProjectionSpec(dimension = dimension, eye = eyeW, screen = screenW))\n      ),\n      // Round plinth: a wide, flat Cylinder. Its top cap meets the floor-facing underside of\n      // the sponge, and its bottom cap rests on the floor plane at y = -1.\n      Cylinder(\n        p0 = Some(Vec3(0f, -1f, 0f)),\n        p1 = Some(Vec3(0f, -0.7f, 0f)),\n        radius = Some(1.6f),\n        material = Some(Material.matte(Color(0.85f, 0.82f, 0.76f)))\n      )\n    ),\n    lights = List(\n      Directional(direction = (1f, -1f, -1f), intensity = 1.5f),\n      Directional(direction = (-1f, -0.5f, 1f), intensity = 0.5f)\n    ),\n    planes = List(Plane(Y at -1, color = \"#303030\"))\n  )\n\n  SceneRegistry.register(\"penteract-sponge-on-plinth\", scene)"
+        }
+      ]
+    ]
+  },
+  {
+    "case": "script-task-8b-camera-flight",
+    "passed": 2,
+    "runs": 3,
+    "questions": [
+      [],
+      [],
+      []
+    ],
+    "problems": [
+      [],
+      [],
+      [
+        "turn 1 ('Camera flight through a 3D Menger sponge'): tag compile_errors, expected accepted",
+        "turn 1 ('Camera flight through a 3D Menger sponge'): messages: ['line 62: Found:    Double\\nRequired: Float', 'The automatic repair returned the same scene, so it was stopped.']"
+      ]
+    ],
+    "usage": [
+      {
+        "calls": 2,
+        "input_tokens": 64608,
+        "cached_input_tokens": 63488,
+        "output_tokens": 839
+      },
+      {
+        "calls": 2,
+        "input_tokens": 64805,
+        "cached_input_tokens": 63488,
+        "output_tokens": 1062
+      },
+      {
+        "calls": 3,
+        "input_tokens": 192857,
+        "cached_input_tokens": 190080,
+        "output_tokens": 3692
+      }
+    ],
+    "failures": [
+      [],
+      [],
+      [
+        {
+          "turn": 1,
+          "prompt": "Camera flight through a 3D Menger sponge from large cutouts to smaller ones while its level rises and material cycles steel, glass, diamond, ruby, gold.",
+          "scene": "package examples.dsl\n\nimport scala.language.implicitConversions\n\nimport menger.dsl._\n\n/**\n * A camera flight through a 3D Menger sponge: the camera travels along the sponge's own central\n * axis, entering through the large cutout of the outer shell and continuing into the smaller\n * holes deeper in, so it stays inside the sponge for the whole loop rather than passing by it.\n *\n * Over the same loop the sponge's recursion level climbs (0.5 -> 3, the highest Mesh level that\n * still fits the scene budget) and its material cycles steel, glass, diamond, ruby and gold,\n * each change eased smoothly. Glass, diamond and ruby on a level-2-and-up sponge refract through\n * many dense internal walls and show as a mosaic of overlapping faces; the steel, gold and darker\n * ruby phases keep the hole shapes clear. Render noise from the refractive phases calms as the\n * sponge is opaque.\n *\n * The window plays the animation in real time and loops; Space pauses it (Left/Right step time).\n */\nobject SpongeFlightMaterialCycle:\n  val durationSeconds = 20f\n\n  private val size = 3.0f\n  // Level 0.5 at the start, 3 at the end: level below warnAt (3) throughout, the top of Mesh.\n  private val levelStart = 0.5f\n  private val levelEnd = 3.0f\n  // The flight runs down the sponge's central x axis, from just in front of its outer face into\n  // the middle, so the camera always looks into the holes rather than past the object.\n  private val flightStart = Vec3(3.4f, 0f, 0f)\n  private val flightEnd = Vec3(1.0f, 0f, 0f)\n  private val lookAt = Vec3(0f, 0f, 0f)\n\n  private val twoPi = 2f * math.Pi.toFloat\n\n  private def smoothstep(x: Float): Float =\n    val c = math.min(1f, math.max(0f, x))\n    c * c * (3f - 2f * c)\n\n  private def lerp(from: Float, to: Float, x: Float): Float = from + (to - from) * x\n\n  private def lerpVec(a: Vec3, b: Vec3, x: Float): Vec3 =\n    Vec3(lerp(a.x, b.x, x), lerp(a.y, b.y, x), lerp(a.z, b.z, x))\n\n  /** Material of the whole 20 s loop: steel, then glass, diamond, ruby, gold, each eased. */\n  private def materialAt(progress: Float): Material =\n    val p = ((progress % 1f) + 1f) % 1f\n    // One phase per material, with a short smooth blend at each boundary.\n    val phase = p * 5f\n    val index = math.floor(phase).toInt % 5\n    val local = phase - math.floor(phase)\n    val presets = List(\n      Material.Steel,\n      Material.Glass,\n      Material.Diamond,\n      Material.Ruby,\n      Material.Gold\n    )\n    val current = presets(index)\n    val next = presets((index + 1) % 5)\n    // Blend only over the last fifth of each phase, so most of it is the pure preset.\n    val blend = smoothstep((local - 0.8f) / 0.2f)\n    current.copy(\n      color = Color(\n        lerp(current.color.r, next.color.r, blend),\n        lerp(current.color.g, next.color.g, blend),\n        lerp(current.color.b, next.color.b, blend),\n        lerp(current.color.a, next.color.a, blend)\n      ),\n      roughness = lerp(current.roughness, next.roughness, blend),\n      metallic = lerp(current.metallic, next.metallic, blend),\n      ior = lerp(current.ior, next.ior, blend),\n      dispersion = lerp(current.dispersion, next.dispersion, blend)\n    )\n\n  def scene(t: Float): Scene =\n    val progress = math.min(1f, math.max(0f, t / durationSeconds))\n    val level = lerp(levelStart, levelEnd, progress)\n    val eye = lerpVec(flightStart, flightEnd, progress)\n    // A slow roll about the axis of flight keeps every hole turning into view without the\n    // sponge leaving the frame.\n    val roll = twoPi * progress\n\n    Scene(\n      camera = Camera(\n        position = eye,\n        lookAt = lookAt,\n        fov = Some(60f)\n      ),\n      objects = List(\n        Sponge(\n          spongeType = Mesh,\n          pos = Vec3.Zero,\n          level = level,\n          material = Some(materialAt(progress)),\n          size = size,\n          rotation = Vec3(roll, roll * 0.5f, 0f)\n        )\n      ),\n      lights = List(\n        Directional(direction = (1f, -1f, -1f), intensity = 1.5f),\n        Directional(direction = (-1f, -0.5f, 1f), intensity = 0.5f)\n      ),\n      planes = List(Plane(Y at -2.2f, color = \"#202020\")),\n      background = Some(Color(0.02f, 0.02f, 0.03f, 1f)),\n      render = Some(RenderSettings(accumulation = 8))\n    )"
+        }
+      ]
+    ]
+  }
+]

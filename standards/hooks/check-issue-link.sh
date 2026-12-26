@@ -15,8 +15,16 @@ HOOKS_DIR=$(dirname "$0")
 
 # The branch a range is pushed from is the one at its tip, not whatever HEAD has checked out
 # (menger-toplevel#71): pushing feat/sprint-N from another checkout used to skip the check.
+# A push names the remote ref it updates; the pre-push hook passes those as QA_PUSH_REFS, and
+# they win over local names: `git push origin fix/x:feat/sprint-N` used to be judged as fix/x.
 range_branches() {
     if [ -n "${GITHUB_HEAD_REF:-}" ]; then printf '%s\n' "$GITHUB_HEAD_REF"; return; fi
+    if [ -n "${QA_PUSH_REFS:-}" ]; then
+        _tip=$(git rev-parse "${1##*..}" 2>/dev/null)
+        _b=$(printf '%s\n' "$QA_PUSH_REFS" \
+            | awk -v t="$_tip" '$1 == t { sub("^refs/heads/", "", $2); print $2 }')
+        [ -n "$_b" ] && { printf '%s\n' "$_b"; return; }
+    fi
     _b=$(git for-each-ref --points-at "${1##*..}" --format='%(refname:short)' refs/heads 2>/dev/null)
     [ -n "$_b" ] && { printf '%s\n' "$_b"; return; }
     git rev-parse --abbrev-ref HEAD 2>/dev/null || true

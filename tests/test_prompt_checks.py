@@ -47,13 +47,15 @@ def test_the_question_quotes_where_the_line_stops():
 
 
 def test_a_material_without_a_preset_asks_for_the_approximation():
-    hint = unknown_material_hint("the material cycles steel, glass, diamond, ruby, gold", _MANIFEST)
+    # Steel and ruby became presets with menger#67; sapphire and emerald have none.
+    hint = unknown_material_hint("the material cycles sapphire, glass, diamond, emerald, gold", _MANIFEST)
 
-    assert hint is not None and "steel, ruby" in hint and "NEEDS_CLARIFICATION" in hint
+    assert hint is not None and "emerald, sapphire" in hint and "NEEDS_CLARIFICATION" in hint
 
 
 def test_preset_materials_need_no_hint():
     assert unknown_material_hint("make it glass, then gold, then diamond", _MANIFEST) is None
+    assert unknown_material_hint("the material cycles steel, glass, diamond, ruby, gold", _MANIFEST) is None
 
 
 def test_a_procedural_preset_is_a_look_the_dsl_has():
@@ -100,14 +102,16 @@ def test_play_once_on_an_animated_scene_notes_that_the_preview_loops():
     assert play_once_note(prompt, "object A:\n  val scene = Scene()\n") is None
 
 
-def test_colouring_before_the_4d_rotation_gets_the_unsupported_hint():
+def test_colouring_before_the_4d_rotation_gets_the_object_coordinates_hint():
     # Session 6: accepted 3/3 with the false claim that xyz_rgb_local is pre-projection (F80b).
+    # The DSL has `Colouring.objectCoordinates` for it since menger#192 (manifest 3.x).
     from core.prompt_checks import pre_projection_colour_hint
 
     hint = pre_projection_colour_hint(
         "x,y,z in the xyz -> RGB should be the original x,y,z values before 4D rotation and "
         "projection to 3D, not *after*")
-    assert hint is not None and "UNSUPPORTED" in hint
+    assert hint is not None and "Colouring.objectCoordinates" in hint
+    assert "UNSUPPORTED" not in hint
     assert pre_projection_colour_hint("colour it by its local x, y, z") is None
     assert pre_projection_colour_hint("rotate it in 4D before the next step") is None
 
@@ -126,7 +130,13 @@ def test_a_placement_next_to_another_object_without_a_side_asks():
 def test_stronger_caustics_ask_what_stronger_means():
     # Session 4, 4.15b: "make the caustics stronger" was declined instead of asked.
     for prompt in ("make the caustics stronger", "more intense caustics please", "weaker caustics"):
-        assert "sharper and less noisy" in caustics_strength_question(prompt), prompt
+        question = caustics_strength_question(prompt)
+        assert "sharper and less noisy" in question, prompt
+        # The DSL has had a brightness since menger#66; the question denied it until 2026-12-20.
+        assert "brighter (a higher Caustics.intensity)" in question, prompt
+        assert "no caustics brightness" not in question, prompt
+    caustics = next(c for c in _MANIFEST["sceneComposition"] if c["name"] == "Caustics")
+    assert "intensity" in [f["name"] for f in caustics["fields"]]
     for prompt in ("make the caustics sharper", "more caustics photons", "brighter caustics",
                    "less noisy caustics", "make the light stronger", "add caustics"):
         assert caustics_strength_question(prompt) is None, prompt

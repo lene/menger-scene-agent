@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
-from typing import Optional
+from typing import TYPE_CHECKING, Any, Optional
 
 from adapters.model import (
     MissingAPIKeyError,
@@ -31,10 +31,16 @@ from adapters.model_common import (
     MAX_OUTPUT_TOKENS,
     call_error,
     check_timeout,
+    count,
     empty_response,
     truncated,
     unparseable,
+    with_usage,
 )
+from core.ports import Usage
+
+if TYPE_CHECKING:
+    from openai.types.chat import ChatCompletion
 
 
 @dataclass(frozen=True)
@@ -45,6 +51,8 @@ class _ProviderSpec:
     default_model: str
     # Read the base URL from this environment variable instead (a self-hosted proxy).
     base_url_env: Optional[str] = None
+    # OpenAI's reasoning models (gpt-5) refuse `max_tokens`; the compatible vendors take only that.
+    output_limit_param: str = "max_tokens"
 
 
 # Default model ids are each vendor's current flagship chat model as of this writing --
@@ -52,7 +60,8 @@ class _ProviderSpec:
 # always override via the `model` constructor argument regardless.
 _PROVIDERS: dict[str, _ProviderSpec] = {
     "deepseek": _ProviderSpec("DeepSeek", "https://api.deepseek.com", "DEEPSEEK_API_KEY", "deepseek-chat"),
-    "openai": _ProviderSpec("OpenAI", "https://api.openai.com/v1", "OPENAI_API_KEY", "gpt-5"),
+    "openai": _ProviderSpec("OpenAI", "https://api.openai.com/v1", "OPENAI_API_KEY", "gpt-5",
+                            output_limit_param="max_completion_tokens"),
     "kimi": _ProviderSpec("Kimi/Moonshot", "https://api.moonshot.ai/v1", "MOONSHOT_API_KEY", "kimi-k2"),
     # A LiteLLM proxy: no fixed URL, its model names are the proxy's own (default decided by
     # user 2026-10-14).
@@ -118,6 +127,8 @@ class OpenAICompatibleModelAdapter:
         self._client = openai.OpenAI(**client_kwargs)
         self._model = model or spec.default_model
         self._provider_name = spec.name
+        # Any: the SDK's overloads cannot match a keyword whose name is only known at runtime.
+        self._output_limit: dict[str, Any] = {spec.output_limit_param: MAX_OUTPUT_TOKENS}
 
     @property
     def model_name(self) -> str:
@@ -130,7 +141,7 @@ class OpenAICompatibleModelAdapter:
         try:
             response = self._client.chat.completions.create(
                 model=self._model,
-                max_tokens=MAX_OUTPUT_TOKENS,
+                **self._output_limit,
                 messages=[
                     {"role": "system", "content": request.system_prompt},
                     {"role": "user", "content": request.user_prompt},
@@ -150,6 +161,10 @@ class OpenAICompatibleModelAdapter:
         except Exception as e:  # noqa: BLE001 -- never let a raw exception escape the adapter
             return call_error("call_failed", f"{self._provider_name} API call failed", e)
 
+        return with_usage(self._interpret(response), _usage_of(response))
+
+    @staticmethod
+    def _interpret(response: ChatCompletion) -> ModelResult:
         try:
             choice = response.choices[0]
             finish_reason = choice.finish_reason
@@ -175,3 +190,15 @@ class OpenAICompatibleModelAdapter:
         if not raw_text:
             return empty_response()
         return raw_text
+
+
+def _usage_of(response: ChatCompletion) -> Optional[Usage]:
+    usage = getattr(response, "usage", None)
+    if usage is None:
+        return None
+    details = getattr(usage, "prompt_tokens_details", None)
+    return Usage(
+        input_tokens=count(getattr(usage, "prompt_tokens", None)),
+        output_tokens=count(getattr(usage, "completion_tokens", None)),
+        cached_input_tokens=count(getattr(details, "cached_tokens", None)),
+    )

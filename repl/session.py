@@ -11,13 +11,14 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import re
 import subprocess
 import sys
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable, Dict, Optional, Tuple
+from typing import Any, Callable, Dict, Optional, Sequence, Tuple
 
 from adapters import window_files
 from adapters.render_window import (
@@ -26,7 +27,7 @@ from adapters.render_window import (
     render_window_scene_path,
     shown_4d_values,
 )
-from adapters.scene_export import ExportError
+from adapters.scene_export import MAX_VIDEO_FRAMES, VIDEO_FPS, ExportError
 from adapters.scene_store import SceneStore, SceneStoreError, history_entry_problem
 from adapters.tickets import (
     OPEN_ISSUES_FILE,
@@ -52,6 +53,8 @@ from repl.state import (
     _next_retry_state,
     _RetryState,
 )
+from repl.usage import refusal as usage_refusal
+from repl.usage import report as usage_report
 
 logger = logging.getLogger("cli")
 
@@ -122,20 +125,20 @@ _FOLLOW_UP_HINT = "  Your next line continues this request; /drop abandons it."
 # --- small helpers the turn uses ----------------------------------------------------------
 
 
-def _window_state_text(store: SceneStore) -> Optional[str]:
+def _window_state_text(store: SceneStore, manifest: Optional[dict] = None) -> Optional[str]:
     """The render window's current state as a sentence, or `None` (no window, or menger older
     than the state file; usability review 2026-10, session 4, F96)."""
     try:
         state = read_window_state(store.session_dir)
-        return (describe_window_state(state, store.current_snapshots())
+        return (describe_window_state(state, store.current_snapshots(), manifest)
                 if state is not None else None)
     except (KeyError, TypeError, ValueError):
         return None
 
 
-def _window_state_kwargs(store: SceneStore) -> dict:
+def _window_state_kwargs(store: SceneStore, manifest: Optional[dict] = None) -> dict:
     """`{"window_state": text}` when a window state exists, else nothing."""
-    text = _window_state_text(store)
+    text = _window_state_text(store, manifest)
     return {"window_state": text} if text is not None else {}
 
 
@@ -152,13 +155,15 @@ def _window_shown_kwargs(store: SceneStore) -> dict:
         return {}
 
 
-def _format_open_items(ports: Ports, scene_text: Optional[str], manifest: dict) -> str:
+def _format_open_items(
+    ports: Ports, scene_text: Optional[str], manifest: dict, snapshots: Sequence[dict] = ()
+) -> str:
     """`/open`: every warning and Not done item that holds for the current scene. Each turn
     prints only the new ones (usability review 2026-10, session 4, F91), so this is where the
     user sees them all again."""
     if scene_text is None:
         return "Open: no scene yet."
-    warnings, not_done = ports.open_items(scene_text, manifest)
+    warnings, not_done = ports.open_items(scene_text, manifest, snapshots)
     if not warnings and not not_done:
         return "Open: no warnings or Not done items for the current scene."
     lines = ["Open for the current scene:"]
@@ -276,6 +281,10 @@ def execute_turn(
     refreshes the window -- the one path a typed request, a `/retry` resend and nothing else
     take (story 22). A `run_turn()` exception is printed as "Turn error: ..." and returns
     `None` ("a single bad turn must not kill the REPL"); Ctrl-C abandons the turn (F51)."""
+    refused = usage_refusal(ctx.adapter)
+    if refused is not None:
+        print(refused)
+        return None
     consult, state.last_consult = state.last_consult, None
     clock = _StageClock()
     try:
@@ -288,7 +297,7 @@ def execute_turn(
             ctx.store,
             ctx.script_path,
             on_stage=clock,
-            **_window_state_kwargs(ctx.store),
+            **_window_state_kwargs(ctx.store, ctx.manifest),
             **_window_shown_kwargs(ctx.store),
             **({"answered": True} if answered else {}),
             **({"context_note": _consult_note(consult)} if consult else {}),
@@ -361,7 +370,9 @@ def _retry(ctx: Context, ports: Ports, state: TurnState, _line: str) -> None:
 
 
 def _open(ctx: Context, ports: Ports, state: TurnState, _line: str) -> None:
-    print(_wrap_for_terminal(_format_open_items(ports, ctx.store.current_scene(), ctx.manifest)))
+    print(_wrap_for_terminal(_format_open_items(
+        ports, ctx.store.current_scene(), ctx.manifest, ctx.store.current_snapshots()
+    )))
 
 
 def _drop(ctx: Context, ports: Ports, state: TurnState, _line: str) -> None:
@@ -382,10 +393,14 @@ def _consult(ctx: Context, ports: Ports, state: TurnState, line: str) -> None:
         # A bare "/ask" would spend a paid model call on nothing.
         print("Consult error: empty question -- type a question after /ask or /question")
         return
+    refused = usage_refusal(ctx.adapter)
+    if refused is not None:
+        print(refused)
+        return
     try:
         result = ports.answer_consult(
             question, ctx.manifest, ctx.corpus, ctx.adapter, state.prior_scene,
-            **_window_state_kwargs(ctx.store),
+            **_window_state_kwargs(ctx.store, ctx.manifest),
         )
     except KeyboardInterrupt:  # F51: abandons the question, not the REPL
         print("Consult interrupted (Ctrl-C).")
@@ -404,10 +419,13 @@ def _export_request(line: str) -> Optional[Tuple[str, Optional[float]]]:
     words = line.split()
     if len(words) not in (2, 3) or words[1] not in ("image", "video"):
         return None
+    if len(words) == 2:
+        return words[1], None
     try:
-        return words[1], float(words[2]) if len(words) == 3 else None
+        value = float(words[2])
     except ValueError:
         return None
+    return (words[1], value) if math.isfinite(value) else None  # float() takes "nan" and "inf"
 
 
 def _export(ctx: Context, ports: Ports, state: TurnState, line: str) -> None:
@@ -428,6 +446,10 @@ def _export(ctx: Context, ports: Ports, state: TurnState, line: str) -> None:
         if seconds is None or seconds <= 0:
             print("Export: the scene declares no duration -- give the length: "
                   "/export video <seconds>")
+            return
+        longest = MAX_VIDEO_FRAMES / VIDEO_FPS
+        if seconds > longest:
+            print(f"Export: a video is at most {longest:g} s long ({MAX_VIDEO_FRAMES} frames).")
             return
     print(f"... exporting {kind}")
     try:
@@ -457,6 +479,11 @@ def _unknown(ctx: Context, ports: Ports, state: TurnState, line: str) -> None:
           f"Commands: {', '.join(names)}.")
 
 
+def _usage(ctx: Context, ports: Ports, state: TurnState, _line: str) -> None:
+    """`/usage` (msa#35): the session's token total against its input-token ceiling."""
+    print(usage_report(ctx.adapter))
+
+
 def _status_echo(ctx: Context, ports: Ports, state: TurnState, _line: str) -> None:
     print("Ignored: that is the agent's own status line, not a request.")
 
@@ -469,7 +496,9 @@ def _export_hint(ctx: Context, ports: Ports, state: TurnState, _line: str) -> No
 Command = Callable[[Context, Ports, TurnState, str], None]
 
 # Exact stripped lines. The consult prefixes take arguments and are matched by first word.
-COMMANDS: Dict[str, Command] = {"/retry": _retry, "/open": _open, "/drop": _drop, "/new": _new}
+COMMANDS: Dict[str, Command] = {
+    "/retry": _retry, "/open": _open, "/drop": _drop, "/new": _new, "/usage": _usage,
+}
 # End the loop, like Ctrl-D (run_repl).
 EXIT_COMMANDS = ("/exit", "/quit")
 # A pasted copy of `_print_stage`'s line ("... generating, validating"), session 5 (F107).
@@ -579,8 +608,9 @@ def run_repl(ctx: Context, ports: Ports) -> int:
                     ctx.store, state.render_process, watcher
                 )
                 watcher.watch(state.render_process)
+                # The idle watcher may have printed failures the loop has not counted.
                 state.frame_failures_reported = ports.report_frame_build_failures(
-                    ctx.store, state.frame_failures_reported
+                    ctx.store, max(state.frame_failures_reported, watcher.frame_failures_reported)
                 )
                 # F48: a visible marker while the next line is threaded onto a pending request.
                 prompt = "> " if state.clarification_state is None else "(continuing) > "

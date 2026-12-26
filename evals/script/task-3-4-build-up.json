@@ -17,7 +17,7 @@
                 "contains": ["proceduralType\\s*=\\s*(Some\\()?5\\b"]}},
     {"prompt": "no, make it aluminum", "answer": "yes",
      "expect": {"objects": ["Sponge"],
-                "contains": ["Material\\.(metal|Chrome)|metallic\\s*=\\s*1"],
+                "silvery_metal": ["Sponge"],
                 "not_contains": ["proceduralType\\s*=\\s*(Some\\()?5\\b"]}},
     {"prompt": "level 2.5",
      "expect": {"questions_at_most": 0, "levels": {"Sponge": [2.5, 2.5]}}},
@@ -38,10 +38,12 @@
      "expect": {"questions_at_most": 0, "tag": ["accepted", "unchanged"],
                 "materials": ["Glass"]}},
     {"prompt": "x,y,z in the xyz -> RGB should be the original x,y,z values before 4D rotation and projection to 3D, not *after*",
-     "expect": {"questions_at_most": 0, "tag": "unsupported", "message": ["nearest"]}},
+     "expect": {"questions_at_most": 0, "objects": ["TesseractSponge"],
+                "contains": ["colouring\\s*=\\s*Some\\(", "Colouring\\.objectCoordinates"],
+                "not_contains": ["Colouring\\.viewCoordinates"]}},
     {"prompt": "make the material film with thin edges, say 0.01 diameter",
      "expect": {"questions_at_most": 0, "materials": ["Film"],
-                "contains": ["edgeRadius\\s*=\\s*(Some\\()?0?\\.005f?"]}},
+                "edge_radius": 0.005}},
     {"prompt": "ok, now add a 24-cell above the tesseract-sponge",
      "expect": {"questions_at_most": 0, "objects": ["Icositetrachoron", "TesseractSponge"],
                 "above": [["Icositetrachoron", "TesseractSponge"]]}},
@@ -51,7 +53,7 @@
     {"prompt": "play one 360 degree rotation about the xw plane, then stop for further instructions",
      "expect": {"questions_at_most": 0, "contains": ["rotXW", "\\b360(\\.0)?f?\\b"]}},
     {"prompt": "no, the rotation should affect both objects",
-     "expect": {"questions_at_most": 0, "min_count": {"rotXW\\s*=": 2}}},
+     "expect": {"questions_at_most": 0, "projection_varies": {"rotXW": 2}}},
     {"prompt": "make the 24-cell glow orange and the sponge glow green",
      "expect": {"questions_at_most": 0, "min_count": {"emission\\s*=": 2}}},
     {"prompt": "add a glowing orb in the empty center of the sponge",
@@ -60,7 +62,7 @@
      "expect": {"questions_at_most": 0, "object_count": {"Sphere": [3, 8]}}},
     {"prompt": "add caustics",
      "expect": {"questions_at_most": 0, "contains": ["caustics\\s*=\\s*Some"]}},
-    {"prompt": "make the caustics stronger",
-     "expect": {"questions_at_most": 0, "changed": ["caustics\\s*=[\\s\\S]{0,200}?\\)\\)?"]}}
+    {"prompt": "make the caustics stronger", "answer": "brighter",
+     "expect": {"questions_at_most": 0, "caustics_intensity_over": 1}}
   ]
 }

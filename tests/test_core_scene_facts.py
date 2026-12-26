@@ -327,6 +327,100 @@ def test_occlusion_warning_inside_an_inline_opaque_material():
     assert len(occlusion_warnings(extract_scene_facts(scene))) == 1
 
 
+# Issue #65: the validator's snapshot carries the alpha the renderer uses; the text does not
+# when the alpha is a `val` or sits in a preset. MaterialExtractor takes the object-level
+# `color`'s RGB only, so a preset's alpha (Matte: 1.0) stays.
+
+
+def _snapshot_object(dsl_type: str, pos, size, alpha: float, with_material: bool = True) -> dict:
+    colour = [1.0, 0.45, 0.05, alpha]
+    return {
+        "dslType": dsl_type, "pos": list(pos), "size": size, "color": None if with_material else colour,
+        "material": {"color": colour} if with_material else None,
+    }
+
+
+def _matte_sphere_around_a_24_cell(alpha_text: str) -> str:
+    # A Matte copy with its own colour: the material's alpha is what the renderer uses.
+    return (
+        f"val a = {alpha_text}\n"
+        "Sphere(pos = (0f, 0f, 0f), size = 2f,\n"
+        "  material = Some(Material.Matte.copy(color = Color(1.0f, 0.45f, 0.05f, a))))\n"
+        "Icositetrachoron(pos = (0f, 0f, 0f), size = 0.5f)\n"
+    )
+
+
+def _snapshots_with_sphere_alpha(alpha: float) -> list[dict]:
+    return [{"t": 0, "objects": [
+        _snapshot_object("Sphere", (0, 0, 0), 2, alpha),
+        _snapshot_object("Icositetrachoron", (0, 0, 0), 0.5, 1.0),
+    ]}]
+
+
+def test_no_occlusion_warning_when_the_snapshot_says_the_matte_sphere_is_transparent():
+    facts = extract_scene_facts(_matte_sphere_around_a_24_cell("0.15f"))
+
+    assert occlusion_warnings(facts, _snapshots_with_sphere_alpha(0.15)) == []
+
+
+def test_occlusion_warning_stays_when_the_snapshot_says_the_matte_sphere_is_opaque():
+    facts = extract_scene_facts(_matte_sphere_around_a_24_cell("1.0f"))
+
+    warnings = occlusion_warnings(facts, _snapshots_with_sphere_alpha(1.0))
+
+    assert len(warnings) == 1 and "opaque Sphere" in warnings[0]
+
+
+def test_a_non_literal_alpha_is_decided_by_the_snapshot_not_the_text():
+    text = _matte_sphere_around_a_24_cell("0.1f + 0.05f")
+    facts = extract_scene_facts(text)
+
+    assert len(occlusion_warnings(facts)) == 1  # the text alone cannot know
+    assert occlusion_warnings(facts, _snapshots_with_sphere_alpha(0.15)) == []
+
+
+def test_the_snapshot_alpha_of_an_object_without_a_material_is_its_colour_alpha():
+    facts = extract_scene_facts(
+        "Sphere(pos = (0f, 0f, 0f), size = 2f, color = Some(Color(1f, 0f, 0f, a)))\n"
+        "Icositetrachoron(pos = (0f, 0f, 0f), size = 0.5f)\n"
+    )
+    snapshots = [{"t": 0, "objects": [
+        _snapshot_object("Sphere", (0, 0, 0), 2, 0.15, with_material=False),
+        _snapshot_object("Icositetrachoron", (0, 0, 0), 0.5, 1.0, with_material=False),
+    ]}]
+
+    assert occlusion_warnings(facts, snapshots) == []
+
+
+def test_a_colour_alpha_next_to_a_preset_does_not_make_the_object_transparent():
+    # The renderer tints a preset with the colour's RGB and keeps the preset's alpha (F14), so
+    # a Matte sphere with `color = Some(Color(.., 0.15f))` IS opaque and the warning is right.
+    facts = extract_scene_facts(
+        "Sphere(pos = (0f, 0f, 0f), size = 2f, material = Some(Material.Matte),\n"
+        "  color = Some(Color(1.0f, 0.45f, 0.05f, 0.15f)))\n"
+        "Icositetrachoron(pos = (0f, 0f, 0f), size = 0.5f)\n"
+    )
+
+    assert len(occlusion_warnings(facts)) == 1
+    assert len(occlusion_warnings(facts, _snapshots_with_sphere_alpha(1.0))) == 1
+
+
+def test_a_snapshot_that_does_not_match_the_text_is_ignored():
+    facts = extract_scene_facts(_matte_sphere_around_a_24_cell("0.1f + 0.05f"))
+    other_scene = [{"t": 0, "objects": [
+        _snapshot_object("Sphere", (5, 5, 5), 2, 0.15),
+        _snapshot_object("Icositetrachoron", (0, 0, 0), 0.5, 1.0),
+    ]}]
+    two_spheres = [{"t": 0, "objects": [
+        _snapshot_object("Sphere", (0, 0, 0), 2, 0.15),
+        _snapshot_object("Sphere", (0, 0, 0), 2, 0.15),
+        _snapshot_object("Icositetrachoron", (0, 0, 0), 0.5, 1.0),
+    ]}]
+
+    assert len(occlusion_warnings(facts, other_scene)) == 1
+    assert len(occlusion_warnings(facts, two_spheres)) == 1
+
+
 def test_no_occlusion_warning_when_the_containing_object_is_transparent():
     scene = (
         "Cube(pos = Vec3(0f, 0f, 0f), size = 5f, material = Some(Material.Glass))\n"
@@ -374,7 +468,7 @@ object S:
   def scene(t: Float): Scene =
     val progress = math.max(0f, math.min(t / duration, 1f))
     val level = 1f + progress * 2f
-    Scene(objects = List(TesseractSponge(spongeType = VolumeRemoving, level = level,
+    Scene(objects = List(TesseractSponge(level = level,
       material = Some(Material.%s))))
 """
 
@@ -403,9 +497,11 @@ def test_caveat_warns_when_an_animated_level_passes_the_manifest_warn_level():
     assert any("level 3" in w and "slow" in w for w in warnings)
 
 
-def test_caveat_warns_about_glass_on_a_tesseract_sponge_from_level_2():
+def test_glass_on_a_tesseract_sponge_gets_only_the_slowness_caveat():
+    # The F55 caveat ("renders as chaotic refraction") went with the internal walls (menger#202).
     warnings = caveat_warnings(extract_scene_facts(_ANIMATED_SPONGE % "Glass"), _WARN_LEVELS)
-    assert any("Glass" in w and "chaotic" in w for w in warnings)
+    assert len(warnings) == 1
+    assert "slow" in warnings[0]
 
 
 def test_caveat_is_silent_below_the_warn_level_and_for_glass_at_level_1():
@@ -462,7 +558,7 @@ def test_facts_diff_does_not_report_what_the_request_asked_for():
 _SUBTYPE_MANIFEST = {"objects": [{"name": "Sponge", "fields": [{
     "name": "level", "warnAt": 3.0,
     "limitsBy": {"field": "spongeType", "values": {
-        "VolumeFilling": {"min": 0, "max": 5, "warnAt": 3},
+        "Mesh": {"min": 0, "max": 5, "warnAt": 3},
         "RecursiveIAS": {"min": 1, "max": 13},
     }},
 }]}]}
@@ -475,7 +571,7 @@ def test_object_fact_carries_the_sponge_type_argument():
 
 def test_manifest_subtype_warn_levels_reads_limits_by_and_keeps_missing_warn_at_as_none():
     assert manifest_subtype_warn_levels(_SUBTYPE_MANIFEST) == {
-        ("Sponge", "level"): {"VolumeFilling": 3.0, "RecursiveIAS": None}
+        ("Sponge", "level"): {"Mesh": 3.0, "RecursiveIAS": None}
     }
 
 
@@ -489,8 +585,8 @@ def test_caveat_does_not_warn_about_slowness_for_a_recursive_ias_sponge():
     assert warnings == []
 
 
-def test_caveat_still_warns_for_a_volume_filling_sponge_at_the_warn_level():
-    facts = extract_scene_facts("Sponge(spongeType = VolumeFilling, level = 3f)")
+def test_caveat_still_warns_for_a_mesh_sponge_at_the_warn_level():
+    facts = extract_scene_facts("Sponge(spongeType = Mesh, level = 3f)")
     warnings = caveat_warnings(
         facts,
         manifest_warn_levels(_SUBTYPE_MANIFEST),
@@ -598,3 +694,21 @@ def test_no_occlusion_warning_for_objects_never_shown_together():
     assert len(occlusion_warnings(facts)) == 1
     assert occlusion_warnings(facts, phases) == []
     assert len(occlusion_warnings(facts, together)) == 1
+
+
+def test_a_cylinder_is_placed_by_its_end_caps_over_local_vals():
+    """`p0`/`p1` are `Some(Vec3(...))` over constants and vals (msa#57: a plinth's height)."""
+    text = (
+        "private val top = -0.5f\n"
+        "Cylinder(p0 = Some(Vec3(0f, top - 0.25f, 0f)), p1 = Some(Vec3(0f, top, 0f)),"
+        " radius = Some(2f))\n"
+        "Sphere(pos = (0f, 1f, 0f))\n"
+    )
+    objects = {o.type_name: o for o in extract_scene_facts(text).objects}
+    assert objects["Cylinder"].ends == ((0.0, -0.75, 0.0), (0.0, -0.5, 0.0))
+    assert objects["Sphere"].ends is None
+
+
+def test_only_a_cylinder_has_end_caps():
+    text = "Sphere(p0 = Some(Vec3(0f, 1f, 0f)), p1 = Some(Vec3(0f, 2f, 0f)))\n"
+    assert extract_scene_facts(text).objects[0].ends is None

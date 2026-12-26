@@ -7,6 +7,7 @@ from where it reaches the history, `model-calls.jsonl` and `agent.log`).
   shaped like a credential, and the current value of any `*_KEY` / `*_TOKEN` / `*_SECRET`
   environment variable. An SDK error can echo a request header or a URL with a key in it.
 - `truncated`, `unparseable`, `empty_response`: the shared response failures.
+- `with_usage`, `count`: attach a call's token usage to its result; read a provider's optional count.
 """
 
 from __future__ import annotations
@@ -14,9 +15,10 @@ from __future__ import annotations
 import math
 import os
 import re
+from dataclasses import replace
 from typing import Optional
 
-from core.ports import ModelError, ModelErrorKind
+from core.ports import ModelError, ModelErrorKind, ModelResult, ModelText, Usage
 
 MAX_OUTPUT_TOKENS = 16000
 
@@ -76,3 +78,17 @@ def unparseable(error: BaseException) -> ModelError:
 
 def empty_response() -> ModelError:
     return ModelError(kind="invalid_output", message="Model returned an empty response")
+
+
+def count(value: object) -> int:
+    """A provider's optional token count: absent (`None`) is zero."""
+    return value if isinstance(value, int) else 0
+
+
+def with_usage(result: ModelResult, usage: Optional[Usage]) -> ModelResult:
+    """`result` carrying what the call cost: a failed call bills too (a truncated response is
+    the expensive one). Text always comes back as a `ModelText`, its `usage` `None` when the
+    provider reported none."""
+    if isinstance(result, ModelError):
+        return result if usage is None else replace(result, usage=usage)
+    return ModelText(result, usage)

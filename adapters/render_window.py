@@ -21,6 +21,7 @@ workspace root).
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import math
@@ -42,10 +43,11 @@ from adapters.process_contract import (
     WINDOW_STATE_SCHEMA_VERSION,
     result_problem,
     same_major,
+    single_document,
 )
 from adapters.scene_validator import REFERENCE_DSL_REVISION
 from core.safe_text import safe_text
-from core.snapshot_facts import projections_at
+from core.snapshot_facts import DEFAULT_AXES, axis_letters, projections_at, scale_text
 
 # Bounds how much of a malformed/unexpected stdout payload is echoed back in a
 # RenderWindowError's message, so a pathological or adversarial response can't blow up the
@@ -104,6 +106,7 @@ RenderWindowOutcome = Union[RenderWindowResult, RenderWindowError]
 
 
 _STDOUT_PREVIEW_LENGTH = 500
+_SHA_LENGTH = 64  # the most a hash field of the log may hold: a hex SHA-256
 # Earlier launches' window logs kept next to the current one (render.stderr.1.log ...).
 _KEPT_LOGS = 5
 
@@ -286,10 +289,13 @@ def _vec(value: object) -> str:
     return "(" + ", ".join(f"{round(float(v), 3):g}" for v in value) + ")"  # type: ignore[attr-defined]
 
 
-def describe_window_state(state: dict, snapshots: Sequence[dict] = ()) -> str:
+def describe_window_state(
+    state: dict, snapshots: Sequence[dict] = (), manifest: Optional[dict] = None
+) -> str:
     """The window state as one sentence for the model: camera, 4D rotation (degrees, added on
     top of the scene file's own projection), playback, and -- given the turn's validator
-    snapshots -- the 4D values the window shows."""
+    snapshots -- the 4D values and per-axis scales the window shows (axis letters from the
+    `manifest`)."""
     parts = [
         f"camera at {_vec(state['cameraEye'])} looking at {_vec(state['cameraLookAt'])}",
         "4D rotation added in the window: "
@@ -302,7 +308,7 @@ def describe_window_state(state: dict, snapshots: Sequence[dict] = ()) -> str:
             f"animation at t = {round(float(state['t']), 2):g} s, "
             + ("playing" if state.get("playing") else "paused")
         )
-    shown = _shown_4d_values(state, snapshots)
+    shown = _shown_4d_values(state, snapshots, axis_letters(manifest or {}))
     if shown is not None:
         parts.append(shown)
     return "; ".join(parts)
@@ -315,18 +321,24 @@ def shown_4d_values(state: dict, snapshots: Sequence[dict]) -> Tuple[List[Tuple[
     the offset, and "keep them like that" lost it."""
     values, interpolated = projections_at(snapshots, float(state.get("t") or 0.0))
     added = {k: float(state.get(k) or 0) for k in ("rotXW", "rotYW", "rotZW")}
-    return [(name, {k: v + added.get(k, 0.0) for k, v in p.items()}) for name, p in values], \
-        interpolated
+    return [(name, {k: v if k == "scale" else v + added.get(k, 0.0) for k, v in p.items()})
+            for name, p in values], interpolated
 
 
-def _shown_4d_values(state: dict, snapshots: Sequence[dict]) -> Optional[str]:
+def _shown_4d_values(
+    state: dict, snapshots: Sequence[dict], axes: Sequence[str] = DEFAULT_AXES
+) -> Optional[str]:
     shown, interpolated = shown_4d_values(state, snapshots)
     if not shown:
         return None
 
     def values(name: str, p: dict) -> str:
-        rotations = ", ".join(f"{k} {round(p[k], 2):g}" for k in ("rotXW", "rotYW", "rotZW"))
-        return f"{name}: {rotations}, eyeW {round(p['eyeW'], 3):g}, wScale {round(p['wScale'], 3):g}"
+        shown_values = [f"{k} {round(p[k], 2):g}" for k in ("rotXW", "rotYW", "rotZW") if k in p]
+        if "eyeW" in p:
+            shown_values.append(f"eyeW {round(p['eyeW'], 3):g}")
+        if "scale" in p:
+            shown_values.append(f"scale {scale_text(p['scale'], axes)}")
+        return f"{name}: " + ", ".join(shown_values)
 
     t = float(state.get("t") or 0.0)
     sampled = ", interpolated between the validator's samples" if interpolated else ""
@@ -425,6 +437,8 @@ _SIGNAL_NOTES = {
 
 RELOAD_EVENTS = ("reloaded", "reload_failed", "kind_changed")
 LAUNCH_EVENTS = ("up",)
+# The events that are about one version of the scene (they carry its `sceneSha256`).
+_SCENE_EVENTS = frozenset(RELOAD_EVENTS)
 
 
 def events_path(scene_file: Union[str, Path]) -> Path:
@@ -440,10 +454,28 @@ def events_path(scene_file: Union[str, Path]) -> Path:
 class WindowEvent:
     """What the window reported about itself: `up`, `reloaded`, `reload_failed` (the playing
     scene stays), `kind_changed` (static <-> animated, needs a restart), `startup_failed` or
-    `exited` (the process ended), or `unavailable` (no log to read)."""
+    `exited` (the process ended), `first_frame` (the first frame is on screen), `rendering` (a
+    wait ran out while the window had said it is up and will send `first_frame`, and had not:
+    still on its first frame) or `unavailable` (no log to read).
+
+    `scene_sha256` is the hash of the scene source a reload event is about (empty: menger before
+    msa#64, or it could not read the file); `first_frame_follows` is on `up`: this window will
+    send `first_frame`. Both are read from the log, so for a scene's own writing they are as
+    untrustworthy as the rest of an event."""
 
     kind: str
     detail: str = ""
+    scene_sha256: str = ""
+    first_frame_follows: bool = False
+
+
+def scene_sha256(scene_file: Union[str, Path]) -> str:
+    """The hex SHA-256 of the bytes of `scene_file`: what the window's `sceneSha256` is, for the
+    version of the scene it reads from this path. Empty when the file cannot be read."""
+    try:
+        return hashlib.sha256(Path(scene_file).read_bytes()).hexdigest()
+    except OSError:
+        return ""
 
 
 def log_size(scene_file: Union[str, Path]) -> int:
@@ -465,12 +497,38 @@ def _read_events(scene_file: Union[str, Path], offset: int) -> List[WindowEvent]
         if not isinstance(raw, dict) or raw.get("v") != WINDOW_EVENT_VERSION:
             continue
         kind, detail = raw.get("kind"), raw.get("detail", "")
+        sha, follows = raw.get("sceneSha256", ""), raw.get("firstFrameFollows", False)
+        if not isinstance(sha, str) or not isinstance(follows, bool):
+            continue
         # Only the contract's kinds; the detail is the scene's to write, so it reaches the
         # prompt and the terminal without control characters (menger#88, msa#42).
         if isinstance(kind, str) and kind in WINDOW_EVENT_KINDS and isinstance(detail, str):
             detail = safe_text(detail)
-            events.append(WindowEvent(kind, detail[:_STDOUT_PREVIEW_LENGTH]))
+            detail = detail[:_STDOUT_PREVIEW_LENGTH]
+            events.append(WindowEvent(kind, detail, sha[:_SHA_LENGTH], follows))
     return events
+
+
+def _answers(event: WindowEvent, wanted: Tuple[str, ...], scene_sha256: str) -> bool:
+    """Whether `event` is one of `wanted` and, when it is about a version of the scene, about
+    `scene_sha256`: an answer about an older write is not the answer to the latest. An event or a
+    request without a hash (menger before msa#64) is taken as before."""
+    if event.kind not in wanted:
+        return False
+    if event.kind in _SCENE_EVENTS and event.scene_sha256 and scene_sha256:
+        return event.scene_sha256 == scene_sha256
+    return True
+
+
+def _on_first_frame(scene_file: Union[str, Path]) -> bool:
+    """The window said it is up and will send `first_frame`, and has not: its first frame is
+    being drawn (a cold OptiX start takes a minute). A window that never sends it (older menger)
+    is not on its first frame as far as anyone can tell, and a warm window that is slow is not
+    either: `frame_slow` is no sign."""
+    events = _read_events(scene_file, 0)
+    return any(e.kind == "up" and e.first_frame_follows for e in events) and not any(
+        e.kind == "first_frame" for e in events
+    )
 
 
 def wait_for_window_event(
@@ -482,11 +540,15 @@ def wait_for_window_event(
     poll_interval: float = 0.2,
     sleep: Callable[[float], None] = time.sleep,
     monotonic: Callable[[], float] = time.monotonic,
+    scene_sha256: str = "",
 ) -> Optional[WindowEvent]:
     """Waits until the window reports one of `wanted` (or a startup failure) after `offset` in
     its events file, or its process ends, or `timeout` seconds pass (then `None`). A window this
-    adapter did not start (no log next to the scene) has nothing to wait for: `unavailable`.
-    Never raises; this is how "Render window: reloaded" stops being a guess (F57)."""
+    adapter did not start (no log next to the scene) has nothing to wait for: `unavailable`. A
+    timeout while the window is on its first frame is `rendering`, not `None` (msa#64: a cold
+    first frame outlasts the wait). With `scene_sha256`, a reload event about another version of
+    the scene is not what is waited for. Never raises; this is how "Render window: reloaded"
+    stops being a guess (F57)."""
     if not window_files.is_file(log_paths(scene_file)[1]):
         return WindowEvent("unavailable")
     wanted = tuple(wanted) + ("startup_failed",)
@@ -499,12 +561,12 @@ def wait_for_window_event(
         except Exception:
             returncode = None
         for event in _read_events(scene_file, offset):
-            if event.kind in wanted:
+            if _answers(event, wanted, scene_sha256):
                 return event
         if returncode is not None:
             return WindowEvent("exited", str(returncode))
         if monotonic() >= deadline:
-            return None
+            return WindowEvent("rendering") if _on_first_frame(scene_file) else None
         sleep(poll_interval)
 
 
@@ -587,7 +649,7 @@ def _parse_fast_exit(stdout: str, stderr: str, returncode: int) -> RenderWindowO
     than `refused` (I/O & Edge-Case Matrix: "Launcher exits fast with unexpected/malformed
     output" -> "typed error naming the problem, never an unhandled exception")."""
     try:
-        payload = json.loads(stdout)
+        payload = single_document(stdout)
         if not isinstance(payload, dict):
             raise TypeError(f"expected a JSON object, got {type(payload).__name__}")
 
@@ -600,7 +662,7 @@ def _parse_fast_exit(stdout: str, stderr: str, returncode: int) -> RenderWindowO
             messages = []
         if not isinstance(messages, list) or not all(isinstance(m, str) for m in messages):
             raise TypeError("'messages' was not a list of strings")
-    except (json.JSONDecodeError, TypeError, KeyError, RecursionError, MemoryError) as e:
+    except (ValueError, TypeError, KeyError, RecursionError, MemoryError) as e:
         return RenderWindowError(
             kind="malformed_output",
             message=_unexpected_output_message(stdout, stderr, returncode, str(e)),

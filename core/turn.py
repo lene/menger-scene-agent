@@ -45,6 +45,7 @@ from core.scene_facts import (
 from core.snapshot_facts import (
     CheckResult,
     asks_to_keep_view,
+    axis_letters,
     check_turn,
     kept_view_findings,
     snapshot_changes,
@@ -107,6 +108,19 @@ _STAGING_FILENAME = ".candidate.scala"
 # decided by user 2026-10-02: "Approve, max 2 rounds").
 MAX_REPAIR_ROUNDS = 2
 
+# The phrases around the feedback in a repair request; the recorded eval reads the feedback
+# back out between them (evals/recorded.py, `repair_feedback_excludes`).
+REPAIR_FEEDBACK_PREFIX = "was rejected with: "
+REPAIR_FEEDBACK_SUFFIX = ". Fix exactly that and change nothing else."
+
+
+def repair_request(prompt: str, feedback: Sequence[str]) -> str:
+    return (
+        f"{prompt}\n\nThe scene below is your previous attempt at this request; it "
+        f"{REPAIR_FEEDBACK_PREFIX}{'; '.join(feedback)}{REPAIR_FEEDBACK_SUFFIX}"
+    )
+
+
 # Rejections of the agent's own candidate that a revision with the failure fed back can fix
 # (F47), and the stage shown while it tries. A refusal, a validator crash or a readback
 # failure is never repaired automatically (PRD FR-7 amendment 2026-10-02).
@@ -164,6 +178,22 @@ def _generation_failure(store: SceneStore, prompt: str, error: GenerationError) 
     return TurnResult(tag=tag, messages=messages)
 
 
+def _failed_repair(
+    store: SceneStore, prompt: str, rejection: TurnResult, error: GenerationError
+) -> TurnResult:
+    """A repair call that brought no scene. The model's own question or decline is the turn's
+    answer. A failed call is reported next to the error it was to fix, a timeout under its own
+    tag, which arms `/retry` for it."""
+    failure = _generation_failure(store, prompt, error)
+    if failure.tag in ("needs_clarification", "unsupported"):
+        return failure
+    return TurnResult(
+        tag=failure.tag if failure.tag == "generation_timeout" else rejection.tag,
+        messages=rejection.messages + [f"The automatic repair failed: {m}" for m in failure.messages],
+        findings=rejection.findings,
+    )
+
+
 def _with_first_attempt(rejection: TurnResult, first_candidate: str, rounds_done: int) -> TurnResult:
     """A rejection after repair rounds keeps what the first attempt said it could not do (F100:
     8a's "there is no 5D object, so a penteract cannot be built" was lost behind the repair's
@@ -207,13 +237,16 @@ def scene_warnings(
     )
 
 
-def open_items(scene_text: str, manifest: dict) -> Tuple[List[str], List[str]]:
+def open_items(
+    scene_text: str, manifest: dict, snapshots: Sequence[dict] = ()
+) -> Tuple[List[str], List[str]]:
     """Everything still open for a scene, for the REPL's `/open` (usability review 2026-10,
     session 4: warnings are now reported once, so the user needs a way to see them all
-    again): its scene warnings and its Not done parts."""
+    again): its scene warnings and its Not done parts. `snapshots` are the scene's validator
+    snapshots, so the warnings are the ones the turn printed (issue #65: alpha)."""
     facts = extract_scene_facts(strip_comments_and_strings(scene_text))
     real, caveats = split_not_done(not_done_parts(scene_text))
-    return scene_warnings(facts, scene_text, manifest) + caveats, real
+    return scene_warnings(facts, scene_text, manifest, snapshots) + caveats, real
 
 
 def drop_stale_not_done(scene_text: str) -> Tuple[str, List[str]]:
@@ -415,6 +448,17 @@ def run_turn(
             "already answered. Do not ask a second time: compose the scene now with the nearest "
             "reading of the request and the answer, and state the assumption in the doc comment."
         )
+    if (repair_rounds > 0 and isinstance(generation_result, GenerationError)
+            and generation_result.kind == "invalid_model_output"):
+        # msa#57: a broken code fence or an `object` past line 60 ended the turn at once.
+        # ponytail: the kind also covers a truncated or blocked reply, where the retry rarely
+        # helps and costs one call; give those their own kind if they turn up in practice.
+        _emit("repairing (unusable reply)")
+        generation_result = _derive(
+            f"{model_prompt}\n\nYour previous reply could not be used: "
+            f"{generation_result.message}. Reply with exactly one complete scene file in one "
+            "```scala block, its comments before the `object` line kept short."
+        )
 
     if isinstance(generation_result, GenerationError):
         # Not one of the frozen I/O & Edge-Case Matrix's five rows, but a real precondition
@@ -493,9 +537,12 @@ def run_turn(
         rounds_done = 0
         first_candidate = scene_text
         repair_reasons: List[str] = []
+        # The last candidate the validator accepted whose scene checks still had findings: the
+        # turn falls back to it, with the findings as warnings, when the repair gets nowhere. A
+        # check finding is never a reason to reject a valid scene.
+        validated: Optional[Tuple[str, ValidationResult, CheckResult, int, List[str]]] = None
         while True:
             _emit("validating")
-            from_checks = False  # the rejection below comes from the scene checks
             local_findings = _run_local_checks(scene_text)
             if local_findings:
                 # Always: "a renderer request is never made when a local finding exists" --
@@ -535,14 +582,15 @@ def run_turn(
                         prior_snapshots, outcome.snapshots, outcome.camera_path, prompt, manifest
                     )
                     if window_shown is not None and asks_to_keep_view(prompt):
-                        checks.findings.extend(kept_view_findings(*window_shown, outcome.snapshots))
+                        checks.findings.extend(kept_view_findings(
+                            *window_shown, outcome.snapshots, axes=axis_letters(manifest)
+                        ))
                     if not checks.findings or rounds_done >= repair_rounds:
                         break
                     feedback = list(checks.findings)
                     rejection_tag = "local_finding"
-                    from_checks = True
+                    validated = (scene_text, outcome, checks, rounds_done, list(repair_reasons))
                 else:
-                    from_checks = False
                     # `_validation_messages(outcome)` can itself be empty (a bare non-"ok" tag
                     # with neither `messages` nor `findings` populated, e.g. a bare
                     # "refused") -- fall back to the tag itself so `TurnResult.messages` is
@@ -556,20 +604,23 @@ def run_turn(
                 rejection = TurnResult(tag=rejection_tag, messages=messages)
 
             if rejection.tag not in _REPAIRABLE_TAGS or rounds_done >= repair_rounds:
+                if validated is not None:
+                    scene_text, outcome, checks, rounds_done, repair_reasons = validated
+                    break
                 return _with_first_attempt(rejection, first_candidate, rounds_done)
             _emit(_REPAIRABLE_TAGS[rejection.tag])
             repaired = revise(
-                f"{prompt}\n\nThe scene below is your previous attempt at this request; it was "
-                f"rejected with: {'; '.join(feedback)}. Fix exactly that and change nothing else.",
+                repair_request(prompt, feedback),
                 scene_text, manifest, corpus, adapter,
             )
             unrepaired = isinstance(repaired, GenerationError) or repaired.split() == scene_text.split()
-            if unrepaired and from_checks:
-                # The scene itself validated; a scene-check finding the repair could not fix is
-                # shown as a warning, never a reason to reject a valid scene.
+            if unrepaired and validated is not None:
+                scene_text, outcome, checks, rounds_done, repair_reasons = validated
                 break
             if isinstance(repaired, GenerationError):
-                return _with_first_attempt(rejection, first_candidate, rounds_done)
+                return _with_first_attempt(
+                    _failed_repair(store, prompt, rejection, repaired), first_candidate, rounds_done
+                )
             if repaired.split() == scene_text.split():
                 # F100: a repair that changes nothing cannot fix anything; stop at once (8a turn
                 # 7 spent its last round on an identical file).

@@ -10,7 +10,7 @@ from repl.session import COMMANDS, _consult, _status_echo, _unknown, command_for
 
 
 def test_exact_commands_dispatch_and_tolerate_surrounding_space():
-    assert set(COMMANDS) == {"/retry", "/open", "/drop", "/new"}
+    assert set(COMMANDS) == {"/retry", "/open", "/drop", "/new", "/usage"}
     for name, handler in COMMANDS.items():
         assert command_for(name) is handler
         assert command_for(f"  {name}  ") is handler
